@@ -1,0 +1,578 @@
+extends Control
+## Pantalla de combate: construye la interfaz y anima los eventos del CombatManager.
+
+signal combat_finished(won: bool, kills: int)
+
+const CombatManager = preload("res://scripts/combat/combat_manager.gd")
+const SkillDB = preload("res://scripts/data/skill_db.gd")
+const UITheme = preload("res://scripts/ui/ui_theme.gd")
+const FighterView = preload("res://scripts/ui/fighter_view.gd")
+const ArenaBG = preload("res://scripts/ui/arena_bg.gd")
+const FxNode = preload("res://scripts/ui/fx_node.gd")
+
+const KIND_NAMES = {"combat": "Combate", "elite": "Élite", "boss": "Jefe"}
+
+var encounter: Dictionary = {}
+var autoplay := false
+
+var manager
+var player_view
+var enemy_views: Array = []
+var view_of: Dictionary = {}
+var selected_target = null
+var busy := true
+
+var arena: Control
+var fighters_layer: Control
+var fx_layer: Control
+var skills_grid: GridContainer
+var skill_buttons: Dictionary = {}
+var desc_label: RichTextLabel
+var log_label: RichTextLabel
+var floor_label: Label
+var turn_label: Label
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	manager = CombatManager.new()
+	manager.setup(Run.player, encounter.enemies, Run.floor_idx)
+	_build_ui()
+	_create_views()
+	resized.connect(_layout)
+	_layout()
+	_log_line("[color=#e8b04a]— Piso %d: %s —[/color]" % [Run.floor_idx + 1, KIND_NAMES.get(encounter.kind, "")])
+	await _wait(0.5)
+	_start_player_turn()
+
+
+# --- Construcción de la interfaz ---------------------------------------------
+
+func _build_ui() -> void:
+	arena = ArenaBG.new()
+	add_child(arena)
+	arena.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	fighters_layer = Control.new()
+	fighters_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(fighters_layer)
+	fighters_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	# Barra superior
+	var top = HBoxContainer.new()
+	add_child(top)
+	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	top.offset_left = 22
+	top.offset_right = -22
+	top.offset_top = 12
+	top.offset_bottom = 46
+	var kind = String(encounter.get("kind", "combat"))
+	var kind_col = UITheme.ACCENT if kind == "boss" else (UITheme.GOLD if kind == "elite" else UITheme.TEXT)
+	floor_label = UITheme.label("Piso %d / %d · %s" % [Run.floor_idx + 1, Run.encounters.size(), KIND_NAMES.get(kind, "")], 20, kind_col, true)
+	top.add_child(floor_label)
+	var spacer = Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(spacer)
+	top.add_child(UITheme.label("Clic en un enemigo: objetivo  ·  1-8: jutsus  ·  Tab: cambiar objetivo", 13, UITheme.MUTED))
+	var spacer2 = Control.new()
+	spacer2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(spacer2)
+	turn_label = UITheme.label("Turno 1", 20, UITheme.TEXT, true)
+	top.add_child(turn_label)
+
+	# Panel inferior: jutsus + registro
+	var bottom = HBoxContainer.new()
+	add_child(bottom)
+	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom.offset_left = 12
+	bottom.offset_right = -12
+	bottom.offset_top = -198
+	bottom.offset_bottom = -12
+	bottom.add_theme_constant_override("separation", 12)
+
+	var skills_panel = PanelContainer.new()
+	skills_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	skills_panel.size_flags_stretch_ratio = 2.3
+	bottom.add_child(skills_panel)
+	var vb = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	skills_panel.add_child(vb)
+	desc_label = RichTextLabel.new()
+	desc_label.bbcode_enabled = true
+	desc_label.scroll_active = false
+	desc_label.custom_minimum_size = Vector2(0, 42)
+	desc_label.add_theme_font_size_override("normal_font_size", 14)
+	desc_label.add_theme_font_size_override("bold_font_size", 15)
+	vb.add_child(desc_label)
+	skills_grid = GridContainer.new()
+	skills_grid.columns = 4
+	skills_grid.add_theme_constant_override("h_separation", 8)
+	skills_grid.add_theme_constant_override("v_separation", 8)
+	vb.add_child(skills_grid)
+	_build_skill_buttons()
+	_show_default_desc()
+
+	var log_panel = PanelContainer.new()
+	log_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bottom.add_child(log_panel)
+	log_label = RichTextLabel.new()
+	log_label.bbcode_enabled = true
+	log_label.scroll_following = true
+	log_label.add_theme_font_size_override("normal_font_size", 13)
+	log_label.add_theme_font_size_override("bold_font_size", 13)
+	log_panel.add_child(log_label)
+
+	fx_layer = Control.new()
+	fx_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(fx_layer)
+	fx_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+func _build_skill_buttons() -> void:
+	var skills = Run.player.skills
+	for i in skills.size():
+		var id = skills[i]
+		var s = SkillDB.SKILLS[id]
+		var lvl = int(Run.player.skill_levels.get(id, 1))
+		var b = Button.new()
+		b.custom_minimum_size = Vector2(0, 54)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.focus_mode = Control.FOCUS_NONE
+		b.clip_contents = true
+
+		var strip = ColorRect.new()
+		strip.color = SkillDB.element_color(s.element)
+		strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(strip)
+		strip.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+		strip.offset_right = 5
+
+		var title = UITheme.label("%d. %s%s" % [i + 1, s.name, "  Nv%d" % lvl if lvl > 1 else ""], 14, UITheme.TEXT, true)
+		title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		title.position = Vector2(14, 6)
+		b.add_child(title)
+
+		var cost_txt = "Gratis" if s.cost == 0 else "%d CH" % s.cost
+		var info = UITheme.label("%s · %s" % [cost_txt, SkillDB.ELEMENTS[s.element].name], 12, UITheme.MUTED)
+		info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		info.position = Vector2(14, 28)
+		b.add_child(info)
+
+		var cd = UITheme.label("", 22, UITheme.GOLD, true)
+		cd.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cd.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		b.add_child(cd)
+		cd.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+		cd.offset_left = -40
+		cd.offset_right = -10
+		cd.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+
+		b.pressed.connect(_on_skill.bind(id))
+		b.mouse_entered.connect(_show_desc.bind(id))
+		b.mouse_exited.connect(_show_default_desc)
+		skills_grid.add_child(b)
+		skill_buttons[id] = {"button": b, "cd": cd}
+
+
+func _create_views() -> void:
+	player_view = FighterView.new()
+	fighters_layer.add_child(player_view)
+	player_view.setup(Run.player)
+	view_of[Run.player] = player_view
+	for e in manager.enemies:
+		_add_enemy_view(e)
+	_ensure_target()
+
+
+func _add_enemy_view(e):
+	var v = FighterView.new()
+	fighters_layer.add_child(v)
+	v.setup(e)
+	v.clicked.connect(_on_enemy_clicked)
+	enemy_views.append(v)
+	view_of[e] = v
+	return v
+
+
+func _layout() -> void:
+	if player_view == null:
+		return
+	var ground = size.y * ArenaBG.GROUND_RATIO
+	player_view.position = Vector2(size.x * 0.14, ground - FighterView.FEET_Y)
+	var alive = enemy_views.filter(func(v): return not v.is_dead)
+	var n = alive.size()
+	var spacing = 190.0
+	var center = size.x * 0.68
+	for i in n:
+		alive[i].position = Vector2(center + (i - (n - 1) / 2.0) * spacing - FighterView.W * 0.5, ground - FighterView.FEET_Y)
+
+
+# --- Flujo de turnos ---------------------------------------------------------
+
+func _start_player_turn() -> void:
+	busy = true
+	turn_label.text = "Turno %d" % manager.turn
+	_banner("Tu turno", UITheme.TEXT)
+	Sfx.play("turn", 0.0)
+	var ev = manager.begin_player_turn()
+	await _play(ev)
+	if manager.finished:
+		_finish()
+		return
+	if not manager.player_can_act:
+		await _wait(0.6)
+		_enemy_phase()
+		return
+	_ensure_target()
+	busy = false
+	_refresh_skills()
+	if autoplay:
+		await _wait(0.35)
+		_auto_move()
+
+
+func _on_skill(id: String) -> void:
+	if busy or manager.finished:
+		return
+	var reason = manager.can_use(id)
+	if reason != "":
+		_float_text(player_view.head_global() + Vector2(0, -30), reason, Color("ff8a8a"), 18)
+		Sfx.play("error", 0.0)
+		return
+	busy = true
+	_refresh_skills()
+	_ensure_target()
+	var ev = manager.player_use(id, selected_target)
+	await _play(ev)
+	if manager.finished:
+		_finish()
+		return
+	await _wait(0.25)
+	_enemy_phase()
+
+
+func _enemy_phase() -> void:
+	_banner("Turno enemigo", Color("ff8a8a"))
+	Sfx.play("enemy_turn", 0.0)
+	await _wait(0.45)
+	var ev = manager.run_enemy_phase()
+	await _play(ev)
+	if manager.finished:
+		_finish()
+		return
+	_start_player_turn()
+
+
+func _finish() -> void:
+	busy = true
+	_refresh_skills()
+	await _wait(0.5)
+	var won = manager.won
+	Sfx.play("victory" if won else "defeat", 0.0)
+	var overlay = ColorRect.new()
+	overlay.color = Color(0, 0, 0, 0.0)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	fx_layer.add_child(overlay)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var title = UITheme.label("¡Victoria!" if won else "Has caído...", 64, UITheme.GOLD if won else UITheme.ACCENT, true)
+	title.add_theme_constant_override("outline_size", 10)
+	title.add_theme_color_override("font_outline_color", Color.BLACK)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	overlay.add_child(title)
+	title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	title.modulate.a = 0.0
+	var tw = create_tween().set_parallel()
+	tw.tween_property(overlay, "color:a", 0.55, 0.4)
+	tw.tween_property(title, "modulate:a", 1.0, 0.4)
+	await _wait(1.6)
+	combat_finished.emit(won, manager.kills)
+
+
+# --- Animación de eventos ----------------------------------------------------
+
+func _play(evs: Array) -> void:
+	for ev in evs:
+		var v = view_of.get(ev.get("who"))
+		match ev.type:
+			"log":
+				_log_line(ev.text)
+			"action":
+				await _anim_action(ev)
+			"damage":
+				v.hit(ev.amount)
+				Sfx.play("crit" if ev.crit else ("hit" if ev.kind == "hit" else String(ev.kind)))
+				var col = Color.WHITE
+				var txt = str(ev.amount)
+				var fsize = 26
+				match ev.kind:
+					"burn":
+						col = SkillDB.status_color("burn")
+					"bleed":
+						col = SkillDB.status_color("bleed")
+				if ev.crit:
+					txt = "¡%d!" % ev.amount
+					col = UITheme.GOLD
+					fsize = 34
+					_shake(7.0)
+				_float_text(v.center_global() + Vector2(randf_range(-20, 20), -20), txt, col, fsize)
+				await _wait(0.2)
+			"heal":
+				v.heal_fx(ev.amount)
+				Sfx.play("heal")
+				_float_text(v.center_global(), "+%d" % ev.amount, UITheme.GOOD, 24)
+				await _wait(0.2)
+			"chakra":
+				Sfx.play("chakra")
+				_float_text(v.center_global() + Vector2(0, 26), "+%d chakra" % ev.amount, UITheme.CHAKRA, 18)
+				await _wait(0.15)
+			"miss":
+				Sfx.play("miss")
+				_float_text(v.center_global(), "Esquiva", UITheme.MUTED, 20)
+				await _wait(0.15)
+			"resist":
+				Sfx.play("guard")
+				_float_text(v.center_global(), "Resiste", UITheme.MUTED, 20)
+				await _wait(0.15)
+			"status":
+				v.sync_all(false)
+				var info = SkillDB.STATUSES[ev.status]
+				_status_sound(String(ev.status))
+				_float_text(v.head_global() + Vector2(0, -10), info.name, Color(info.color), 16)
+				await _wait(0.12)
+			"stunned":
+				Sfx.play("stun")
+				_float_text(v.head_global(), "Aturdido", SkillDB.status_color("stun"), 22)
+				await _wait(0.45)
+			"death":
+				Sfx.play("death")
+				await v.play_death()
+				_ensure_target()
+			"summon":
+				var nv = _add_enemy_view(ev.who)
+				_layout()
+				nv.appear()
+				_burst(nv.center_global(), Color("b38cff"), 80.0)
+				Sfx.play("summon", 0.0)
+				await _wait(0.45)
+			"enrage":
+				_float_text(v.head_global(), "¡FURIA!", UITheme.ACCENT, 40)
+				Sfx.play("enrage", 0.0)
+				_shake(12.0)
+				await _wait(0.6)
+	for vv in view_of.values():
+		if not vv.is_dead:
+			vv.sync_all(true)
+	_refresh_skills()
+
+
+func _anim_action(ev: Dictionary) -> void:
+	var user_v = view_of[ev.who]
+	var col = SkillDB.element_color(String(ev.element))
+	_float_text(user_v.head_global() + Vector2(0, -38), ev.skill, col.lightened(0.2), 20)
+	var element = String(ev.element)
+	if ev.support:
+		user_v.cast(col)
+		Sfx.play("cast")
+		_element_sound(element)
+		_burst(user_v.center_global(), col, 75.0)
+		await _wait(0.35)
+		return
+	var targets: Array = ev.targets
+	if targets.is_empty():
+		return
+	if ev.melee and targets.size() == 1:
+		var tv = view_of[targets[0]]
+		Sfx.play("swing")
+		await user_v.lunge_toward(tv.center_global())
+		_melee_sound(ev.who, element)
+		_burst(tv.center_global(), col, 55.0)
+	else:
+		user_v.cast(col)
+		Sfx.play("cast")
+		await _wait(0.12)
+		if element == "neutral" or element == "viento":
+			Sfx.play("throw")
+		_element_sound(element)
+		for t in targets:
+			_projectile(user_v.center_global(), view_of[t].center_global(), col)
+		await _wait(0.3)
+		for t in targets:
+			_burst(view_of[t].center_global(), col, 55.0)
+
+
+# --- Sonido ------------------------------------------------------------------
+
+func _element_sound(element: String) -> void:
+	Sfx.play(element if Sfx.has(element) else "neutral")
+
+
+## Sonido al impactar cuerpo a cuerpo: depende del arma de quien ataca.
+func _melee_sound(who, element: String) -> void:
+	match String(who.look):
+		"ronin", "samurai":
+			Sfx.play("slash")
+		"oni":
+			Sfx.play("heavy")
+		"wolf":
+			Sfx.play("bite")
+		"hero", "ninja":
+			Sfx.play("slash", 0.1, -6.0)
+	if element != "neutral":
+		_element_sound(element)
+
+
+func _status_sound(status: String) -> void:
+	match status:
+		"guard", "stun", "burn", "bleed":
+			Sfx.play(status)
+		_:
+			Sfx.play("debuff")
+
+
+# --- Efectos -----------------------------------------------------------------
+
+func _float_text(pos: Vector2, text: String, color: Color, font_size := 22) -> void:
+	var l = UITheme.label(text, font_size, color, true)
+	l.add_theme_constant_override("outline_size", 6)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size = Vector2(320, font_size + 12)
+	l.position = pos - fx_layer.global_position - Vector2(160, font_size)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fx_layer.add_child(l)
+	var tw = l.create_tween().set_parallel()
+	tw.tween_property(l, "position:y", l.position.y - 46.0, 0.9).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(l, "modulate:a", 0.0, 0.9).set_delay(0.35)
+	tw.chain().tween_callback(l.queue_free)
+
+
+func _burst(pos: Vector2, color: Color, radius: float) -> void:
+	var fx = FxNode.new()
+	fx.kind = "burst"
+	fx.color = color
+	fx.radius = radius
+	fx_layer.add_child(fx)
+	fx.position = pos - fx_layer.global_position
+	var tw = fx.create_tween()
+	tw.tween_property(fx, "progress", 1.0, 0.38)
+	tw.tween_callback(fx.queue_free)
+
+
+func _projectile(from: Vector2, to: Vector2, color: Color) -> void:
+	var fx = FxNode.new()
+	fx.kind = "orb"
+	fx.color = color
+	fx.radius = 8.0
+	fx_layer.add_child(fx)
+	fx.position = from - fx_layer.global_position
+	var tw = fx.create_tween()
+	tw.tween_property(fx, "position", to - fx_layer.global_position, 0.3).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(fx.queue_free)
+
+
+func _shake(amount: float) -> void:
+	var tw = create_tween()
+	for i in 5:
+		var off = Vector2(randf_range(-amount, amount), randf_range(-amount, amount)) * (1.0 - i / 5.0)
+		tw.tween_property(fighters_layer, "position", off, 0.035)
+	tw.tween_property(fighters_layer, "position", Vector2.ZERO, 0.05)
+
+
+func _banner(text: String, color: Color) -> void:
+	var l = UITheme.label(text, 30, color, true)
+	l.add_theme_constant_override("outline_size", 8)
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size = Vector2(size.x, 44)
+	l.position = Vector2(0, 64)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.modulate.a = 0.0
+	fx_layer.add_child(l)
+	var tw = l.create_tween()
+	tw.tween_property(l, "modulate:a", 1.0, 0.18)
+	tw.tween_interval(0.6)
+	tw.tween_property(l, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(l.queue_free)
+
+
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+
+# --- Entrada y estado de la interfaz -----------------------------------------
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	if event.keycode >= KEY_1 and event.keycode <= KEY_8:
+		var i = event.keycode - KEY_1
+		if i < Run.player.skills.size():
+			_on_skill(Run.player.skills[i])
+	elif event.keycode == KEY_TAB:
+		var alive = manager.alive_enemies()
+		if alive.size() > 0:
+			var idx = alive.find(selected_target)
+			_select_target(alive[(idx + 1) % alive.size()])
+		get_viewport().set_input_as_handled()
+
+
+func _on_enemy_clicked(v) -> void:
+	if not v.is_dead and v.model.alive():
+		_select_target(v.model)
+
+
+func _select_target(m) -> void:
+	selected_target = m
+	for v in enemy_views:
+		v.selected = (v.model == m)
+
+
+func _ensure_target() -> void:
+	if selected_target == null or not selected_target.alive():
+		var alive = manager.alive_enemies()
+		_select_target(alive[0] if alive.size() > 0 else null)
+
+
+func _refresh_skills() -> void:
+	for id in skill_buttons:
+		var entry = skill_buttons[id]
+		var cd = int(Run.player.cooldowns.get(id, 0))
+		entry.cd.text = str(cd) if cd > 0 else ""
+		var usable = manager.can_use(id) == ""
+		entry.button.disabled = busy or not usable
+		entry.button.modulate = Color(1, 1, 1, 1.0 if usable else 0.45)
+
+
+func _show_desc(id: String) -> void:
+	var s = SkillDB.SKILLS[id]
+	var lvl = int(Run.player.skill_levels.get(id, 1))
+	var col = SkillDB.element_color(s.element).to_html(false)
+	var meta = "Coste %s · Recarga %d · Nv %d" % ["gratis" if s.cost == 0 else str(s.cost), s.cd, lvl]
+	var text = "[b][color=#%s]%s[/color][/b]   [color=#9a98b0]%s[/color]\n%s" % [col, s.name, meta, s.desc]
+	if lvl > 1:
+		text += " [color=#6fd39a](+%d%% por nivel)[/color]" % ((lvl - 1) * 30)
+	var reason = manager.can_use(id) if manager else ""
+	if reason != "":
+		text += "  [color=#ff8a8a]%s[/color]" % reason
+	desc_label.text = text
+
+
+func _show_default_desc() -> void:
+	desc_label.text = "[color=#9a98b0]Pasa el ratón sobre un jutsu para ver qué hace. Pasa el ratón sobre un enemigo para ver sus estados y su próxima acción.[/color]"
+
+
+func _log_line(text: String) -> void:
+	log_label.append_text(text + "\n")
+
+
+func _auto_move() -> void:
+	var usable = Run.player.skills.filter(func(id): return manager.can_use(id) == "")
+	print("[auto]   turno %d: usables %s, chakra %d" % [manager.turn, str(usable), Run.player.chakra])
+	if usable.is_empty():
+		return
+	usable.sort_custom(func(a, b): return SkillDB.SKILLS[a].cost > SkillDB.SKILLS[b].cost)
+	var alive = manager.alive_enemies()
+	if alive.size() > 0:
+		_select_target(alive[randi() % alive.size()])
+	_on_skill(usable[0])

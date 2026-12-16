@@ -1,0 +1,11 @@
+# Godot 4
+.godot/
+/android/
+*.tmp
+
+# Exportaciones
+/builds/
+/export/
+
+# Capturas de pruebas
+/screenshots/

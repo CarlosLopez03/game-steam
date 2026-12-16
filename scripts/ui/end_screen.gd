@@ -1,0 +1,64 @@
+extends Control
+## Pantalla de fin de incursión (victoria o derrota) con estadísticas.
+
+signal retry_pressed
+signal menu_pressed
+
+const SkillDB = preload("res://scripts/data/skill_db.gd")
+const UITheme = preload("res://scripts/ui/ui_theme.gd")
+const ArenaBG = preload("res://scripts/ui/arena_bg.gd")
+
+var won := false
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var bg = ArenaBG.new()
+	add_child(bg)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var dim = ColorRect.new()
+	dim.color = Color(0.02, 0.02, 0.06, 0.72)
+	add_child(dim)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	var center = CenterContainer.new()
+	add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var vb = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	center.add_child(vb)
+
+	var title_text = "¡Has derrotado a Kurogane!" if won else "Has caído en el piso %d" % (Run.floor_idx + 1)
+	var title = UITheme.label(title_text, 48, UITheme.GOLD if won else UITheme.ACCENT, true)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(title)
+	var floors = Run.floor_idx + (1 if won else 0)
+	var stats = UITheme.label("Pisos superados: %d / %d   ·   Enemigos derrotados: %d" % [floors, Run.encounters.size(), Run.kills], 18)
+	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(stats)
+
+	var names: Array = []
+	for id in Run.player.skills:
+		var lvl = int(Run.player.skill_levels.get(id, 1))
+		names.append(SkillDB.SKILLS[id].name + (" Nv%d" % lvl if lvl > 1 else ""))
+	var build = UITheme.label("Tus jutsus: " + ", ".join(names), 15, UITheme.MUTED)
+	build.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	build.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	build.custom_minimum_size = Vector2(700, 0)
+	vb.add_child(build)
+
+	var gap = Control.new()
+	gap.custom_minimum_size = Vector2(0, 16)
+	vb.add_child(gap)
+	var retry = Button.new()
+	retry.text = "Nueva incursión"
+	retry.custom_minimum_size = Vector2(300, 50)
+	retry.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	retry.pressed.connect(func(): retry_pressed.emit())
+	vb.add_child(retry)
+	var menu = Button.new()
+	menu.text = "Menú principal"
+	menu.custom_minimum_size = Vector2(300, 42)
+	menu.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	menu.pressed.connect(func(): menu_pressed.emit())
+	vb.add_child(menu)

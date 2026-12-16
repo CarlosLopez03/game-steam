@@ -1,0 +1,21 @@
+# Finales de línea normalizados (LF) en el repositorio, igual en Windows y otros sistemas.
+* text=auto eol=lf
+
+*.gd       text eol=lf
+*.tscn     text eol=lf
+*.tres     text eol=lf
+*.godot    text eol=lf
+*.import   text eol=lf
+*.cfg      text eol=lf
+*.md       text eol=lf
+*.svg      text eol=lf
+
+# Binarios: nunca tocar
+*.png      binary
+*.jpg      binary
+*.webp     binary
+*.wav      binary
+*.ogg      binary
+*.mp3      binary
+*.ttf      binary
+*.otf      binary
