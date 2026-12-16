@@ -25,6 +25,9 @@ var power := 1.0
 var crit_chance := 0.1
 var dodge := 0.05
 
+# Jugador: dinero (ryō) para la tienda
+var gold := 0
+
 # Jugador: jutsus equipados, nivel de cada uno y recargas
 var skills: Array = []
 var skill_levels: Dictionary = {}

@@ -1,5 +1,6 @@
 extends Control
-## Tras ganar un combate: elegir un pergamino (jutsu nuevo o mejora) o descansar.
+## Tras ganar un combate: elegir un pergamino (jutsu nuevo o mejora) o seguir sin él.
+## (Descansar se hace ahora en los santuarios del mapa.)
 
 signal finished
 
@@ -8,6 +9,7 @@ const UITheme = preload("res://scripts/ui/ui_theme.gd")
 const ArenaBG = preload("res://scripts/ui/arena_bg.gd")
 
 var healed := 0
+var gold := 0
 var auto_pick := false
 
 
@@ -33,10 +35,15 @@ func _ready() -> void:
 	vb.add_child(title)
 	var p = Run.player
 	var sub = "Vida %d / %d (+%d de respiro)  ·  Jutsus %d / %d  ·  Piso %d de %d superado" % [
-		p.hp, p.max_hp, healed, p.skills.size(), SkillDB.MAX_SKILLS, Run.floor_idx + 1, Run.encounters.size()]
+		p.hp, p.max_hp, healed, p.skills.size(), SkillDB.MAX_SKILLS, Run.floor_idx + 1, Run.total_floors()]
 	var subl = UITheme.label(sub, 15, UITheme.MUTED)
 	subl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(subl)
+	if gold > 0:
+		var gl = UITheme.label("+%d ryō  (tienes %d)" % [gold, p.gold], 18, UITheme.GOLD, true)
+		gl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vb.add_child(gl)
+		Sfx.play("coin", 0.03, -3.0)
 
 	var cards = HBoxContainer.new()
 	cards.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -49,19 +56,19 @@ func _ready() -> void:
 		var none = UITheme.label("Ya dominas todos tus jutsus.", 16, UITheme.MUTED)
 		cards.add_child(none)
 
-	var rest = Button.new()
-	rest.text = "Descansar en vez de elegir  (+%d%% de vida)" % int(Run.REST_HEAL * 100)
-	rest.custom_minimum_size = Vector2(380, 46)
-	rest.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	rest.pressed.connect(_on_rest)
-	vb.add_child(rest)
+	var skip = Button.new()
+	skip.text = "Seguir sin pergamino"
+	skip.custom_minimum_size = Vector2(300, 42)
+	skip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	skip.pressed.connect(_on_skip)
+	vb.add_child(skip)
 
 	if auto_pick:
 		await get_tree().create_timer(0.8).timeout
 		if options.size() > 0:
 			_on_pick(options[0])
 		else:
-			_on_rest()
+			_on_skip()
 
 
 func _card(id: String) -> Control:
@@ -109,6 +116,5 @@ func _on_pick(id: String) -> void:
 	finished.emit()
 
 
-func _on_rest() -> void:
-	Run.rest()
+func _on_skip() -> void:
 	finished.emit()

@@ -12,6 +12,10 @@ extends RefCounted
 const Combatant = preload("res://scripts/combat/combatant.gd")
 const SkillDB = preload("res://scripts/data/skill_db.gd")
 
+## Cuánto crecen los enemigos comunes por cada fila del mapa (0 = primera).
+const HP_PER_FLOOR := 0.035
+const POWER_PER_FLOOR := 0.02
+
 const ENEMIES = {
 	"bandido": {"name": "Bandido rōnin", "hp": 44, "dodge": 0.05, "crit": 0.08, "look": "ronin", "color": "8a6b4e",
 		"moves": [
@@ -48,31 +52,31 @@ const ENEMIES = {
 			{"id": "guarda", "name": "Golpe de guarda", "intent": "attack", "weight": 1, "no_repeat": true, "power": 9,
 				"target": "enemy", "melee": true, "stun_chance": 0.4},
 		]},
-	"oni": {"name": "Kurogane, el Oni", "boss": true, "stun_immune": true, "enrage": true, "hp": 220, "dodge": 0.0,
+	"oni": {"name": "Kurogane, el Oni", "boss": true, "stun_immune": true, "enrage": true, "hp": 170, "dodge": 0.0,
 		"crit": 0.08, "look": "oni", "color": "8c2f39",
 		"moves": [
-			{"id": "aplastar", "name": "Aplastar", "intent": "attack", "weight": 3, "power": 14, "target": "enemy", "melee": true},
+			{"id": "aplastar", "name": "Aplastar", "intent": "attack", "weight": 3, "power": 12, "target": "enemy", "melee": true},
 			{"id": "rugido", "name": "Rugido infernal", "intent": "debuff", "weight": 1, "no_repeat": true, "target": "enemy",
 				"element": "fuego", "apply": {"weak": 2}, "self_apply": {"guard": 1}},
 			{"id": "invocar", "name": "Invocar lobo", "intent": "summon", "weight": 1, "no_repeat": true, "cond": "few_allies",
 				"target": "self", "summon": "lobo"},
 			{"id": "preparar", "name": "Concentra su furia", "intent": "charge", "weight": 1, "no_repeat": true,
 				"target": "self", "then": "golpe_oni"},
-			{"id": "golpe_oni", "name": "Golpe del Oni", "intent": "attack", "weight": 0, "power": 32, "target": "enemy",
+			{"id": "golpe_oni", "name": "Golpe del Oni", "intent": "attack", "weight": 0, "power": 28, "target": "enemy",
 				"melee": true, "element": "fuego", "apply": {"burn": 3}},
 		]},
 }
 
-## Secuencia de la incursión. En cada paso se elige un grupo al azar de su "pool".
-const ENCOUNTERS = [
-	{"kind": "combat", "pool": [["lobo", "bandido"], ["renegado", "lobo"], ["bandido", "bandido"]]},
-	{"kind": "combat", "pool": [["renegado", "monje"], ["bandido", "lobo", "lobo"], ["monje", "bandido"]]},
-	{"kind": "combat", "pool": [["bandido", "renegado", "lobo"], ["monje", "renegado", "lobo"]]},
-	{"kind": "elite", "pool": [["samurai"]]},
-	{"kind": "combat", "pool": [["monje", "renegado", "bandido"], ["renegado", "renegado", "monje"]]},
-	{"kind": "combat", "pool": [["bandido", "monje", "lobo"], ["renegado", "bandido", "lobo"]]},
-	{"kind": "boss", "pool": [["oni"]]},
-]
+## Grupos de enemigos según la dificultad. El mapa elige uno al azar al entrar en cada nodo.
+const POOLS = {
+	"easy": [["lobo", "bandido"], ["renegado", "lobo"], ["bandido", "bandido"]],
+	"mid": [["renegado", "monje"], ["bandido", "lobo", "lobo"], ["monje", "bandido"],
+		["bandido", "renegado"], ["monje", "renegado", "lobo"]],
+	"hard": [["monje", "renegado", "bandido"], ["renegado", "monje"], ["bandido", "monje"],
+		["bandido", "monje", "lobo"], ["renegado", "bandido", "lobo"]],
+	"elite": [["samurai"]],
+	"boss": [["oni"]],
+}
 
 const INTENT_COLORS = {
 	"attack": "e0525f", "debuff": "b36bd6", "defend": "4a8fd9",
@@ -87,11 +91,18 @@ static func create(id: String, floor_idx: int):
 	c.display_name = d.name
 	c.look = d.look
 	c.color = Color(d.color)
-	# Élites y jefes tienen vida fija; los comunes escalan con el piso.
-	var scaling = 0 if (d.get("boss", false) or d.get("elite", false)) else floor_idx
-	c.max_hp = int(round(d.hp * (1.0 + 0.05 * scaling)))
+	# El jefe es fijo. Los comunes escalan con el piso; el élite, desde su primer piso posible.
+	var hp_k := 0.0
+	var pow_k := 0.0
+	if d.get("elite", false):
+		hp_k = 0.06 * maxi(0, floor_idx - 3)
+		pow_k = 0.03 * maxi(0, floor_idx - 3)
+	elif not d.get("boss", false):
+		hp_k = HP_PER_FLOOR * floor_idx
+		pow_k = POWER_PER_FLOOR * floor_idx
+	c.max_hp = int(round(d.hp * (1.0 + hp_k)))
 	c.hp = c.max_hp
-	c.power = 1.0 + 0.03 * scaling
+	c.power = 1.0 + pow_k
 	c.dodge = d.get("dodge", 0.05)
 	c.crit_chance = d.get("crit", 0.08)
 	c.is_boss = d.get("boss", false)
@@ -102,13 +113,13 @@ static func create(id: String, floor_idx: int):
 	return c
 
 
-static func generate_run(rng: RandomNumberGenerator) -> Array:
-	var out: Array = []
-	for step in ENCOUNTERS:
-		var pool = step.pool
-		var pick = pool[rng.randi_range(0, pool.size() - 1)]
-		out.append({"kind": step.kind, "enemies": pick.duplicate()})
-	return out
+## Encuentro para un nodo del mapa: tipo (combat/elite/boss) y fila (0 = primera).
+static func encounter_for(kind: String, row: int, rng: RandomNumberGenerator) -> Dictionary:
+	var tier = kind
+	if kind == "combat":
+		tier = "easy" if row <= 1 else ("mid" if row <= 4 else "hard")
+	var pool: Array = POOLS[tier]
+	return {"kind": kind, "enemies": pool[rng.randi_range(0, pool.size() - 1)].duplicate()}
 
 
 ## Texto y color de la intención que se muestra sobre el enemigo.

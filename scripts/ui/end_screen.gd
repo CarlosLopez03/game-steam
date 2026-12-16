@@ -33,7 +33,7 @@ func _ready() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(title)
 	var floors = Run.floor_idx + (1 if won else 0)
-	var stats = UITheme.label("Pisos superados: %d / %d   ·   Enemigos derrotados: %d" % [floors, Run.encounters.size(), Run.kills], 18)
+	var stats = UITheme.label("Pisos superados: %d / %d   ·   Enemigos derrotados: %d" % [floors, Run.total_floors(), Run.kills], 18)
 	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(stats)
 

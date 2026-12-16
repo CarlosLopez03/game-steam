@@ -111,6 +111,23 @@ static func status_color(key: String) -> Color:
 	return Color(STATUSES[key].color)
 
 
+## Jutsus que el jugador ya tiene y aún puede mejorar.
+static func trainable(player) -> Array:
+	return player.skills.filter(func(id):
+		return SKILLS[id].get("upgradable", true) and int(player.skill_levels.get(id, 1)) < MAX_LEVEL)
+
+
+## Jutsus nuevos que el jugador podría aprender (si tiene hueco).
+static func learnable(player) -> Array:
+	if player.skills.size() >= MAX_SKILLS:
+		return []
+	var out: Array = []
+	for id in SKILLS:
+		if not (id in player.skills) and SKILLS[id].get("pool", true):
+			out.append(id)
+	return out
+
+
 ## Opciones de recompensa: jutsus nuevos o mejoras de los que ya tienes.
 static func reward_options(player, count: int) -> Array:
 	var candidates: Array = []

@@ -3,10 +3,10 @@
 Del prototipo (0.1) a la primera versión publicable (1.0). Cada versión se puede jugar entera al terminarla.
 
 ## 0.2 – Mapa y decisiones
-- [ ] Mapa de caminos entre pisos: elegir entre combate, élite, tienda, evento o descanso.
-- [ ] Eventos con decisiones (riesgo a cambio de recompensa).
-- [ ] Tienda con monedas ganadas en combate.
-- [ ] Ajuste de dificultad con partidas reales.
+- [x] Mapa de caminos entre pisos: elegir entre combate, élite, santuario y jefe (tienda y evento llegan con sus puntos).
+- [x] Eventos con decisiones (riesgo a cambio de recompensa).
+- [x] Tienda con monedas ganadas en combate.
+- [x] Ajuste de dificultad con partidas reales.
 
 ## 0.3 – Botín y equipo
 - [ ] Objetos con rareza (común, raro, épico, legendario).

@@ -2,8 +2,10 @@ extends Control
 ## Raíz del juego: cambia entre pantallas (título → combate → recompensa → … → final).
 ##
 ## Argumentos para pruebas (después de "--" en la línea de comandos):
-##   --screen=combat|reward|end   abre directamente esa pantalla
-##   --floor=N                    piso inicial (0 = primero)
+##   --screen=map|combat|reward|rest|event|shop|end   abre directamente esa pantalla
+##   --event=ID                   con --screen=event: qué evento (ver event_db.gd)
+##   --gold=N                     con --screen=shop: ryō con los que entras (120 por defecto)
+##   --floor=N                    fila del mapa (0 = primera, 8 = jefe)
 ##   --autoplay                   juega solo (elige jutsus y recompensas)
 ##   --speed=N                    acelera el juego (Engine.time_scale)
 ##   --shot=RUTA.png --delay=S    guarda una captura a los S segundos y sale
@@ -14,11 +16,16 @@ const TitleScreen = preload("res://scripts/ui/title_screen.gd")
 const CombatScreen = preload("res://scripts/ui/combat_screen.gd")
 const RewardScreen = preload("res://scripts/ui/reward_screen.gd")
 const EndScreen = preload("res://scripts/ui/end_screen.gd")
+const MapScreen = preload("res://scripts/ui/map_screen.gd")
+const RestScreen = preload("res://scripts/ui/rest_screen.gd")
+const EventScreen = preload("res://scripts/ui/event_screen.gd")
+const ShopScreen = preload("res://scripts/ui/shop_screen.gd")
 
 var current: Control = null
 var args: Dictionary = {}
 var autoplay := false
 var _last_heal := 0
+var _last_gold := 0
 
 
 func _ready() -> void:
@@ -35,11 +42,34 @@ func _ready() -> void:
 	match String(args.get("screen", "title")):
 		"combat":
 			Run.new_run()
-			Run.floor_idx = int(args.get("floor", "0"))
+			Run.debug_jump(int(args.get("floor", "0")))
 			_show_combat()
 		"reward":
 			Run.new_run()
+			Run.debug_jump(0)
 			_show_reward()
+		"map":
+			Run.new_run()
+			for i in int(args.get("floor", "0")):
+				Run.enter(Run.reachable()[0])
+			_show_map()
+		"rest":
+			Run.new_run()
+			_show_rest()
+		"shop":
+			Run.new_run()
+			Run.player.gold = int(args.get("gold", "120"))
+			Run.floor_idx = 3
+			Run.shop = Run.ShopDB.generate(Run.player, 3, Run.rng)
+			_show_shop()
+		"event":
+			Run.new_run()
+			Run.enter(Run.reachable()[0])
+			if args.has("event"):
+				Run.event_id = String(args.event)
+			else:
+				Run.event_id = Run.EventDB.pick([], Run.rng)
+			_show_event()
 		"end":
 			Run.new_run()
 			_show_end(false)
@@ -82,11 +112,66 @@ func _show_title() -> void:
 
 func _start_run() -> void:
 	Run.new_run()
-	_show_combat()
+	_show_map()
+
+
+func _show_map() -> void:
+	var s = MapScreen.new()
+	s.auto_pick = autoplay
+	s.node_chosen.connect(_on_node_chosen)
+	_swap(s)
+
+
+func _on_node_chosen(id: int) -> void:
+	var n = Run.enter(id)
+	_trace("Mapa: piso %d → %s" % [n.row + 1, n.kind])
+	match n.kind:
+		"rest":
+			_show_rest()
+		"event":
+			_show_event()
+		"shop":
+			_show_shop()
+		_:
+			_show_combat()
+
+
+func _show_shop() -> void:
+	_trace("Tienda con %d ryō" % Run.player.gold)
+	var s = ShopScreen.new()
+	s.auto_pick = autoplay
+	s.finished.connect(func():
+		_trace("Sale de la tienda con %d ryō" % Run.player.gold)
+		_show_map())
+	_swap(s)
+
+
+func _show_event() -> void:
+	_trace("Evento: %s" % Run.event_id)
+	var s = EventScreen.new()
+	s.event_id = Run.event_id
+	s.auto_pick = autoplay
+	s.finished.connect(_on_event_done)
+	_swap(s)
+
+
+func _on_event_done(fight: Dictionary) -> void:
+	if fight.is_empty():
+		_show_map()
+	else:
+		Run.start_event_fight(fight)
+		_show_combat()
+
+
+func _show_rest() -> void:
+	var s = RestScreen.new()
+	s.auto_pick = autoplay
+	s.finished.connect(_show_map)
+	_swap(s)
 
 
 func _show_combat() -> void:
-	_trace("Combate piso %d: %s" % [Run.floor_idx + 1, str(Run.current_encounter().enemies)])
+	_trace("Combate piso %d (%s): %s" % [Run.floor_idx + 1, Run.encounter.kind, str(Run.encounter.enemies)])
 	var s = CombatScreen.new()
 	s.encounter = Run.current_encounter()
 	s.autoplay = autoplay
@@ -103,20 +188,21 @@ func _on_combat_finished(won: bool, kills: int) -> void:
 		_show_end(true)
 	else:
 		_last_heal = Run.victory_heal()
+		_last_gold = Run.earn_combat_gold()
 		_show_reward()
 
 
 func _show_reward() -> void:
 	var s = RewardScreen.new()
 	s.healed = _last_heal
+	s.gold = _last_gold
 	s.auto_pick = autoplay
 	s.finished.connect(_on_reward_done)
 	_swap(s)
 
 
 func _on_reward_done() -> void:
-	Run.floor_idx += 1
-	_show_combat()
+	_show_map()
 
 
 func _show_end(won: bool) -> void:

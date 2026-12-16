@@ -68,7 +68,7 @@ func _build_ui() -> void:
 	top.offset_bottom = 46
 	var kind = String(encounter.get("kind", "combat"))
 	var kind_col = UITheme.ACCENT if kind == "boss" else (UITheme.GOLD if kind == "elite" else UITheme.TEXT)
-	floor_label = UITheme.label("Piso %d / %d · %s" % [Run.floor_idx + 1, Run.encounters.size(), KIND_NAMES.get(kind, "")], 20, kind_col, true)
+	floor_label = UITheme.label("Piso %d / %d · %s" % [Run.floor_idx + 1, Run.total_floors(), KIND_NAMES.get(kind, "")], 20, kind_col, true)
 	top.add_child(floor_label)
 	var spacer = Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL

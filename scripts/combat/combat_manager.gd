@@ -12,6 +12,8 @@ const SkillDB = preload("res://scripts/data/skill_db.gd")
 const EnemyDB = preload("res://scripts/data/enemy_db.gd")
 
 const MAX_ENEMIES := 3
+const ENRAGE_AT := 0.4       # el jefe entra en furia con esta fracción de vida
+const ENRAGE_POWER := 1.2    # multiplicador de daño en furia
 
 var player
 var enemies: Array = []
@@ -160,7 +162,8 @@ func _cond_ok(e, cond: String) -> bool:
 					return true
 			return false
 		"few_allies":
-			return alive_enemies().size() < MAX_ENEMIES
+			# Como mucho un aliado invocado a la vez.
+			return alive_enemies().size() < 2
 	return true
 
 
@@ -316,9 +319,9 @@ func _after_damage(c) -> void:
 		if not c.is_player:
 			kills += 1
 		return
-	if c.can_enrage and not c.enraged and c.hp <= c.max_hp * 0.5:
+	if c.can_enrage and not c.enraged and c.hp <= c.max_hp * ENRAGE_AT:
 		c.enraged = true
-		c.power *= 1.3
+		c.power *= ENRAGE_POWER
 		_events.append({"type": "enrage", "who": c})
 		_log("[color=#ff5050]¡%s entra en furia! Su daño aumenta.[/color]" % c.display_name)
 
