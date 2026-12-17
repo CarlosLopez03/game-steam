@@ -15,6 +15,7 @@ const TagView = preload("res://scripts/ui/tag_view.gd")
 var _sound_btn: Button
 var _abandon_btn: Button
 var _confirm_abandon := false
+var on_map := false   # abierta sobre el mapa (el piso actual ya está superado)
 
 
 func _ready() -> void:
@@ -43,8 +44,9 @@ func _ready() -> void:
 	var title = UITheme.label(tr("Pausa"), 34, UITheme.GOLD, true)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	var fl = Run.floor_idx + (1 if Run.current >= 0 else 0)
-	var info = UITheme.label(tr("Piso %d / %d  ·  Vida %d / %d  ·  %d ryō  ·  Derrotados %d") % [fl, Run.total_floors(), p.hp, p.max_hp, p.gold, Run.kills], 15, UITheme.MUTED)
+	var fl = Run.floor_idx + (1 if Run.current >= 0 else 0) if on_map else Run.floor_idx + 1
+	var floor_tpl = tr("Pisos superados %d / %d") if on_map else tr("Piso %d / %d")
+	var info = UITheme.label((floor_tpl % [fl, Run.total_floors()]) + "  ·  " + tr("Vida %d / %d  ·  %d ryō  ·  Derrotados %d") % [p.hp, p.max_hp, p.gold, Run.kills], 15, UITheme.MUTED)
 	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(info)
 

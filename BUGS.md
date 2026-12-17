@@ -23,6 +23,14 @@ Copia esta plantilla al principio de *Abiertos* y usa el siguiente número libre
 
 ## Abiertos
 
+### B-004 · Aviso de objetos sin liberar al cerrar el juego
+- **Fecha:** 2026-12-17 · **Versión:** 0.3 · **Gravedad:** Leve
+- **Dónde:** al cerrar el programa (visto una vez en 6 sesiones de pulsaciones al azar, cerrando durante un combate)
+- **Cómo reproducirlo:** no se ha conseguido a propósito (cerrar a mitad de un ataque no lo provoca).
+- **Qué pasa:** la consola muestra `WARNING: 8 ObjectDB instances were leaked at exit`.
+- **Qué debería pasar:** cerrar sin avisos.
+- **Notas:** solo ocurre al salir del programa y no afecta a la partida. Si vuelve a salir, ejecutar con `--verbose` para ver qué objetos quedan.
+
 ### B-003 · El revisor de textos no ve los textos escritos en mayúsculas
 - **Fecha:** 2026-12-17 · **Versión:** 0.3 · **Gravedad:** Leve
 - **Dónde:** herramienta `tests/i18n_extract.gd`
@@ -50,6 +58,9 @@ Copia esta plantilla al principio de *Abiertos* y usa el siguiente número libre
 
 | Nº | Fallo | Gravedad | Corregido en |
 |----|-------|----------|--------------|
+| — | Poner y quitar un objeto con vida máxima curaba gratis (de 50 a 120 de vida repitiéndolo 5 veces en la bolsa). Ahora la vida baja al quitarlo igual que subió al ponerlo | Media | 0.3 |
+| — | El mapa decía «Piso 0 / 9» al empezar: contaba pisos superados con la etiqueta «Piso». Ahora dice «Pisos superados» (y la pausa, «Piso N» en combate) | Leve | 0.3 |
+| — | Al abandonar desde la pausa, la pantalla final decía «Has caído en el piso N». Ahora dice «Abandonaste en el piso N» | Leve | 0.3 |
 | — | En la tienda, un objeto épico o legendario con efecto alargaba su tarjeta y los botones de compra quedaban fuera de la pantalla | Media | 0.3 |
 | — | El contador de rendimiento mostraba «0 MB» de memoria en el `.exe` (esa medida solo existe en el editor) | Leve | 0.3 |
 | — | Los encabezados «Tienda · Piso» y «Evento · Piso» no pasaban por la traducción | Leve | 0.3 |

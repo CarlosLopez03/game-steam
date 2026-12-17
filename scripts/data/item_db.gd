@@ -267,10 +267,10 @@ static func _apply_stats(player, stats: Dictionary, sign: float) -> void:
 			"dodge":
 				player.dodge += v
 			"max_hp":
+				# La vida sube y baja con la vida máxima (se conserva la vida que te falta).
+				# Así poner y quitar un objeto no cura gratis. Nunca te deja por debajo de 1.
 				player.max_hp = maxi(1, player.max_hp + int(v))
-				if v > 0:
-					player.hp += int(v)
-				player.hp = clampi(player.hp, 1, player.max_hp)
+				player.hp = clampi(player.hp + int(v), 1, player.max_hp)
 			"max_chakra":
 				player.max_chakra = maxi(0, player.max_chakra + int(v))
 				player.chakra = mini(player.chakra, player.max_chakra)

@@ -13,6 +13,7 @@ var won := false
 var record := false    # nuevo récord de piso
 var counted := false   # la incursión se guardó en las estadísticas
 var new_trophy := false   # primera vez que consigues este legendario
+var abandoned := false   # el jugador abandonó desde la pausa
 
 
 func _ready() -> void:
@@ -33,6 +34,8 @@ func _ready() -> void:
 	center.add_child(vb)
 
 	var title_text = tr("¡Has derrotado a Kurogane!") if won else tr("Has caído en el piso %d") % (Run.floor_idx + 1)
+	if abandoned:
+		title_text = tr("Abandonaste en el piso %d") % (Run.floor_idx + 1)
 	var title = UITheme.label(title_text, 48, UITheme.GOLD if won else UITheme.ACCENT, true)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(title)

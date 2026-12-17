@@ -214,8 +214,13 @@ msgstr ""
 msgid "ATU"
 msgstr ""
 
-#: res://scripts/ui/pause_screen.gd:115
+#: res://scripts/ui/pause_screen.gd:117
 msgid "Abandonar incursión"
+msgstr ""
+
+#: res://scripts/ui/end_screen.gd:38
+#, c-format
+msgid "Abandonaste en el piso %d"
 msgstr ""
 
 #: res://scripts/data/item_db.gd:15
@@ -366,7 +371,7 @@ msgstr ""
 msgid "Cancelar"
 msgstr ""
 
-#: res://scripts/data/tag_db.gd:16 res://scripts/ui/equipment_screen.gd:269 res://scripts/ui/pause_screen.gd:198
+#: res://scripts/data/tag_db.gd:16 res://scripts/ui/equipment_screen.gd:269 res://scripts/ui/pause_screen.gd:200
 msgid "Chakra"
 msgstr ""
 
@@ -437,7 +442,7 @@ msgstr ""
 msgid "Continuar"
 msgstr ""
 
-#: res://scripts/ui/pause_screen.gd:64
+#: res://scripts/ui/pause_screen.gd:66
 msgid "Continuar  (Esc)"
 msgstr ""
 
@@ -462,7 +467,7 @@ msgstr ""
 msgid "Cota de malla ligera"
 msgstr ""
 
-#: res://scripts/ui/equipment_screen.gd:267 res://scripts/ui/pause_screen.gd:196
+#: res://scripts/ui/equipment_screen.gd:267 res://scripts/ui/pause_screen.gd:198
 msgid "Crítico"
 msgstr ""
 
@@ -482,7 +487,7 @@ msgstr ""
 msgid "DEB"
 msgstr ""
 
-#: res://scripts/ui/equipment_screen.gd:266 res://scripts/ui/pause_screen.gd:195
+#: res://scripts/ui/equipment_screen.gd:266 res://scripts/ui/pause_screen.gd:197
 msgid "Daño"
 msgstr ""
 
@@ -658,7 +663,7 @@ msgstr ""
 msgid "Equipar (intercambiar)"
 msgstr ""
 
-#: res://scripts/ui/map_screen.gd:99 res://scripts/ui/pause_screen.gd:56
+#: res://scripts/ui/map_screen.gd:99 res://scripts/ui/pause_screen.gd:58
 msgid "Equipo"
 msgstr ""
 
@@ -674,7 +679,7 @@ msgstr ""
 msgid "Equipo y servicios"
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:334 res://scripts/ui/equipment_screen.gd:268 res://scripts/ui/pause_screen.gd:197
+#: res://scripts/ui/combat_screen.gd:334 res://scripts/ui/equipment_screen.gd:268 res://scripts/ui/pause_screen.gd:199
 msgid "Esquiva"
 msgstr ""
 
@@ -770,7 +775,7 @@ msgstr ""
 msgid "Haori de seda"
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:35
+#: res://scripts/ui/end_screen.gd:36
 #, c-format
 msgid "Has caído en el piso %d"
 msgstr ""
@@ -844,7 +849,7 @@ msgstr ""
 msgid "Jefe"
 msgstr ""
 
-#: res://scripts/ui/pause_screen.gd:55
+#: res://scripts/ui/pause_screen.gd:57
 #, c-format
 msgid "Jutsus  (%d / %d)"
 msgstr ""
@@ -1034,7 +1039,7 @@ msgstr ""
 msgid "Mejorar"
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:81
+#: res://scripts/ui/end_screen.gd:84
 msgid "Menú principal"
 msgstr ""
 
@@ -1081,7 +1086,7 @@ msgstr ""
 msgid "Niebla extraña"
 msgstr ""
 
-#: res://scripts/ui/pause_screen.gd:212
+#: res://scripts/ui/pause_screen.gd:214
 msgid "Ninguna todavía.\n\nUna sinergia se activa cuando un objeto equipado comparte etiqueta con uno de tus jutsus: por ejemplo, un objeto de Quemadura con Bola de fuego. Búscalas por el símbolo ✦ en el botín, la tienda y las recompensas."
 msgstr ""
 
@@ -1121,7 +1126,7 @@ msgstr ""
 msgid "No tienes jutsus que mejorar."
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:75 res://scripts/ui/title_screen.gd:41
+#: res://scripts/ui/end_screen.gd:78 res://scripts/ui/title_screen.gd:41
 msgid "Nueva incursión"
 msgstr ""
 
@@ -1140,7 +1145,7 @@ msgstr ""
 msgid "Nv %d → %d"
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:153 res://scripts/ui/end_screen.gd:56 res://scripts/ui/map_screen.gd:93 res://scripts/ui/pause_screen.gd:146
+#: res://scripts/ui/combat_screen.gd:153 res://scripts/ui/end_screen.gd:59 res://scripts/ui/map_screen.gd:93 res://scripts/ui/pause_screen.gd:148
 #, c-format
 msgid "Nv%d"
 msgstr ""
@@ -1178,7 +1183,7 @@ msgstr ""
 msgid "Pasa el ratón sobre un jutsu para ver qué hace. Pasa el ratón sobre un enemigo para ver sus estados y su próxima acción."
 msgstr ""
 
-#: res://scripts/ui/pause_screen.gd:43
+#: res://scripts/ui/pause_screen.gd:44
 msgid "Pausa"
 msgstr ""
 
@@ -1227,14 +1232,9 @@ msgstr ""
 msgid "Pierdes: %s"
 msgstr ""
 
-#: res://scripts/ui/map_screen.gd:86
+#: res://scripts/ui/pause_screen.gd:48
 #, c-format
-msgid "Piso %d / %d  ·  Derrotados %d"
-msgstr ""
-
-#: res://scripts/ui/pause_screen.gd:47
-#, c-format
-msgid "Piso %d / %d  ·  Vida %d / %d  ·  %d ryō  ·  Derrotados %d"
+msgid "Piso %d / %d"
 msgstr ""
 
 #: res://scripts/ui/combat_screen.gd:73
@@ -1247,7 +1247,17 @@ msgstr ""
 msgid "Piso %d: %s"
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:40
+#: res://scripts/ui/pause_screen.gd:48
+#, c-format
+msgid "Pisos superados %d / %d"
+msgstr ""
+
+#: res://scripts/ui/map_screen.gd:86
+#, c-format
+msgid "Pisos superados %d / %d  ·  Derrotados %d"
+msgstr ""
+
+#: res://scripts/ui/end_screen.gd:43
 #, c-format
 msgid "Pisos superados: %d / %d   ·   Enemigos derrotados: %d"
 msgstr ""
@@ -1442,7 +1452,7 @@ msgstr ""
 msgid "Sientes que el guardián vela por ti un momento."
 msgstr ""
 
-#: res://scripts/ui/pause_screen.gd:57
+#: res://scripts/ui/pause_screen.gd:59
 msgid "Sinergias activas"
 msgstr ""
 
@@ -1450,11 +1460,11 @@ msgstr ""
 msgid "Sombra"
 msgstr ""
 
-#: res://scripts/ui/pause_screen.gd:110
+#: res://scripts/ui/pause_screen.gd:112
 msgid "Sonido: no  (M)"
 msgstr ""
 
-#: res://scripts/ui/pause_screen.gd:110
+#: res://scripts/ui/pause_screen.gd:112
 msgid "Sonido: sí  (M)"
 msgstr ""
 
@@ -1517,12 +1527,12 @@ msgstr ""
 msgid "Todavía no puedes llegar."
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:49
+#: res://scripts/ui/end_screen.gd:52
 #, c-format
 msgid "Total: %d incursiones · %d victorias · mejor piso %d"
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:64
+#: res://scripts/ui/end_screen.gd:67
 msgid "Trofeo de Kurogane"
 msgstr ""
 
@@ -1561,7 +1571,7 @@ msgstr ""
 msgid "Tus datos guardados estaban dañados. Se ha recuperado la copia de seguridad."
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:57
+#: res://scripts/ui/end_screen.gd:60
 #, c-format
 msgid "Tus jutsus: %s"
 msgstr ""
@@ -1630,6 +1640,11 @@ msgstr ""
 #: res://scripts/ui/event_screen.gd:60 res://scripts/ui/event_screen.gd:112 res://scripts/ui/map_screen.gd:69
 #, c-format
 msgid "Vida %d / %d"
+msgstr ""
+
+#: res://scripts/ui/pause_screen.gd:49
+#, c-format
+msgid "Vida %d / %d  ·  %d ryō  ·  Derrotados %d"
 msgstr ""
 
 #: res://scripts/ui/shop_screen.gd:70
@@ -1753,7 +1768,7 @@ msgstr ""
 msgid "¡El viento propaga las llamas!"
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:35
+#: res://scripts/ui/end_screen.gd:36
 msgid "¡Has derrotado a Kurogane!"
 msgstr ""
 
@@ -1765,7 +1780,7 @@ msgstr ""
 msgid "¡Las quemaduras detonan!"
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:44
+#: res://scripts/ui/end_screen.gd:47
 msgid "¡Nuevo récord! Nunca habías llegado tan lejos."
 msgstr ""
 
@@ -1773,7 +1788,7 @@ msgstr ""
 msgid "¡Victoria!"
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:64
+#: res://scripts/ui/end_screen.gd:67
 msgid "¡nuevo en tu colección!"
 msgstr ""
 
@@ -1785,7 +1800,7 @@ msgstr ""
 msgid "¿Qué jutsu olvidas?"
 msgstr ""
 
-#: res://scripts/ui/pause_screen.gd:112
+#: res://scripts/ui/pause_screen.gd:114
 msgid "¿Seguro? Cuenta como derrota"
 msgstr ""
 

@@ -61,6 +61,7 @@ scripts/save/save_system.gd   Autoload "Save": guardado con versión, copia y mi
 tests/sim_combat.gd           Simulación de 300 incursiones para el equilibrio
 tests/save_check.gd           Pruebas del guardado (archivos dañados, versiones…)
 tests/item_check.gd           Pruebas de los objetos (rarezas, equipar/quitar)
+tests/stress_check.gd         Prueba de estrés: miles de situaciones al azar contra las reglas
 tests/i18n_extract.gd         Genera locale/messages.pot y avisa de textos sin tr()
 scripts/i18n/test_locale.gd   Idioma de prueba (marca los textos entre ‹ ›)
 locale/messages.pot           Plantilla con todos los textos para traducir
@@ -113,6 +114,9 @@ godot --path . -- --screen=end --won
 
 # Galería de personajes (--zoom=1.5 --only=hero,oni para ampliar)
 godot --path . -s res://tests/gallery.gd -- --shot=C:/temp/galeria.png
+
+# Prueba de estrés de las reglas (--seed=N para otra tanda, --n=3 para el triple de casos)
+godot --headless --path . -s res://tests/stress_check.gd
 
 # Probar el guardado (usa una carpeta temporal, no toca tus datos)
 godot --headless --path . -s res://tests/save_check.gd

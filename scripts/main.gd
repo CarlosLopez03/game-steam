@@ -204,10 +204,11 @@ func _can_pause() -> bool:
 
 func _open_pause() -> void:
 	_pause = PauseScreen.new()
+	_pause.on_map = current is MapScreen
 	_pause.resumed.connect(_close_pause)
 	_pause.abandoned.connect(func():
 		_close_pause()
-		_show_end(false))
+		_show_end(false, true))
 	add_child(_pause)
 	get_tree().paused = true
 
@@ -354,10 +355,11 @@ func _show_loot_or_map() -> void:
 	_swap(s)
 
 
-func _show_end(won: bool) -> void:
+func _show_end(won: bool, abandoned := false) -> void:
 	_trace("Fin de incursión: %s" % ("victoria" if won else "derrota"))
 	var s = EndScreen.new()
 	s.won = won
+	s.abandoned = abandoned
 	if _counts:
 		_counts = false
 		if won and not Run.trophy.is_empty():

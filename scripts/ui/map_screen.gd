@@ -83,7 +83,7 @@ func _build_side_panels() -> void:
 	vb.add_child(bar)
 	vb.add_child(UITheme.label(tr("%d ryō") % p.gold, 16, UITheme.GOLD, true))
 	var fl = Run.floor_idx + (1 if Run.current >= 0 else 0)
-	vb.add_child(UITheme.label(tr("Piso %d / %d  ·  Derrotados %d") % [fl, Run.total_floors(), Run.kills], 13, UITheme.MUTED))
+	vb.add_child(UITheme.label(tr("Pisos superados %d / %d  ·  Derrotados %d") % [fl, Run.total_floors(), Run.kills], 13, UITheme.MUTED))
 	vb.add_child(HSeparator.new())
 	vb.add_child(UITheme.label(tr("Jutsus (%d / %d)") % [p.skills.size(), SkillDB.MAX_SKILLS], 14, UITheme.TEXT, true))
 	for id in p.skills:

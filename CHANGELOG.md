@@ -22,6 +22,7 @@ Todas las versiones de *Senda de Sombras*, de la más reciente a la más antigua
 - **Pausa** con `Esc` o `P` en el mapa y en el combate: detiene el juego y resume tu build (jutsus con sus etiquetas, equipo con bonos y efectos, tus estadísticas y las **sinergias activas**: qué objeto combina con qué jutsus). Desde ahí puedes activar o quitar el sonido y abandonar la incursión (pide confirmación y cuenta como derrota).
 - **Textos preparados para traducir**: todos los textos del juego (pantallas, registro del combate, intenciones de los enemigos, eventos, tienda, objetos) pasan por la traducción. `tests/i18n_extract.gd` genera la plantilla `locale/messages.pot` (425 textos) y avisa de textos sin marcar; `--lang=prueba` muestra el juego con cada texto traducible entre ‹ › para revisarlo. Todavía no hay otros idiomas.
 - **Exportación para Windows** (`export_presets.cfg`, perfil «Windows»): un solo `.exe` de unos 100 MB en `builds/windows/`. Probado fuera del editor: fuentes, guardado, idioma de prueba e incursiones completas en automático.
+- **Prueba de estrés** (`tests/stress_check.gd`): miles de combates, eventos, compras y cambios de equipo al azar comprobando reglas que siempre deben cumplirse (vida, chakra, estados, bolsa, estadísticas, textos). Unos 1,9 millones de comprobaciones en 11 s.
 - **`BUGS.md`**: lista de fallos encontrados al probar, con plantilla, niveles de gravedad (grave, media, leve) y los fallos abiertos y corregidos de esta versión.
 - **Contador de rendimiento** con `F3` (o `--fps`): imágenes por segundo, memoria de vídeo y nodos.
 - En el botín, nueva opción *Guardar en la bolsa*. Al equipar un objeto nuevo (botín o tienda), el que llevabas pasa a la bolsa; solo se pierde si la bolsa está llena, y se avisa antes.
@@ -29,6 +30,9 @@ Todas las versiones de *Senda de Sombras*, de la más reciente a la más antigua
 ### Corregido
 - *Equipo y bolsa* rediseñada para que quepa entera sin desplazarse: a la izquierda tus 3 ranuras y tus estadísticas, en el centro el detalle del objeto elegido (con la comparativa y sus botones) y a la derecha la bolsa en filas compactas con un resumen ▲▼ frente a lo que llevas.
 - El texto de ayuda del título decía «7 pisos».
+- Poner y quitar un objeto con vida máxima (desde la bolsa) curaba gratis cada vez. Ahora la vida baja al quitarlo lo mismo que subió al ponerlo.
+- El mapa decía «Piso 0 / 9» al empezar; ahora indica «Pisos superados». La pausa muestra «Piso N» en combate y «Pisos superados» en el mapa.
+- Al abandonar desde la pausa, la pantalla final dice «Abandonaste en el piso N» en vez de «Has caído».
 - En la tienda, un objeto épico o legendario con efecto alargaba la tarjeta y los botones de compra quedaban fuera de la pantalla. La tarjeta de equipo es ahora más ancha y *Seguir el camino* está junto al título *Equipo y servicios*.
 
 ## [0.2.0] – Mapa y decisiones – 2026-12-16
