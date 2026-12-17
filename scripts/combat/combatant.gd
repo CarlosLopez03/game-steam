@@ -28,6 +28,11 @@ var dodge := 0.05
 # Jugador: dinero (ryō) para la tienda
 var gold := 0
 
+# Jugador: objeto equipado en cada ranura (arma, armadura, accesorio). Ver item_db.gd
+var equipment: Dictionary = {}
+# Jugador: objetos guardados sin equipar (máximo ItemDB.BAG_SIZE)
+var bag: Array = []
+
 # Jugador: jutsus equipados, nivel de cada uno y recargas
 var skills: Array = []
 var skill_levels: Dictionary = {}

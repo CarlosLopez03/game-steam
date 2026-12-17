@@ -12,6 +12,7 @@ const MapGen = preload("res://scripts/data/map_gen.gd")
 const RunState = preload("res://scripts/run_state.gd")
 const EventDB = preload("res://scripts/data/event_db.gd")
 const ShopDB = preload("res://scripts/data/shop_db.gd")
+const ItemDB = preload("res://scripts/data/item_db.gd")
 
 const RUNS := 300
 
@@ -19,6 +20,10 @@ var min_gap := 999.0   # hueco visible más pequeño entre dos nodos conectados 
 var boss_in_hp := 0.0      # suma de % de vida al llegar al jefe
 var boss_in_skills := 0
 var boss_left := 0.0       # suma de % de vida que le queda al jefe cuando gana
+var items_found := 0
+var items_equipped := 0
+var items_bought := 0
+var boss_gear := 0.0       # suma de puntuación del equipo al llegar al jefe
 
 
 func _init() -> void:
@@ -76,7 +81,11 @@ func _init() -> void:
 				seen.append(ev_id)
 				var opts_e = EventDB.EVENTS[ev_id].options.filter(func(o): return EventDB.option_blocked(o, p) == "")
 				var outcome = EventDB.roll_outcome(opts_e[rng.randi_range(0, opts_e.size() - 1)], rng)
-				EventDB.apply(outcome.effects, p, rng)
+				var ev_loot: Array = []
+				EventDB.apply(outcome.effects, p, rng, n.row, ev_loot)
+				for it in ev_loot:
+					items_found += 1
+					_auto_equip(p, it)
 				if not outcome.effects.has("fight"):
 					continue
 				event_fights += 1
@@ -89,6 +98,7 @@ func _init() -> void:
 			if n.kind == "boss":
 				boss_in_hp += float(p.hp) / p.max_hp
 				boss_in_skills += p.skills.size()
+				boss_gear += p.equipment.size()
 			m.setup(p, enc.enemies, n.row)
 			var guard = 0
 			while not m.finished and guard < 200:
@@ -120,7 +130,12 @@ func _init() -> void:
 			if n.kind == "boss":
 				break
 			p.heal(int(p.max_hp * RunState.VICTORY_HEAL))
-			var g = ShopDB.gold_for("event" if from_event else String(enc.get("kind", n.kind)), n.row, rng)
+			var lk = "event" if from_event else String(enc.get("kind", n.kind))
+			if rng.randf() < float(RunState.LOOT_CHANCE.get(lk, 0.0)):
+				var drop = ItemDB.generate(n.row, rng, "", "", "raro" if lk == "elite" else "comun")
+				items_found += 1
+				_auto_equip(p, drop)
+			var g = ShopDB.gold_for(lk, n.row, rng)
 			p.gold += g
 			gold_earned += g
 			var opts_r = SkillDB.reward_options(p, 4 if n.kind == "elite" else 3)
@@ -148,10 +163,25 @@ func _init() -> void:
 	var bf = maxi(1, fights.get("9 boss", 0))
 	print("Jefe: llegas con %.0f%% de vida y %.1f jutsus · cuando pierdes, al jefe le queda %.0f%%" % [
 		100.0 * boss_in_hp / bf, float(boss_in_skills) / bf, 100.0 * boss_left / maxi(1, deaths.get("9 boss", 0))])
+	print("Objetos: encontrados %.1f por incursión, equipados %.1f, comprados %.2f · al jefe llegas con %.1f ranuras ocupadas" % [
+		float(items_found) / RUNS, float(items_equipped) / RUNS, float(items_bought) / RUNS, boss_gear / bf])
 	print("Combates atascados: %d" % stuck)
 	print("Errores de mapa: %d" % map_errors)
 	print("Hueco mínimo entre nodos conectados: %.1f px" % min_gap)
 	quit()
+
+
+func _worth_buying(p, i: Dictionary) -> bool:
+	if i.type == "item":
+		return ItemDB.score(i.item) > ItemDB.score(p.equipment.get(i.item.slot, {}))
+	return i.type in ["skill", "train"]
+
+
+## Igual que el modo automático del botín: equipa si es mejor que lo que lleva.
+func _auto_equip(p, item: Dictionary) -> void:
+	if ItemDB.score(item) > ItemDB.score(p.equipment.get(item.slot, {})):
+		ItemDB.equip(p, item)
+		items_equipped += 1
 
 
 ## Misma lógica que el modo automático de la tienda. Devuelve cuántas compras hizo.
@@ -164,7 +194,7 @@ func _shop(p, row: int, rng: RandomNumberGenerator) -> int:
 			item.sold = true
 			p.heal(int(p.max_hp * ShopDB.HEAL_PCT))
 			n += 1
-	var opts = items.filter(func(i): return i.type in ["skill", "train"])
+	var opts = items.filter(func(i): return _worth_buying(p, i))
 	opts.shuffle()
 	for item in opts:
 		if ShopDB.blocked(item, p) != "":
@@ -172,7 +202,10 @@ func _shop(p, row: int, rng: RandomNumberGenerator) -> int:
 		p.gold -= int(item.price)
 		item.sold = true
 		n += 1
-		if item.type == "skill":
+		if item.type == "item":
+			ItemDB.equip(p, item.item)
+			items_bought += 1
+		elif item.type == "skill":
 			p.skills.append(item.id)
 			p.skill_levels[item.id] = 1
 		else:

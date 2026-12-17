@@ -34,11 +34,11 @@ func _ready() -> void:
 	_vb.add_theme_constant_override("separation", 14)
 	center.add_child(_vb)
 
-	var title = UITheme.label("Santuario", 42, UITheme.GOLD, true)
+	var title = UITheme.label(tr("Santuario"), 42, UITheme.GOLD, true)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_vb.add_child(title)
 	var p = Run.player
-	var sub = UITheme.label("Una hoguera tranquila entre los árboles. Vida %d / %d" % [p.hp, p.max_hp], 16, UITheme.MUTED)
+	var sub = UITheme.label(tr("Una hoguera tranquila entre los árboles. Vida %d / %d") % [p.hp, p.max_hp], 16, UITheme.MUTED)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_vb.add_child(sub)
 
@@ -47,13 +47,13 @@ func _ready() -> void:
 	_choice_row.add_theme_constant_override("separation", 24)
 	_vb.add_child(_choice_row)
 	var heal_amount = mini(int(p.max_hp * Run.REST_HEAL), p.max_hp - p.hp)
-	_choice_row.add_child(_option("Descansar", "Recupera el %d%% de tu vida máxima (+%d)." % [int(Run.REST_HEAL * 100), heal_amount],
+	_choice_row.add_child(_option(tr("Descansar"), tr("Recupera el %d%% de tu vida máxima (+%d).") % [int(Run.REST_HEAL * 100), heal_amount],
 		UITheme.GOOD, _on_rest, false))
 	var trainable = Run.trainable_skills()
-	var train_desc = "Mejora un jutsu que ya tienes: +30% de daño/curación y +1 a sus estados."
+	var train_desc = tr("Mejora un jutsu que ya tienes: +30% de daño/curación y +1 a sus estados.")
 	if trainable.is_empty():
-		train_desc = "Ya dominas al máximo todos tus jutsus."
-	_choice_row.add_child(_option("Entrenar", train_desc, UITheme.CHAKRA, _on_train, trainable.is_empty()))
+		train_desc = tr("Ya dominas al máximo todos tus jutsus.")
+	_choice_row.add_child(_option(tr("Entrenar"), train_desc, UITheme.CHAKRA, _on_train, trainable.is_empty()))
 
 	if auto_pick:
 		await get_tree().create_timer(0.8).timeout
@@ -91,7 +91,7 @@ func _on_rest() -> void:
 	_done = true
 	var healed = Run.rest()
 	Sfx.play("heal", 0.0)
-	_flash("+%d de vida" % healed, UITheme.GOOD)
+	_flash(tr("+%d de vida") % healed, UITheme.GOOD)
 
 
 ## Muestra los jutsus que se pueden mejorar.
@@ -99,7 +99,7 @@ func _on_train() -> void:
 	if _done or _train_row:
 		return
 	_choice_row.visible = false
-	var lbl = UITheme.label("¿Qué jutsu entrenas?", 20, UITheme.TEXT, true)
+	var lbl = UITheme.label(tr("¿Qué jutsu entrenas?"), 20, UITheme.TEXT, true)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_vb.add_child(lbl)
 	_train_row = HBoxContainer.new()
@@ -110,13 +110,13 @@ func _on_train() -> void:
 		var s = SkillDB.SKILLS[id]
 		var lvl = int(Run.player.skill_levels.get(id, 1))
 		var b = Button.new()
-		b.text = "%s\nNv %d → %d" % [s.name, lvl, lvl + 1]
+		b.text = "%s\n%s" % [tr(s.name), tr("Nv %d → %d") % [lvl, lvl + 1]]
 		b.custom_minimum_size = Vector2(170, 64)
 		b.add_theme_color_override("font_color", SkillDB.element_color(s.element).lightened(0.25))
 		b.pressed.connect(_upgrade.bind(id))
 		_train_row.add_child(b)
 	var back = Button.new()
-	back.text = "Volver"
+	back.text = tr("Volver")
 	back.custom_minimum_size = Vector2(160, 40)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	back.pressed.connect(func():

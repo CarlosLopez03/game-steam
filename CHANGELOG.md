@@ -2,6 +2,35 @@
 
 Todas las versiones de *Senda de Sombras*, de la más reciente a la más antigua.
 
+## [0.3.0] – Botín y equipo – 2026-12-17
+
+### Añadido
+- Sistema de guardado (`scripts/save/save_system.gd`, autoload `Save`): archivo JSON con número de versión, escritura segura con copia de seguridad, recuperación de archivos dañados, migraciones entre versiones y protección de datos de versiones más nuevas.
+- Se guardan el ajuste de sonido (tecla `M`) y tus estadísticas: incursiones, victorias, mejor piso, enemigos derrotados y dónde caes. Se ven en el título; al terminar una incursión se avisa si es un nuevo récord.
+- El título muestra la versión del juego.
+- **Objetos de equipo con rareza** (común, raro, épico, legendario) en 3 ranuras: arma, armadura y accesorio. Cuanto más raro, más bonos y más fuertes (daño, vida máxima, crítico, esquiva, chakra máximo o chakra por turno). Los legendarios son piezas únicas con nombre propio.
+- Botín: al ganar un combate puede caer un objeto (25%; los élites siempre dan uno raro o mejor). En los pisos profundos sale mejor botín.
+- Pantalla de botín: el objeto nuevo junto al que llevas, para equiparlo (sustituye al anterior) o dejarlo.
+- La tienda vende un objeto de equipo; se equipa al comprarlo.
+- Eventos con objetos: *Forjar con el metal viejo* (forja, un arma rara o mejor) y la bolsa del ninja herido (un accesorio).
+- Al vencer a Kurogane consigues un legendario como trofeo; se guarda en tu colección y el título muestra cuántos tienes.
+- El mapa muestra tu equipo en el panel izquierdo (pasa el ratón para ver los bonos).
+- **Bolsa** con 6 huecos y pantalla **Equipo y bolsa** (botón en el mapa o tecla `E`): ves tus 3 ranuras, tus estadísticas totales y la bolsa; puedes equipar desde la bolsa (se intercambian), guardar lo equipado o tirar objetos (con confirmación).
+- **Efectos de equipo** que se combinan con los jutsus (línea dorada ◆ en la tarjeta): +daño a un elemento, a los ataques cuerpo a cuerpo o a los que golpean a todos, +daño a enemigos quemados o sangrando, más acumulación o más daño de quemadura/sangrado, críticos que dejan Marca de sombra, vida o chakra al derrotar a un enemigo, Guardia al empezar, curaciones mejores, Meditar más fuerte, chakra al usar un elemento y primer jutsu gratis. Los épicos y legendarios siempre llevan uno; los raros, a veces (40%).
+- **Etiquetas de sinergia** (Fuego, Área, Quemadura, Sangrado, Cuerpo a cuerpo, Marca, Remate, Chakra, Guardia, Curación…) en jutsus y objetos: en recompensas, tienda, botín y equipo. Las que combinan con lo que ya tienes salen rellenas con ✦, y la tarjeta dice «Combina con: …». En el combate y en el mapa, ✦ marca los jutsus y objetos que se combinan.
+- **Comparativa rápida**: en el botín, la tienda y la bolsa, cada bono lleva una flecha verde ▲ o roja ▼ con la diferencia frente a lo que llevas equipado (= si es igual). Los bonos que perderías salen en rojo, y también el efecto especial que perderías («▼ Pierdes: …»).
+- **Pausa** con `Esc` o `P` en el mapa y en el combate: detiene el juego y resume tu build (jutsus con sus etiquetas, equipo con bonos y efectos, tus estadísticas y las **sinergias activas**: qué objeto combina con qué jutsus). Desde ahí puedes activar o quitar el sonido y abandonar la incursión (pide confirmación y cuenta como derrota).
+- **Textos preparados para traducir**: todos los textos del juego (pantallas, registro del combate, intenciones de los enemigos, eventos, tienda, objetos) pasan por la traducción. `tests/i18n_extract.gd` genera la plantilla `locale/messages.pot` (425 textos) y avisa de textos sin marcar; `--lang=prueba` muestra el juego con cada texto traducible entre ‹ › para revisarlo. Todavía no hay otros idiomas.
+- **Exportación para Windows** (`export_presets.cfg`, perfil «Windows»): un solo `.exe` de unos 100 MB en `builds/windows/`. Probado fuera del editor: fuentes, guardado, idioma de prueba e incursiones completas en automático.
+- **`BUGS.md`**: lista de fallos encontrados al probar, con plantilla, niveles de gravedad (grave, media, leve) y los fallos abiertos y corregidos de esta versión.
+- **Contador de rendimiento** con `F3` (o `--fps`): imágenes por segundo, memoria de vídeo y nodos.
+- En el botín, nueva opción *Guardar en la bolsa*. Al equipar un objeto nuevo (botín o tienda), el que llevabas pasa a la bolsa; solo se pierde si la bolsa está llena, y se avisa antes.
+
+### Corregido
+- *Equipo y bolsa* rediseñada para que quepa entera sin desplazarse: a la izquierda tus 3 ranuras y tus estadísticas, en el centro el detalle del objeto elegido (con la comparativa y sus botones) y a la derecha la bolsa en filas compactas con un resumen ▲▼ frente a lo que llevas.
+- El texto de ayuda del título decía «7 pisos».
+- En la tienda, un objeto épico o legendario con efecto alargaba la tarjeta y los botones de compra quedaban fuera de la pantalla. La tarjeta de equipo es ahora más ancha y *Seguir el camino* está junto al título *Equipo y servicios*.
+
 ## [0.2.0] – Mapa y decisiones – 2026-12-16
 
 Cada incursión es distinta: eliges tu camino por un mapa con combates, eventos, tiendas y santuarios.

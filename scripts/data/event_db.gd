@@ -13,9 +13,11 @@ extends RefCounted
 ##   crit       +probabilidad de crítico             dodge    +probabilidad de esquiva
 ##   upgrade    mejora N jutsus al azar               learn    aprende N jutsus nuevos al azar
 ##   gold       gana (o paga, si es negativo) ryō
+##   item       objeto de equipo: {"slot": opcional, "min_rarity": opcional}
 ##   fight      {kind, enemies}: empieza un combate (con su recompensa normal)
 
 const SkillDB = preload("res://scripts/data/skill_db.gd")
+const ItemDB = preload("res://scripts/data/item_db.gd")
 
 const EVENTS = {
 	"zorro": {
@@ -40,9 +42,9 @@ const EVENTS = {
 		"options": [
 			{"text": "Curar sus heridas", "hint": "Pierdes 8 de vida. Te enseña un jutsu.", "req": {"hp_more": 8, "can_learn": true},
 				"outcomes": [{"chance": 1.0, "text": "Agradecido, te muestra una técnica secreta de su clan antes de marcharse.", "effects": {"damage": 8, "learn": 1}}]},
-			{"text": "Registrar su bolsa", "hint": "60%: +4% de crítico y 20 ryō · 40%: era una trampa.",
+			{"text": "Registrar su bolsa", "hint": "60%: un accesorio y 20 ryō · 40%: era una trampa.",
 				"outcomes": [
-					{"chance": 0.6, "text": "Encuentras unas monedas y una piedra de afilar de gran calidad.", "effects": {"crit": 0.04, "gold": 20}},
+					{"chance": 0.6, "text": "Encuentras unas monedas y un accesorio cuidadosamente envuelto.", "effects": {"item": {"slot": "accesorio"}, "gold": 20}},
 					{"chance": 0.4, "text": "¡La herida era falsa! Sus compañeros salen de su escondite.", "effects": {"fight": {"kind": "combat", "enemies": ["bandido", "renegado"]}}},
 				]},
 			{"text": "Seguir tu camino", "hint": "No pasa nada.",
@@ -70,6 +72,9 @@ const EVENTS = {
 					{"chance": 0.5, "text": "El fuego responde a tu chakra. Tus técnicas se templan.", "effects": {"upgrade": 2}},
 					{"chance": 0.5, "text": "Una llamarada te alcanza de lleno.", "effects": {"damage": 15}},
 				]},
+			{"text": "Forjar con el metal viejo", "hint": "Pierdes 10 de vida. Consigues un arma (al menos rara).", "req": {"hp_more": 10},
+				"outcomes": [{"chance": 1.0, "text": "Martillas durante horas entre chispas. De la fragua sale una hoja nueva.",
+					"effects": {"damage": 10, "item": {"slot": "arma", "min_rarity": "raro"}}}]},
 		]},
 	"duelo": {
 		"title": "El desafío del rōnin",
@@ -139,13 +144,13 @@ static func pick(seen: Array, rng: RandomNumberGenerator) -> String:
 static func option_blocked(option: Dictionary, player) -> String:
 	var req: Dictionary = option.get("req", {})
 	if req.has("hp_more") and player.hp <= int(req.hp_more):
-		return "Necesitas más de %d de vida." % int(req.hp_more)
+		return TranslationServer.translate("Necesitas más de %d de vida.") % int(req.hp_more)
 	if req.has("gold") and player.gold < int(req.gold):
-		return "Necesitas %d ryō." % int(req.gold)
+		return TranslationServer.translate("Necesitas %d ryō.") % int(req.gold)
 	if req.get("can_learn", false) and SkillDB.learnable(player).is_empty():
-		return "No te caben más jutsus."
+		return TranslationServer.translate("No te caben más jutsus.")
 	if req.get("can_upgrade", false) and SkillDB.trainable(player).is_empty():
-		return "No tienes jutsus que mejorar."
+		return TranslationServer.translate("No tienes jutsus que mejorar.")
 	return ""
 
 
@@ -160,35 +165,42 @@ static func roll_outcome(option: Dictionary, rng: RandomNumberGenerator) -> Dict
 
 ## Aplica los efectos al jugador. Devuelve líneas de resumen para mostrar.
 ## (El combate, si lo hay, lo inicia quien llama.)
-static func apply(effects: Dictionary, player, rng: RandomNumberGenerator) -> Array:
+## Si hay "item", el objeto generado se añade a `loot` (para equiparlo o dejarlo después).
+static func apply(effects: Dictionary, player, rng: RandomNumberGenerator, row := 3, loot = null) -> Array:
 	var lines: Array = []
+	if effects.has("item"):
+		var spec: Dictionary = effects.item
+		var it = ItemDB.generate(row, rng, String(spec.get("slot", "")), "", String(spec.get("min_rarity", "comun")))
+		if loot != null:
+			loot.append(it)
+		lines.append(TranslationServer.translate("Objeto: %s (%s)") % [TranslationServer.translate(it.name), TranslationServer.translate(ItemDB.RARITIES[it.rarity].name)])
 	if effects.has("max_hp"):
 		var v = int(effects.max_hp)
 		player.max_hp = maxi(20, player.max_hp + v)
 		if v > 0:
 			player.hp += v
 		player.hp = mini(player.hp, player.max_hp)
-		lines.append("%+d de vida máxima" % v)
+		lines.append(TranslationServer.translate("%+d de vida máxima") % v)
 	if effects.has("damage"):
 		var before = player.hp
 		player.hp = maxi(1, player.hp - int(effects.damage))
-		lines.append("-%d de vida" % (before - player.hp))
+		lines.append(TranslationServer.translate("-%d de vida") % (before - player.hp))
 	if effects.has("heal_pct"):
 		var healed = player.heal(int(player.max_hp * float(effects.heal_pct)))
-		lines.append("+%d de vida" % healed)
+		lines.append(TranslationServer.translate("+%d de vida") % healed)
 	if effects.has("gold"):
 		var g = int(effects.gold)
 		player.gold = maxi(0, player.gold + g)
-		lines.append("%+d ryō" % g)
+		lines.append(TranslationServer.translate("%+d ryō") % g)
 	if effects.has("power"):
 		player.power += float(effects.power)
-		lines.append("+%d%% de daño" % int(round(float(effects.power) * 100)))
+		lines.append(TranslationServer.translate("+%d%% de daño") % int(round(float(effects.power) * 100)))
 	if effects.has("crit"):
 		player.crit_chance += float(effects.crit)
-		lines.append("+%d%% de crítico" % int(round(float(effects.crit) * 100)))
+		lines.append(TranslationServer.translate("+%d%% de crítico") % int(round(float(effects.crit) * 100)))
 	if effects.has("dodge"):
 		player.dodge += float(effects.dodge)
-		lines.append("+%d%% de esquiva" % int(round(float(effects.dodge) * 100)))
+		lines.append(TranslationServer.translate("+%d%% de esquiva") % int(round(float(effects.dodge) * 100)))
 	for i in int(effects.get("learn", 0)):
 		var opts = SkillDB.learnable(player)
 		if opts.is_empty():
@@ -196,12 +208,12 @@ static func apply(effects: Dictionary, player, rng: RandomNumberGenerator) -> Ar
 		var id = opts[rng.randi_range(0, opts.size() - 1)]
 		player.skills.append(id)
 		player.skill_levels[id] = 1
-		lines.append("Nuevo jutsu: %s" % SkillDB.SKILLS[id].name)
+		lines.append(TranslationServer.translate("Nuevo jutsu: %s") % TranslationServer.translate(SkillDB.SKILLS[id].name))
 	for i in int(effects.get("upgrade", 0)):
 		var opts = SkillDB.trainable(player)
 		if opts.is_empty():
 			break
 		var id = opts[rng.randi_range(0, opts.size() - 1)]
 		player.skill_levels[id] = int(player.skill_levels.get(id, 1)) + 1
-		lines.append("%s → Nv %d" % [SkillDB.SKILLS[id].name, player.skill_levels[id]])
+		lines.append(TranslationServer.translate("%s → Nv %d") % [TranslationServer.translate(SkillDB.SKILLS[id].name), player.skill_levels[id]])
 	return lines

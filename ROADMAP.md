@@ -11,20 +11,23 @@ Del prototipo (0.1) a la primera versión publicable (1.0). Cada versión se pue
 - [x] Ajuste de dificultad con partidas reales.
 
 ## 0.3 – Botín y equipo
-- [ ] Estructura base de guardado de datos, con número de versión del archivo (para que las actualizaciones no rompan partidas guardadas).
-- [ ] Objetos con rareza (común, raro, épico, legendario).
-- [ ] Ranuras de equipo: arma, armadura, accesorio.
-- [ ] Efectos de equipo que se combinan con los jutsus.
-- [ ] Etiquetas (tags) de sinergia en objetos y jutsus para identificar combinaciones al instante.
-- [ ] Comparativa rápida de equipo (flechas verdes/rojas frente al objeto equipado).
-- [ ] Pantalla de pausa con resumen de build (equipo, jutsus y sinergias activas).
-- [ ] Textos preparados para traducir: el contenido nuevo usa claves `tr()` y los textos existentes se van pasando (sin traducir todavía).
-- [ ] Exportación de prueba para Windows (comprobar fuentes, sonido y rendimiento fuera del editor).
-- [ ] Archivo `BUGS.md` para apuntar fallos encontrados al probar.
+- [x] Estructura base de guardado de datos, con número de versión del archivo (para que las actualizaciones no rompan partidas guardadas).
+- [x] Objetos con rareza (común, raro, épico, legendario).
+- [x] Ranuras de equipo: arma, armadura, accesorio.
+- [x] Efectos de equipo que se combinan con los jutsus.
+- [x] Etiquetas (tags) de sinergia en objetos y jutsus para identificar combinaciones al instante.
+- [x] Comparativa rápida de equipo (flechas verdes/rojas frente al objeto equipado).
+- [x] Pantalla de pausa con resumen de build (equipo, jutsus y sinergias activas).
+- [x] Textos preparados para traducir: el contenido nuevo usa claves `tr()` y los textos existentes se van pasando (sin traducir todavía).
+- [x] Exportación de prueba para Windows (comprobar fuentes, sonido y rendimiento fuera del editor).
+- [x] Archivo `BUGS.md` para apuntar fallos encontrados al probar.
 
 ## 0.4 – La aldea (progreso permanente)
 - [ ] Recursos que se conservan entre incursiones.
 - [ ] Herrería: mejorar equipo inicial.
+- [ ] Sala de trofeos: los legendarios ganados al jefe se exponen en la aldea (6 en total; el jefe solo suelta los que aún no tienes).
+  - Llevar un trofeo al empezar la incursión, debilitado (solo su efecto, o sus estadísticas a la mitad).
+  - Llevarlo tiene un precio: los enemigos hacen más daño y la incursión es más difícil (más vida, élites más frecuentes). Se avisa antes de elegirlo y se muestra durante la partida.
 - [ ] Academia: desbloquear jutsus nuevos para el sorteo.
 - [ ] Evolución visual de la aldea al mejorar edificios (nuevos detalles o NPCs).
 - [ ] Muñeco de entrenamiento (Dojo) para probar jutsus, sinergias y DPS.

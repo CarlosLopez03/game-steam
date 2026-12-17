@@ -7,6 +7,10 @@ const SkillDB = preload("res://scripts/data/skill_db.gd")
 const MapGen = preload("res://scripts/data/map_gen.gd")
 const EventDB = preload("res://scripts/data/event_db.gd")
 const ShopDB = preload("res://scripts/data/shop_db.gd")
+const ItemDB = preload("res://scripts/data/item_db.gd")
+
+## Probabilidad de botín al ganar un combate (los élites siempre dan, como mínimo raro).
+const LOOT_CHANCE := {"combat": 0.25, "event": 0.4, "elite": 1.0}
 
 const REST_HEAL := 0.35
 const VICTORY_HEAL := 0.2
@@ -21,6 +25,8 @@ var event_id := ""
 var seen_events: Array = []
 var shop: Array = []          # surtido de la tienda actual
 var from_event := false       # el combate actual empezó en un evento
+var loot: Array = []          # objetos encontrados pendientes de equipar o dejar
+var trophy: Dictionary = {}   # legendario obtenido al vencer al jefe
 var kills := 0
 var rng := RandomNumberGenerator.new()
 
@@ -37,6 +43,8 @@ func new_run() -> void:
 	seen_events = []
 	shop = []
 	from_event = false
+	loot = []
+	trophy = {}
 	kills = 0
 
 
@@ -88,6 +96,19 @@ func earn_combat_gold() -> int:
 	return g
 
 
+## Botín al ganar el combate actual: puede añadir un objeto a `loot`. Devuelve el objeto o {}.
+func roll_combat_loot() -> Dictionary:
+	var kind = "event" if from_event else String(encounter.get("kind", "combat"))
+	if kind == "boss":
+		trophy = ItemDB.generate(floor_idx, rng, "", "legendario")
+		return trophy
+	if rng.randf() >= float(LOOT_CHANCE.get(kind, 0.0)):
+		return {}
+	var item = ItemDB.generate(floor_idx, rng, "", "", "raro" if kind == "elite" else "comun")
+	loot.append(item)
+	return item
+
+
 ## Compra un artículo de la tienda (sin elección). Para train/forget usa buy_with_skill.
 func buy(item: Dictionary, skill_id := "") -> void:
 	player.gold -= int(item.price)
@@ -99,6 +120,8 @@ func buy(item: Dictionary, skill_id := "") -> void:
 			apply_reward(skill_id)
 		"heal":
 			player.heal(int(player.max_hp * ShopDB.HEAL_PCT))
+		"item":
+			ItemDB.equip_keep_old(player, item.item)
 		"forget":
 			player.skills.erase(skill_id)
 			player.skill_levels.erase(skill_id)

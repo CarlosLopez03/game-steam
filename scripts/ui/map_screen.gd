@@ -4,9 +4,12 @@ extends Control
 ## nodos conectados con el actual.
 
 signal node_chosen(id: int)
+signal equipment_requested
 
 const SkillDB = preload("res://scripts/data/skill_db.gd")
 const UITheme = preload("res://scripts/ui/ui_theme.gd")
+const TagDB = preload("res://scripts/data/tag_db.gd")
+const ItemDB = preload("res://scripts/data/item_db.gd")
 
 const PAPER := Color("e9dcc0")
 const PAPER_DARK := Color("c9b48c")
@@ -63,7 +66,7 @@ func _build_side_panels() -> void:
 	vb.add_theme_constant_override("separation", 6)
 	left.add_child(vb)
 	vb.add_child(UITheme.label(p.display_name, 22, UITheme.GOLD, true))
-	vb.add_child(UITheme.label("Vida %d / %d" % [p.hp, p.max_hp], 15))
+	vb.add_child(UITheme.label(tr("Vida %d / %d") % [p.hp, p.max_hp], 15))
 	var bar = ProgressBar.new()
 	bar.max_value = p.max_hp
 	bar.value = p.hp
@@ -78,16 +81,44 @@ func _build_side_panels() -> void:
 	bar.add_theme_stylebox_override("fill", fill)
 	bar.add_theme_stylebox_override("background", bg)
 	vb.add_child(bar)
-	vb.add_child(UITheme.label("%d ryō" % p.gold, 16, UITheme.GOLD, true))
+	vb.add_child(UITheme.label(tr("%d ryō") % p.gold, 16, UITheme.GOLD, true))
 	var fl = Run.floor_idx + (1 if Run.current >= 0 else 0)
-	vb.add_child(UITheme.label("Piso %d / %d  ·  Derrotados %d" % [fl, Run.total_floors(), Run.kills], 13, UITheme.MUTED))
+	vb.add_child(UITheme.label(tr("Piso %d / %d  ·  Derrotados %d") % [fl, Run.total_floors(), Run.kills], 13, UITheme.MUTED))
 	vb.add_child(HSeparator.new())
-	vb.add_child(UITheme.label("Jutsus (%d / %d)" % [p.skills.size(), SkillDB.MAX_SKILLS], 14, UITheme.TEXT, true))
+	vb.add_child(UITheme.label(tr("Jutsus (%d / %d)") % [p.skills.size(), SkillDB.MAX_SKILLS], 14, UITheme.TEXT, true))
 	for id in p.skills:
 		var s = SkillDB.SKILLS[id]
 		var lvl = int(p.skill_levels.get(id, 1))
-		var l = UITheme.label("•  %s%s" % [s.name, "  Nv%d" % lvl if lvl > 1 else ""], 14, SkillDB.element_color(s.element).lightened(0.2))
+		var syn = TagDB.skill_synergies(id, p)
+		var l = UITheme.label("•  %s%s%s" % [tr(s.name), "  " + tr("Nv%d") % lvl if lvl > 1 else "", "  ✦" if not syn.is_empty() else ""], 14, SkillDB.element_color(s.element).lightened(0.2))
+		if not syn.is_empty():
+			l.tooltip_text = tr("Combina con: %s") % ", ".join(syn)
+			l.mouse_filter = Control.MOUSE_FILTER_PASS
 		vb.add_child(l)
+	vb.add_child(HSeparator.new())
+	vb.add_child(UITheme.label(tr("Equipo"), 14, UITheme.TEXT, true))
+	for slot in ItemDB.SLOTS:
+		var it: Dictionary = p.equipment.get(slot, {})
+		var txt = "%s: %s" % [tr(ItemDB.SLOT_NAMES[slot]), tr(it.name) if not it.is_empty() else "—"]
+		var el = UITheme.label(txt, 13, ItemDB.rarity_color(it) if not it.is_empty() else UITheme.MUTED)
+		if not it.is_empty():
+			var tip = ItemDB.stat_lines(it.stats)
+			if it.has("effect"):
+				tip.append("◆ " + ItemDB.effect_text(it))
+				var syn = TagDB.item_synergies(it, p)
+				if not syn.is_empty():
+					tip.append("✦ " + tr("Combina con: %s") % ", ".join(syn))
+					el.text += "  ✦"
+			el.tooltip_text = "\n".join(tip)
+			el.mouse_filter = Control.MOUSE_FILTER_PASS
+		vb.add_child(el)
+	if p.bag.size() > 0:
+		vb.add_child(UITheme.label(tr("En la bolsa: %d / %d") % [p.bag.size(), ItemDB.BAG_SIZE], 13, UITheme.MUTED))
+	var gear_btn = Button.new()
+	gear_btn.text = tr("Equipo y bolsa  (E)")
+	gear_btn.custom_minimum_size = Vector2(0, 36)
+	gear_btn.pressed.connect(_open_equipment)
+	vb.add_child(gear_btn)
 
 	var right = PanelContainer.new()
 	add_child(right)
@@ -98,9 +129,9 @@ func _build_side_panels() -> void:
 	var rv = VBoxContainer.new()
 	rv.add_theme_constant_override("separation", 8)
 	right.add_child(rv)
-	_info_title = UITheme.label("Elige tu camino", 20, UITheme.GOLD, true)
+	_info_title = UITheme.label(tr("Elige tu camino"), 20, UITheme.GOLD, true)
 	rv.add_child(_info_title)
-	_info_desc = UITheme.label("Los sellos que brillan son los lugares a los que puedes ir. Pasa el ratón para ver qué hay.", 14, UITheme.MUTED)
+	_info_desc = UITheme.label(tr("Los sellos que brillan son los lugares a los que puedes ir. Pasa el ratón para ver qué hay."), 14, UITheme.MUTED)
 	_info_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_info_desc.custom_minimum_size = Vector2(240, 0)
 	rv.add_child(_info_desc)
@@ -118,14 +149,14 @@ func _build_side_panels() -> void:
 		row.add_child(txt)
 		rv.add_child(row)
 
-	var title = UITheme.label("Senda de Sombras  ·  Mapa de la incursión", 22, UITheme.TEXT, true)
+	var title = UITheme.label(tr("Senda de Sombras  ·  Mapa de la incursión"), 22, UITheme.TEXT, true)
 	add_child(title)
 	title.position = Vector2(24, 26)
-	var hint = UITheme.label("Clic en un sello brillante para avanzar", 14, UITheme.MUTED)
+	var hint = UITheme.label(tr("Clic en un sello brillante para avanzar  ·  Esc: pausa"), 14, UITheme.MUTED)
 	add_child(hint)
 	hint.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	hint.position = Vector2(size.x - 300, 32)
-	resized.connect(func(): hint.position = Vector2(size.x - 300, 32))
+	hint.position = Vector2(size.x - 420, 32)
+	resized.connect(func(): hint.position = Vector2(size.x - 420, 32))
 
 
 ## Icono pequeño de la leyenda (reutiliza el dibujo de los nodos).
@@ -186,18 +217,30 @@ func _node_at(p: Vector2) -> int:
 
 func _update_info() -> void:
 	if hovered < 0:
-		_info_title.text = "Elige tu camino"
-		_info_desc.text = "Los sellos que brillan son los lugares a los que puedes ir. Pasa el ratón para ver qué hay."
+		_info_title.text = tr("Elige tu camino")
+		_info_desc.text = tr("Los sellos que brillan son los lugares a los que puedes ir. Pasa el ratón para ver qué hay.")
 		return
 	var n = Run.node(hovered)
 	var info = KIND_INFO[n.kind]
-	_info_title.text = "%s  ·  Piso %d" % [info.name, n.row + 1]
+	_info_title.text = tr("%s  ·  Piso %d") % [tr(info.name), n.row + 1]
 	var extra = ""
 	if hovered in Run.visited:
-		extra = "\n\nYa pasaste por aquí."
+		extra = "\n\n" + tr("Ya pasaste por aquí.")
 	elif not (hovered in _reach):
-		extra = "\n\nTodavía no puedes llegar."
-	_info_desc.text = info.desc + extra
+		extra = "\n\n" + tr("Todavía no puedes llegar.")
+	_info_desc.text = tr(info.desc) + extra
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
+		get_viewport().set_input_as_handled()
+		_open_equipment()
+
+
+func _open_equipment() -> void:
+	if auto_pick or _reach.is_empty():
+		return   # en modo automático o mientras se elige un nodo
+	equipment_requested.emit()
 
 
 func _choose(id: int) -> void:
@@ -207,7 +250,7 @@ func _choose(id: int) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_reach = []
 	Sfx.play("pick", 0.0)
-	await get_tree().create_timer(0.25).timeout
+	await get_tree().create_timer(0.25, false).timeout
 	node_chosen.emit(id)
 
 
@@ -279,7 +322,7 @@ func _draw_scroll() -> void:
 			draw_rect(Rect2(x + 2, y - 1, 3, 18), Color("d4af37"))
 	# Sello del título
 	var f = get_theme_default_font()
-	draw_string(f, Vector2(r.position.x + 18, r.end.y - 18), "Entrada", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(INK, 0.55))
+	draw_string(f, Vector2(r.position.x + 18, r.end.y - 18), tr("Entrada"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(INK, 0.55))
 
 
 func _draw_edges() -> void:

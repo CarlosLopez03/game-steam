@@ -25,6 +25,10 @@ var kills := 0
 var player_can_act := true
 var rng := RandomNumberGenerator.new()
 var _events: Array = []
+## Efectos del equipo del jugador: [{"id", "param", "value", "item"}]
+var _fx: Array = []
+var _free_jutsu := false   # efecto first_free aún sin gastar
+var _opening_done := false
 
 
 func setup(p, enemy_ids: Array, p_floor: int) -> void:
@@ -32,6 +36,13 @@ func setup(p, enemy_ids: Array, p_floor: int) -> void:
 	player = p
 	floor_idx = p_floor
 	player.reset_for_combat()
+	for slot in player.equipment:
+		var it: Dictionary = player.equipment[slot]
+		if it.has("effect"):
+			var fx: Dictionary = it.effect.duplicate()
+			fx["item"] = it.name
+			_fx.append(fx)
+	_free_jutsu = fx_total("first_free") > 0
 	for id in enemy_ids:
 		enemies.append(EnemyDB.create(id, floor_idx))
 	for e in enemies:
@@ -42,6 +53,30 @@ func alive_enemies() -> Array:
 	return enemies.filter(func(e): return e.alive())
 
 
+## Suma de los valores de un efecto del equipo (param "" = cualquiera).
+func fx_total(id: String, param := "") -> float:
+	var total := 0.0
+	for fx in _fx:
+		if fx.id == id and (param == "" or fx.param == param):
+			total += float(fx.value)
+	return total
+
+
+func _fx_item(id: String) -> String:
+	for fx in _fx:
+		if fx.id == id:
+			return tr(fx.item)
+	return ""
+
+
+## Coste real de un jutsu para el jugador ahora mismo.
+func cost_of(skill_id: String) -> int:
+	var s = SkillDB.SKILLS[skill_id]
+	if _free_jutsu and s.cost > 0:
+		return 0
+	return int(s.cost)
+
+
 # --- Turno del jugador -------------------------------------------------------
 
 func begin_player_turn() -> Array:
@@ -50,6 +85,13 @@ func begin_player_turn() -> Array:
 		player.cooldowns[k] = maxi(0, int(player.cooldowns[k]) - 1)
 	player.chakra = mini(player.max_chakra, player.chakra + player.chakra_regen)
 	player_can_act = _start_turn(player)
+	if not _opening_done:
+		_opening_done = true
+		if fx_total("start_guard") > 0 and player.alive():
+			_log(tr("%s te protege.") % _fx_item("start_guard"))
+			_apply(player, "guard", 1)
+		if _free_jutsu:
+			_log(tr("%s: tu primer jutsu no cuesta chakra.") % _fx_item("first_free"))
 	if not player_can_act and player.alive():
 		_end_turn(player)
 	_check_end()
@@ -59,15 +101,15 @@ func begin_player_turn() -> Array:
 ## Devuelve "" si el jutsu se puede usar, o el motivo por el que no.
 func can_use(skill_id: String) -> String:
 	if finished:
-		return "El combate terminó"
+		return tr("El combate terminó")
 	var s = SkillDB.SKILLS[skill_id]
 	var cd = int(player.cooldowns.get(skill_id, 0))
 	if cd > 0:
-		return "En recarga (%d)" % cd
+		return tr("En recarga (%d)") % cd
 	if s.cost > 0 and player.get_status("seal") > 0:
-		return "Chakra sellado"
-	if player.chakra < s.cost:
-		return "Chakra insuficiente"
+		return tr("Chakra sellado")
+	if player.chakra < cost_of(skill_id):
+		return tr("Chakra insuficiente")
 	return ""
 
 
@@ -75,10 +117,17 @@ func player_use(skill_id: String, target) -> Array:
 	_events = []
 	var s = SkillDB.SKILLS[skill_id]
 	var lvl = int(player.skill_levels.get(skill_id, 1))
-	player.chakra -= s.cost
+	var cost = cost_of(skill_id)
+	if cost < s.cost:
+		_free_jutsu = false
+		_log(tr("¡%s: %s sin gastar chakra!") % [_fx_item("first_free"), tr(s.name)])
+	player.chakra -= cost
 	if s.cd > 0:
 		player.cooldowns[skill_id] = s.cd + 1
 	_execute(player, s, lvl, target)
+	var elem_gain = int(fx_total("element_chakra", String(s.element)))
+	if elem_gain > 0 and player.alive():
+		_gain_chakra(player, elem_gain)
 	if player.alive():
 		_end_turn(player)
 	_check_end()
@@ -121,7 +170,7 @@ func _enemy_act(e) -> void:
 			_choose_intent(s)
 			enemies.append(s)
 			_events.append({"type": "summon", "who": s})
-			_log("¡Aparece %s!" % _name(s))
+			_log(tr("¡Aparece %s!") % _name(s))
 	e.intent = {}
 
 
@@ -171,13 +220,16 @@ func _cond_ok(e, cond: String) -> bool:
 
 ## Inicio de turno: daño por estados, la guardia baja, ¿aturdido? Devuelve si puede actuar.
 func _start_turn(c) -> bool:
+	# Los efectos de equipo del jugador refuerzan sus estados sobre los enemigos
+	var burn_bonus = 0 if c.is_player else int(fx_total("dot_bonus", "burn"))
+	var bleed_bonus = 0 if c.is_player else int(fx_total("dot_bonus", "bleed"))
 	var burn = c.get_status("burn")
 	if burn > 0:
-		_dot(c, burn * 2, "burn")
+		_dot(c, burn * (2 + burn_bonus), "burn")
 		c.add_status("burn", -1)
 	var bleed = c.get_status("bleed")
 	if bleed > 0 and c.alive():
-		_dot(c, bleed, "bleed")
+		_dot(c, bleed * (1 + bleed_bonus), "bleed")
 		c.add_status("bleed", -1)
 	if c.get_status("guard") > 0:
 		c.add_status("guard", -1)
@@ -186,7 +238,7 @@ func _start_turn(c) -> bool:
 	if c.get_status("stun") > 0:
 		c.add_status("stun", -1)
 		_events.append({"type": "stunned", "who": c})
-		_log("%s está aturdido y pierde el turno." % _name(c))
+		_log(tr("%s está aturdido y pierde el turno.") % _name(c))
 		return false
 	return true
 
@@ -219,7 +271,15 @@ func _execute(user, s: Dictionary, lvl: int, target) -> void:
 
 	var hostile = target_kind in ["enemy", "all_enemies"]
 	var special = String(s.get("special", ""))
-	_log("%s usa [b]%s[/b]." % [_name(user), s.name])
+	# Efectos de equipo que dependen del jutsu (solo el jugador lleva equipo)
+	var gear_mult := 1.0
+	if user.is_player:
+		gear_mult += fx_total("element_dmg", String(s.get("element", "")))
+		if s.get("melee", false):
+			gear_mult += fx_total("melee_dmg")
+		if target_kind == "all_enemies":
+			gear_mult += fx_total("aoe_dmg")
+	_log(tr("%s usa [b]%s[/b].") % [_name(user), tr(s.name)])
 	_events.append({
 		"type": "action", "who": user, "skill": s.name,
 		"element": s.get("element", "neutral"), "targets": targets,
@@ -230,17 +290,21 @@ func _execute(user, s: Dictionary, lvl: int, target) -> void:
 		if hostile:
 			var landed = true
 			if s.get("power", 0) > 0:
-				var base = float(s.power) * mult
+				var base = float(s.power) * mult * gear_mult
+				if user.is_player:
+					for st in ["burn", "bleed"]:
+						if t.get_status(st) > 0:
+							base *= 1.0 + fx_total("vs_status", st)
 				if special == "bonus_vs_bleed" and t.get_status("bleed") > 0:
 					base *= 2.0
-					_log("¡El rayo aprovecha el sangrado!")
+					_log(tr("¡El rayo aprovecha el sangrado!"))
 				if special == "execute" and t.hp < t.max_hp * 0.3:
 					base *= 2.5
-					_log("¡Ejecución!")
+					_log(tr("¡Ejecución!"))
 				if special == "detonate_burn" and t.get_status("burn") > 0:
 					base += t.get_status("burn") * 6
 					t.statuses.erase("burn")
-					_log("¡Las quemaduras detonan!")
+					_log(tr("¡Las quemaduras detonan!"))
 				landed = _hit(user, t, base)
 			if landed and t.alive():
 				var apply = s.get("apply", {})
@@ -248,34 +312,36 @@ func _execute(user, s: Dictionary, lvl: int, target) -> void:
 					var amount = int(apply[k])
 					if k in ["burn", "bleed"]:
 						amount += lvl - 1
+						if user.is_player:
+							amount += int(fx_total("extra_status", k))
 					_apply(t, k, amount)
 				if s.has("stun_chance") and rng.randf() < float(s.stun_chance):
 					_apply(t, "stun", 1)
 		elif s.has("heal"):
-			var healed = t.heal(int(round(float(s.heal) * mult)))
+			var heal_mult = 1.0 + (fx_total("heal_bonus") if user.is_player else 0.0)
+			var healed = t.heal(int(round(float(s.heal) * mult * heal_mult)))
 			if healed > 0:
 				_events.append({"type": "heal", "who": t, "amount": healed})
-				_log("%s recupera [color=#7fe0a0]%d[/color] de vida." % [_name(t), healed])
+				_log(tr("%s recupera [color=#7fe0a0]%d[/color] de vida.") % [_name(t), healed])
 
 	# Efectos sobre quien lo usa
 	if s.has("chakra_gain") and user.max_chakra > 0:
-		var gain = mini(int(s.chakra_gain), user.max_chakra - user.chakra)
-		user.chakra += gain
-		_events.append({"type": "chakra", "who": user, "amount": gain})
+		var bonus = int(fx_total("meditate_bonus")) if user.is_player else 0
+		_gain_chakra(user, int(s.chakra_gain) + bonus)
 	var self_apply = s.get("self_apply", {})
 	for k in self_apply:
 		_apply(user, k, int(self_apply[k]))
 	if special == "cleanse":
 		for k in ["burn", "bleed", "weak", "seal"]:
 			user.statuses.erase(k)
-		_log("%s se purifica." % _name(user))
+		_log(tr("%s se purifica.") % _name(user))
 	if special == "spread_burn":
 		var opp = _opponents(user)
 		var max_burn = 0
 		for o in opp:
 			max_burn = maxi(max_burn, o.get_status("burn"))
 		if max_burn > 0:
-			_log("¡El viento propaga las llamas!")
+			_log(tr("¡El viento propaga las llamas!"))
 			for o in opp:
 				_apply(o, "burn", int(ceil(max_burn / 2.0)))
 
@@ -283,7 +349,7 @@ func _execute(user, s: Dictionary, lvl: int, target) -> void:
 func _hit(attacker, t, base: float) -> bool:
 	if rng.randf() < t.dodge:
 		_events.append({"type": "miss", "who": t})
-		_log("%s esquiva el ataque." % _name(t))
+		_log(tr("%s esquiva el ataque.") % _name(t))
 		return false
 	var dmg = base * attacker.power
 	if attacker.get_status("weak") > 0:
@@ -300,30 +366,56 @@ func _hit(attacker, t, base: float) -> bool:
 	var final = maxi(1, int(round(dmg)))
 	t.take_damage(final)
 	_events.append({"type": "damage", "who": t, "amount": final, "crit": crit, "kind": "hit"})
-	_log("%s recibe [color=#ff8080]%d[/color] de daño%s." % [_name(t), final, " (¡crítico!)" if crit else ""])
+	_log(tr("%s recibe [color=#ff8080]%d[/color] de daño%s.") % [_name(t), final, " " + tr("(¡crítico!)") if crit else ""])
 	_after_damage(t)
+	if crit and attacker.is_player and t.alive() and fx_total("crit_mark") > 0:
+		_apply(t, "mark", 1)
 	return true
+
+
+func _gain_chakra(c, amount: int) -> void:
+	var gain = mini(amount, c.max_chakra - c.chakra)
+	if gain <= 0:
+		return
+	c.chakra += gain
+	_events.append({"type": "chakra", "who": c, "amount": gain})
 
 
 func _dot(c, amount: int, kind: String) -> void:
 	c.take_damage(amount)
 	_events.append({"type": "damage", "who": c, "amount": amount, "crit": false, "kind": kind})
-	_log("%s sufre %d por %s." % [_name(c), amount, String(SkillDB.STATUSES[kind].name).to_lower()])
+	_log(tr("%s sufre %d por %s.") % [_name(c), amount, tr(SkillDB.STATUSES[kind].name)])
 	_after_damage(c)
 
 
 func _after_damage(c) -> void:
 	if not c.alive():
 		_events.append({"type": "death", "who": c})
-		_log("[color=#a0a0a0]%s cae.[/color]" % c.display_name)
+		_log("[color=#a0a0a0]%s[/color]" % (tr("%s cae.") % tr(c.display_name)))
 		if not c.is_player:
 			kills += 1
+			_on_kill()
 		return
 	if c.can_enrage and not c.enraged and c.hp <= c.max_hp * ENRAGE_AT:
 		c.enraged = true
 		c.power *= ENRAGE_POWER
 		_events.append({"type": "enrage", "who": c})
-		_log("[color=#ff5050]¡%s entra en furia! Su daño aumenta.[/color]" % c.display_name)
+		_log("[color=#ff5050]%s[/color]" % (tr("¡%s entra en furia! Su daño aumenta.") % tr(c.display_name)))
+
+
+## Efectos de equipo al derrotar a un enemigo.
+func _on_kill() -> void:
+	if not player.alive():
+		return
+	var hp = int(fx_total("kill_heal"))
+	if hp > 0:
+		var healed = player.heal(hp)
+		if healed > 0:
+			_events.append({"type": "heal", "who": player, "amount": healed})
+			_log(tr("%s: recuperas [color=#7fe0a0]%d[/color] de vida.") % [_fx_item("kill_heal"), healed])
+	var ch = int(fx_total("kill_chakra"))
+	if ch > 0:
+		_gain_chakra(player, ch)
 
 
 func _apply(t, key: String, amount: int) -> void:
@@ -331,7 +423,7 @@ func _apply(t, key: String, amount: int) -> void:
 		return
 	if key == "stun" and t.stun_immune:
 		_events.append({"type": "resist", "who": t})
-		_log("%s resiste el aturdimiento." % _name(t))
+		_log(tr("%s resiste el aturdimiento.") % _name(t))
 		return
 	match key:
 		"stun", "mark":
@@ -342,7 +434,7 @@ func _apply(t, key: String, amount: int) -> void:
 			t.add_status(key, amount)
 	_events.append({"type": "status", "who": t, "status": key, "amount": amount})
 	var info = SkillDB.STATUSES[key]
-	_log("%s: [color=#%s]%s[/color] x%d." % [_name(t), info.color, info.name, amount])
+	_log("%s: [color=#%s]%s[/color] x%d." % [_name(t), info.color, tr(info.name), amount])
 
 
 func _check_end() -> void:
@@ -351,11 +443,11 @@ func _check_end() -> void:
 	if not player.alive():
 		finished = true
 		won = false
-		_log("[color=#ff5050]Has caído...[/color]")
+		_log("[color=#ff5050]%s[/color]" % tr("Has caído..."))
 	elif alive_enemies().is_empty():
 		finished = true
 		won = true
-		_log("[color=#ffd84a]¡Victoria![/color]")
+		_log("[color=#ffd84a]%s[/color]" % tr("¡Victoria!"))
 
 
 func _opponents(c) -> Array:
@@ -372,7 +464,7 @@ func _allies(c) -> Array:
 
 func _name(c) -> String:
 	var col = "7fc8ff" if c.is_player else "ff9a8a"
-	return "[color=#%s]%s[/color]" % [col, c.display_name]
+	return "[color=#%s]%s[/color]" % [col, tr(c.display_name)]
 
 
 func _log(text: String) -> void:

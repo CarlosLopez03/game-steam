@@ -153,7 +153,7 @@ func _draw() -> void:
 	# Nombre
 	var y0 = FEET_Y + 20.0
 	var name_col = UITheme.GOLD if (model.is_boss or selected) else UITheme.TEXT
-	draw_string(f, Vector2(0, y0), model.display_name, HORIZONTAL_ALIGNMENT_CENTER, W, 15, name_col)
+	draw_string(f, Vector2(0, y0), tr(model.display_name), HORIZONTAL_ALIGNMENT_CENTER, W, 15, name_col)
 
 	# Vida
 	var bar = Rect2(12, y0 + 7, W - 24, 15)
@@ -173,7 +173,7 @@ func _draw() -> void:
 		var cr = clampf(float(model.chakra) / float(model.max_chakra), 0.0, 1.0)
 		draw_rect(Rect2(cbar.position, Vector2(cbar.size.x * cr, cbar.size.y)), UITheme.CHAKRA)
 		draw_rect(cbar, Color(1, 1, 1, 0.25), false, 1.0)
-		draw_string(f, Vector2(cbar.position.x, cbar.position.y + 10), "Chakra %d" % model.chakra,
+		draw_string(f, Vector2(cbar.position.x, cbar.position.y + 10), tr("Chakra %d") % model.chakra,
 			HORIZONTAL_ALIGNMENT_CENTER, cbar.size.x, 10, Color.WHITE)
 		y = cbar.end.y + 4.0
 
@@ -181,7 +181,7 @@ func _draw() -> void:
 	var x = 12.0
 	for k in shown_statuses:
 		var info = SkillDB.STATUSES[k]
-		var txt = "%s %d" % [info.short, shown_statuses[k]]
+		var txt = "%s %d" % [tr(info.short), shown_statuses[k]]
 		var cw = f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 10.0
 		if x + cw > W - 8.0:
 			x = 12.0
@@ -193,10 +193,10 @@ func _draw() -> void:
 
 
 func _tooltip() -> String:
-	var lines: Array = [model.display_name]
+	var lines: Array = [tr(model.display_name)]
 	if not shown_intent.is_empty():
-		lines.append("Próxima acción: %s (%s)" % [shown_intent.move, shown_intent.text])
+		lines.append(tr("Próxima acción: %s (%s)") % [tr(shown_intent.move), tr(shown_intent.text)])
 	for k in shown_statuses:
 		var info = SkillDB.STATUSES[k]
-		lines.append("%s %d: %s" % [info.name, shown_statuses[k], info.desc])
+		lines.append("%s %d: %s" % [tr(info.name), shown_statuses[k], tr(info.desc)])
 	return "\n".join(lines)

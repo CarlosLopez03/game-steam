@@ -9,8 +9,10 @@ const UITheme = preload("res://scripts/ui/ui_theme.gd")
 const FighterView = preload("res://scripts/ui/fighter_view.gd")
 const ArenaBG = preload("res://scripts/ui/arena_bg.gd")
 const FxNode = preload("res://scripts/ui/fx_node.gd")
+const TagDB = preload("res://scripts/data/tag_db.gd")
+const TagView = preload("res://scripts/ui/tag_view.gd")
 
-const KIND_NAMES = {"combat": "Combate", "elite": "Élite", "boss": "Jefe"}
+const KIND_NAMES = {"combat": "Combate", "elite": "Élite", "boss": "Jefe"}  # i18n
 
 var encounter: Dictionary = {}
 var autoplay := false
@@ -41,7 +43,7 @@ func _ready() -> void:
 	_create_views()
 	resized.connect(_layout)
 	_layout()
-	_log_line("[color=#e8b04a]— Piso %d: %s —[/color]" % [Run.floor_idx + 1, KIND_NAMES.get(encounter.kind, "")])
+	_log_line("[color=#e8b04a]— %s —[/color]" % (tr("Piso %d: %s") % [Run.floor_idx + 1, tr(KIND_NAMES.get(encounter.kind, ""))]))
 	await _wait(0.5)
 	_start_player_turn()
 
@@ -68,16 +70,16 @@ func _build_ui() -> void:
 	top.offset_bottom = 46
 	var kind = String(encounter.get("kind", "combat"))
 	var kind_col = UITheme.ACCENT if kind == "boss" else (UITheme.GOLD if kind == "elite" else UITheme.TEXT)
-	floor_label = UITheme.label("Piso %d / %d · %s" % [Run.floor_idx + 1, Run.total_floors(), KIND_NAMES.get(kind, "")], 20, kind_col, true)
+	floor_label = UITheme.label(tr("Piso %d / %d · %s") % [Run.floor_idx + 1, Run.total_floors(), tr(KIND_NAMES.get(kind, ""))], 20, kind_col, true)
 	top.add_child(floor_label)
 	var spacer = Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(spacer)
-	top.add_child(UITheme.label("Clic en un enemigo: objetivo  ·  1-8: jutsus  ·  Tab: cambiar objetivo", 13, UITheme.MUTED))
+	top.add_child(UITheme.label(tr("Clic en un enemigo: objetivo  ·  1-8: jutsus  ·  Tab: cambiar objetivo  ·  Esc: pausa"), 13, UITheme.MUTED))
 	var spacer2 = Control.new()
 	spacer2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(spacer2)
-	turn_label = UITheme.label("Turno 1", 20, UITheme.TEXT, true)
+	turn_label = UITheme.label(tr("Turno %d") % 1, 20, UITheme.TEXT, true)
 	top.add_child(turn_label)
 
 	# Panel inferior: jutsus + registro
@@ -147,13 +149,14 @@ func _build_skill_buttons() -> void:
 		strip.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 		strip.offset_right = 5
 
-		var title = UITheme.label("%d. %s%s" % [i + 1, s.name, "  Nv%d" % lvl if lvl > 1 else ""], 14, UITheme.TEXT, true)
+		var syn_mark = "  ✦" if not TagDB.skill_synergies(id, Run.player).is_empty() else ""
+		var title = UITheme.label("%d. %s%s%s" % [i + 1, tr(s.name), "  " + tr("Nv%d") % lvl if lvl > 1 else "", syn_mark], 14, UITheme.TEXT, true)
 		title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		title.position = Vector2(14, 6)
 		b.add_child(title)
 
-		var cost_txt = "Gratis" if s.cost == 0 else "%d CH" % s.cost
-		var info = UITheme.label("%s · %s" % [cost_txt, SkillDB.ELEMENTS[s.element].name], 12, UITheme.MUTED)
+		var cost_txt = tr("Gratis") if s.cost == 0 else tr("%d CH") % s.cost
+		var info = UITheme.label("%s · %s" % [cost_txt, tr(SkillDB.ELEMENTS[s.element].name)], 12, UITheme.MUTED)
 		info.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		info.position = Vector2(14, 28)
 		b.add_child(info)
@@ -171,7 +174,7 @@ func _build_skill_buttons() -> void:
 		b.mouse_entered.connect(_show_desc.bind(id))
 		b.mouse_exited.connect(_show_default_desc)
 		skills_grid.add_child(b)
-		skill_buttons[id] = {"button": b, "cd": cd}
+		skill_buttons[id] = {"button": b, "cd": cd, "info": info, "element": tr(SkillDB.ELEMENTS[s.element].name)}
 
 
 func _create_views() -> void:
@@ -211,8 +214,8 @@ func _layout() -> void:
 
 func _start_player_turn() -> void:
 	busy = true
-	turn_label.text = "Turno %d" % manager.turn
-	_banner("Tu turno", UITheme.TEXT)
+	turn_label.text = tr("Turno %d") % manager.turn
+	_banner(tr("Tu turno"), UITheme.TEXT)
 	Sfx.play("turn", 0.0)
 	var ev = manager.begin_player_turn()
 	await _play(ev)
@@ -274,7 +277,7 @@ func _finish() -> void:
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	fx_layer.add_child(overlay)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var title = UITheme.label("¡Victoria!" if won else "Has caído...", 64, UITheme.GOLD if won else UITheme.ACCENT, true)
+	var title = UITheme.label(tr("¡Victoria!") if won else tr("Has caído..."), 64, UITheme.GOLD if won else UITheme.ACCENT, true)
 	title.add_theme_constant_override("outline_size", 10)
 	title.add_theme_color_override("font_outline_color", Color.BLACK)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -328,21 +331,21 @@ func _play(evs: Array) -> void:
 				await _wait(0.15)
 			"miss":
 				Sfx.play("miss")
-				_float_text(v.center_global(), "Esquiva", UITheme.MUTED, 20)
+				_float_text(v.center_global(), tr("Esquiva"), UITheme.MUTED, 20)
 				await _wait(0.15)
 			"resist":
 				Sfx.play("guard")
-				_float_text(v.center_global(), "Resiste", UITheme.MUTED, 20)
+				_float_text(v.center_global(), tr("Resiste"), UITheme.MUTED, 20)
 				await _wait(0.15)
 			"status":
 				v.sync_all(false)
 				var info = SkillDB.STATUSES[ev.status]
 				_status_sound(String(ev.status))
-				_float_text(v.head_global() + Vector2(0, -10), info.name, Color(info.color), 16)
+				_float_text(v.head_global() + Vector2(0, -10), tr(info.name), Color(info.color), 16)
 				await _wait(0.12)
 			"stunned":
 				Sfx.play("stun")
-				_float_text(v.head_global(), "Aturdido", SkillDB.status_color("stun"), 22)
+				_float_text(v.head_global(), tr("Aturdido"), SkillDB.status_color("stun"), 22)
 				await _wait(0.45)
 			"death":
 				Sfx.play("death")
@@ -497,7 +500,8 @@ func _banner(text: String, color: Color) -> void:
 
 
 func _wait(seconds: float) -> void:
-	await get_tree().create_timer(seconds).timeout
+	# process_always = false: la animación del combate se detiene con la pausa
+	await get_tree().create_timer(seconds, false).timeout
 
 
 # --- Entrada y estado de la interfaz -----------------------------------------
@@ -539,6 +543,13 @@ func _refresh_skills() -> void:
 		var entry = skill_buttons[id]
 		var cd = int(Run.player.cooldowns.get(id, 0))
 		entry.cd.text = str(cd) if cd > 0 else ""
+		var cost = manager.cost_of(id)
+		var base_cost = int(SkillDB.SKILLS[id].cost)
+		var cost_txt = tr("Gratis") if cost == 0 else tr("%d CH") % cost
+		if cost < base_cost:
+			cost_txt = tr("Gratis (equipo)")
+		entry.info.text = "%s · %s" % [cost_txt, entry.element]
+		entry.info.add_theme_color_override("font_color", UITheme.GOLD if cost < base_cost else UITheme.MUTED)
 		var usable = manager.can_use(id) == ""
 		entry.button.disabled = busy or not usable
 		entry.button.modulate = Color(1, 1, 1, 1.0 if usable else 0.45)
@@ -548,10 +559,16 @@ func _show_desc(id: String) -> void:
 	var s = SkillDB.SKILLS[id]
 	var lvl = int(Run.player.skill_levels.get(id, 1))
 	var col = SkillDB.element_color(s.element).to_html(false)
-	var meta = "Coste %s · Recarga %d · Nv %d" % ["gratis" if s.cost == 0 else str(s.cost), s.cd, lvl]
-	var text = "[b][color=#%s]%s[/color][/b]   [color=#9a98b0]%s[/color]\n%s" % [col, s.name, meta, s.desc]
+	var meta = tr("Coste %s · Recarga %d · Nv %d") % [tr("gratis") if s.cost == 0 else str(s.cost), s.cd, lvl]
+	var text = "[b][color=#%s]%s[/color][/b]   [color=#9a98b0]%s[/color]\n%s" % [col, tr(s.name), meta, tr(s.desc)]
 	if lvl > 1:
-		text += " [color=#6fd39a](+%d%% por nivel)[/color]" % ((lvl - 1) * 30)
+		text += " [color=#6fd39a]%s[/color]" % (tr("(+%d%% por nivel)") % ((lvl - 1) * 30))
+	var tags = TagDB.skill_tags(id)
+	if not tags.is_empty():
+		text += "\n" + TagView.tags_bbcode(tags, TagDB.player_item_tags(Run.player))
+		var syn = TagDB.skill_synergies(id, Run.player)
+		if not syn.is_empty():
+			text += "   [color=#7fe0a0]%s[/color]" % (tr("Combina con: %s") % ", ".join(syn))
 	var reason = manager.can_use(id) if manager else ""
 	if reason != "":
 		text += "  [color=#ff8a8a]%s[/color]" % reason
@@ -559,7 +576,7 @@ func _show_desc(id: String) -> void:
 
 
 func _show_default_desc() -> void:
-	desc_label.text = "[color=#9a98b0]Pasa el ratón sobre un jutsu para ver qué hace. Pasa el ratón sobre un enemigo para ver sus estados y su próxima acción.[/color]"
+	desc_label.text = "[color=#9a98b0]%s[/color]" % tr("Pasa el ratón sobre un jutsu para ver qué hace. Pasa el ratón sobre un enemigo para ver sus estados y su próxima acción.")
 
 
 func _log_line(text: String) -> void:

@@ -132,22 +132,22 @@ static func intent_info(e) -> Dictionary:
 	match kind:
 		"attack":
 			var weak = 0.75 if e.get_status("weak") > 0 else 1.0
-			text = "Ataque %d" % int(round(float(m.get("power", 0)) * e.power * weak))
+			text = TranslationServer.translate("Ataque %d") % int(round(float(m.get("power", 0)) * e.power * weak))
 			if m.has("apply"):
 				var names: Array = []
 				for k in m.apply:
-					names.append(SkillDB.STATUSES[k].name)
+					names.append(TranslationServer.translate(SkillDB.STATUSES[k].name))
 				text += " + " + ", ".join(names)
 			if m.has("stun_chance"):
-				text += " + Aturdir?"
+				text += " + " + TranslationServer.translate("Aturdir?")
 		"debuff":
-			text = "Maldición"
+			text = TranslationServer.translate("Maldición")
 		"defend":
-			text = "Defensa"
+			text = TranslationServer.translate("Defensa")
 		"buff":
-			text = "Apoyo"
+			text = TranslationServer.translate("Apoyo")
 		"summon":
-			text = "Invocación"
+			text = TranslationServer.translate("Invocación")
 		"charge":
-			text = "¡Cargando golpe!"
+			text = TranslationServer.translate("¡Cargando golpe!")
 	return {"text": text, "kind": kind, "color": INTENT_COLORS.get(kind, "ffffff"), "move": m.name}

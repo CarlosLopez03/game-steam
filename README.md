@@ -16,10 +16,13 @@ godot --path D:\Personal\game-steam
 
 **Controles**
 - En el mapa: clic en un sello brillante para avanzar. Pasa el ratón por un sello para ver qué hay.
+- `E` en el mapa: abrir *Equipo y bolsa* (`E` o `Esc` para volver).
+- `Esc` o `P` en el mapa y en el combate: pausa con el resumen de tu build.
 - Clic en un enemigo: elegir objetivo (o `Tab` para cambiarlo).
 - Clic en un jutsu, o teclas `1`–`8`: usarlo.
 - Pasa el ratón sobre un jutsu para ver qué hace y sobre un enemigo para ver sus estados y su próxima acción.
-- `M`: silenciar o activar el sonido.
+- `M`: silenciar o activar el sonido (se recuerda para la próxima vez).
+- `F3`: contador de rendimiento (imágenes por segundo, memoria de vídeo y nodos).
 
 ## Qué hay en el prototipo
 
@@ -32,9 +35,11 @@ godot --path D:\Personal\game-steam
 - **Santuarios**: descansar (+35% de vida) o entrenar (mejorar) un jutsu que ya tienes.
 - **Eventos** (`?` en el mapa): 8 situaciones con decisiones de riesgo y recompensa. Se añaden más en `scripts/data/event_db.gd`.
 - **Ryō y tienda**: ganas ryō en cada combate y lo gastas en la tienda del mapa (jutsus, entrenamiento, remedio u olvidar un jutsu). Precios y ganancias en `scripts/data/shop_db.gd`.
+- **Equipo con rareza** (común, raro, épico, legendario) en arma, armadura y accesorio, más una bolsa de 6 huecos para guardar objetos y cambiarlos desde el mapa. Los objetos raros, épicos y legendarios pueden llevar un efecto especial que se combina con tus jutsus (lista en `EFFECTS`). Las etiquetas de sinergia (`scripts/data/tag_db.gd`) se calculan solas y marcan con ✦ qué jutsus y objetos combinan. Se encuentra al ganar combates, en la tienda, en algunos eventos y como trofeo del jefe. Objetos en `scripts/data/item_db.gd`.
 - **Recompensas** tras cada victoria: un jutsu nuevo o una mejora (hasta Nv 3), o seguir sin pergamino.
 - **Personajes dibujados con código** con contorno de tinta, sombreado y poses (ataque, sello de manos, golpe recibido). Se pueden sustituir por sprites.
 - **Sonido sintetizado** para cada acción: golpes y cortes según el arma, un sonido por elemento, curación, chakra, estados, muerte, invocación, furia, turnos, victoria y derrota. No usa archivos de audio.
+- **Guardado**: se guardan el ajuste de sonido y tus estadísticas (incursiones, victorias, mejor piso). En Windows el archivo está en `%APPDATA%\Godot\app_userdata\Senda de Sombras\save\profile.json`. Si se daña, el juego recupera la copia `.bak`.
 
 ## Estructura
 
@@ -52,7 +57,13 @@ scripts/data/
 scripts/ui/                   Pantallas, vistas de luchadores y efectos
   ninja_sprite.gd             Dibujo y poses de los personajes
 scripts/audio/sfx.gd          Autoload "Sfx": efectos de sonido sintetizados
+scripts/save/save_system.gd   Autoload "Save": guardado con versión, copia y migraciones
 tests/sim_combat.gd           Simulación de 300 incursiones para el equilibrio
+tests/save_check.gd           Pruebas del guardado (archivos dañados, versiones…)
+tests/item_check.gd           Pruebas de los objetos (rarezas, equipar/quitar)
+tests/i18n_extract.gd         Genera locale/messages.pot y avisa de textos sin tr()
+scripts/i18n/test_locale.gd   Idioma de prueba (marca los textos entre ‹ ›)
+locale/messages.pot           Plantilla con todos los textos para traducir
 tests/gallery.gd              Captura con todos los personajes y sus poses
 tests/sfx_check.gd            Revisa (y exporta a .wav) los sonidos
 ```
@@ -80,14 +91,70 @@ godot --path . -- --screen=event --event=forja
 # Abrir la tienda con cierta cantidad de ryō
 godot --path . -- --screen=shop --gold=150
 
+# Tienda en el peor caso de espacio: objeto legendario y un arma ya equipada
+godot --path . -- --screen=shop --gold=200 --rarities=legendario --equipped
+
+# Cualquier pantalla con el contador de rendimiento (también F3 en el juego)
+godot --path . -- --screen=combat --floor=8 --fps
+
+# Botín de prueba (rarezas: comun, raro, epico, legendario; --equipped = ya llevas un arma)
+godot --path . -- --screen=loot --rarities=epico,legendario --equipped
+
+# Combate con un efecto de equipo (ids en EFFECTS de item_db.gd; parámetro opcional tras ":")
+godot --path . -- --screen=combat --effect=first_free
+godot --path . -- --screen=combat --effect=extra_status:burn
+
+# Pantalla de equipo con objetos puestos y 6 en la bolsa
+godot --path . -- --screen=equipment --bag=6
+
+# Mapa con equipo puesto, y pantalla de victoria con trofeo
+godot --path . -- --screen=map --floor=3 --equipped
+godot --path . -- --screen=end --won
+
 # Galería de personajes (--zoom=1.5 --only=hero,oni para ampliar)
 godot --path . -s res://tests/gallery.gd -- --shot=C:/temp/galeria.png
+
+# Probar el guardado (usa una carpeta temporal, no toca tus datos)
+godot --headless --path . -s res://tests/save_check.gd
+
+# Partida automática que sí cuenta en las estadísticas, guardando en otra carpeta
+godot --headless --path . -- --autoplay --speed=10 --quit_on_end --save_dir=C:/temp/save
 
 # Revisar los sonidos y exportarlos a .wav
 godot --headless --path . -s res://tests/sfx_check.gd -- --export=C:/temp/sfx
 ```
 
+## Exportar para Windows
+
+Hace falta tener instaladas las plantillas de exportación de Godot 4.8 (*Editor → Administrar plantillas de exportación → Descargar e instalar*). El perfil «Windows» está en `export_presets.cfg`: crea un solo `.exe` (unos 100 MB) con todo dentro, deja fuera `tests/` e incluye `locale/messages.pot` para el idioma de prueba.
+
+```powershell
+# Desde el editor: Proyecto → Exportar… → Windows → Exportar proyecto. O por línea de comandos:
+godot --headless --path . --export-release "Windows" builds/windows/SendaDeSombras.exe
+```
+
+El `.exe` acepta las mismas opciones de prueba que el editor (después de `--`), y guarda la partida en `%APPDATA%\Godot\app_userdata\Senda de Sombras\`. La carpeta `builds/` no se sube a git.
+
+## Textos y traducción
+
+El juego está en español y preparado para traducirse (todavía no hay otros idiomas). El texto en español es a la vez el original y la clave de traducción.
+
+- En las pantallas, todo texto para el jugador pasa por `tr("…")`; en el código estático de datos, por `TranslationServer.translate("…")`. En textos con números se traduce la plantilla y luego se rellenan: `tr("Vida %d / %d") % [hp, max]`.
+- Los textos de los datos van en campos `name`, `desc`, `text`, `hint`, `title` o `short`, o en tablas marcadas con el comentario `# i18n`. Un texto técnico que no es para el jugador se marca con `# notr`.
+- Para comprobarlo:
+
+```powershell
+# Regenera locale/messages.pot y lista los textos que se hayan quedado sin tr()
+godot --headless --path . -s res://tests/i18n_extract.gd
+
+# Idioma de prueba: lo preparado sale entre ‹ ›; un texto sin marcas falta por pasar (salvo nombres como Kaito)
+godot --path . -- --lang=prueba
+```
+
+Para traducir, se crea a partir de `messages.pot` un archivo por idioma (`en.po`, `pt_BR.po`…) con Poedit o Weblate y se añade en *Proyecto → Configuración → Localización*.
+
 ## Versión y planes
 
-- Versión actual: **0.2.0** (mapa y decisiones). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
+- Versión actual: **0.3.0** (botín y equipo). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
 - El plan hasta la 1.0 está en [ROADMAP.md](ROADMAP.md).
+- Los fallos encontrados al probar se apuntan en [BUGS.md](BUGS.md) (con una plantilla y niveles de gravedad), aunque no se corrijan en el momento.

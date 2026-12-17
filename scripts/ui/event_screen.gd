@@ -46,18 +46,18 @@ func _ready() -> void:
 	vb.custom_minimum_size = Vector2(520, 480)
 	vb.add_theme_constant_override("separation", 12)
 	hb.add_child(vb)
-	vb.add_child(UITheme.label("EVENTO  ·  PISO %d" % (Run.floor_idx + 1), 13, UITheme.MUTED, true))
-	vb.add_child(UITheme.label(String(_ev.title), 32, UITheme.GOLD, true))
+	vb.add_child(UITheme.label((tr("Evento  ·  Piso %d") % (Run.floor_idx + 1)).to_upper(), 13, UITheme.MUTED, true))
+	vb.add_child(UITheme.label(tr(String(_ev.title)), 32, UITheme.GOLD, true))
 	_text = RichTextLabel.new()
 	_text.bbcode_enabled = true
 	_text.fit_content = true
 	_text.scroll_active = false
 	_text.add_theme_font_size_override("normal_font_size", 17)
 	_text.add_theme_font_size_override("italics_font_size", 17)
-	_text.text = String(_ev.text)
+	_text.text = tr(String(_ev.text))
 	vb.add_child(_text)
 	var p = Run.player
-	_hp_label = UITheme.label("Vida %d / %d" % [p.hp, p.max_hp], 14, UITheme.MUTED)
+	_hp_label = UITheme.label(tr("Vida %d / %d") % [p.hp, p.max_hp], 14, UITheme.MUTED)
 	vb.add_child(_hp_label)
 	var gap = Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -83,11 +83,11 @@ func _option_button(opt: Dictionary, blocked: String, idx: int) -> Control:
 	b.custom_minimum_size = Vector2(520, 62)
 	b.disabled = blocked != ""
 	b.pressed.connect(_choose.bind(idx))
-	var t = UITheme.label(String(opt.text), 17, UITheme.TEXT, true)
+	var t = UITheme.label(tr(String(opt.text)), 17, UITheme.TEXT, true)
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	t.position = Vector2(16, 8)
 	b.add_child(t)
-	var hint = blocked if blocked != "" else String(opt.hint)
+	var hint = blocked if blocked != "" else tr(String(opt.hint))
 	var h = UITheme.label(hint, 13, Color("ff8a8a") if blocked != "" else UITheme.MUTED)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.position = Vector2(16, 34)
@@ -102,18 +102,18 @@ func _choose(idx: int) -> void:
 	var opt = _ev.options[idx]
 	var outcome = EventDB.roll_outcome(opt, Run.rng)
 	var effects: Dictionary = outcome.effects
-	var lines = EventDB.apply(effects, Run.player, Run.rng)
+	var lines = EventDB.apply(effects, Run.player, Run.rng, Run.floor_idx, Run.loot)
 	_fight = effects.get("fight", {})
 	for c in _options_box.get_children():
 		c.queue_free()
 
-	var txt = "[i]%s[/i]\n\n[color=#e8b04a]» %s[/color]\n\n%s" % [String(opt.text), String(outcome.text), _effects_bbcode(lines)]
+	var txt = "[i]%s[/i]\n\n[color=#e8b04a]» %s[/color]\n\n%s" % [tr(String(opt.text)), tr(String(outcome.text)), _effects_bbcode(lines)]
 	_text.text = txt
-	_hp_label.text = "Vida %d / %d" % [Run.player.hp, Run.player.max_hp]
+	_hp_label.text = tr("Vida %d / %d") % [Run.player.hp, Run.player.max_hp]
 	_play_sound(effects)
 
 	var cont = Button.new()
-	cont.text = "¡A luchar!" if not _fight.is_empty() else "Continuar"
+	cont.text = tr("¡A luchar!") if not _fight.is_empty() else tr("Continuar")
 	cont.custom_minimum_size = Vector2(240, 48)
 	cont.size_flags_horizontal = Control.SIZE_SHRINK_END
 	cont.pressed.connect(func(): finished.emit(_fight))
