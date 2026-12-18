@@ -58,6 +58,7 @@ Copia esta plantilla al principio de *Abiertos* y usa el siguiente número libre
 
 | Nº | Fallo | Gravedad | Corregido en |
 |----|-------|----------|--------------|
+| — | En la enciclopedia, los movimientos de Niebla salían con la etiqueta «fog» sin traducir | Leve | 0.5 |
 | — | Poner y quitar un objeto con vida máxima curaba gratis (de 50 a 120 de vida repitiéndolo 5 veces en la bolsa). Ahora la vida baja al quitarlo igual que subió al ponerlo | Media | 0.3 |
 | — | El mapa decía «Piso 0 / 9» al empezar: contaba pisos superados con la etiqueta «Piso». Ahora dice «Pisos superados» (y la pausa, «Piso N» en combate) | Leve | 0.3 |
 | — | Al abandonar desde la pausa, la pantalla final decía «Has caído en el piso N». Ahora dice «Abandonaste en el piso N» | Leve | 0.3 |

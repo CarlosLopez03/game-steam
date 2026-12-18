@@ -223,7 +223,7 @@ func _init() -> void:
 	_clean()
 	s = _fresh()
 	var acad = SkillDB.academy_skills()
-	_check("academia: 6 jutsus, ninguno desbloqueado al empezar", acad.size() == 6 and s.unlocked_skills().is_empty())
+	_check("academia: 10 jutsus, ninguno desbloqueado al empezar", acad.size() == 10 and s.unlocked_skills().is_empty())
 	SkillDB.unlocked = []
 	var lockp = PlayerDB.create_player()
 	var never = true
@@ -364,10 +364,21 @@ func _init() -> void:
 	s.read_only = true
 	_check("reinicio: en solo lectura no hace nada", s.forge_reset("accesorio") == 0 and s.forge_levels().accesorio == 2)
 
+	# Bosque: escalado y pisos de la enciclopedia
+	var EnemyDB = CodexDB.EnemyDB
+	var z10 = EnemyDB.create("zorro", 9)
+	var z18 = EnemyDB.create("zorro", 17)
+	_check("bosque: los enemigos crecen dentro de la zona", z18.max_hp > z10.max_hp and z18.power > z10.power)
+	var sayo = EnemyDB.create("sayo", 17)
+	_check("bosque: Sayo es fija (no depende del piso)", sayo.max_hp == EnemyDB.create("sayo", 9).max_hp and sayo.is_boss)
+	_check("bosque: el Guardián regenera según su vida", EnemyDB.create("raices", 13).regen > 6)
+	_check("enciclopedia: el zorro sale en los pisos 10-11 y con Sayo (18)", "10-11" in CodexDB.enemy_floors("zorro") and "18" in CodexDB.enemy_floors("zorro"))
+	_check("enciclopedia: el lobo sale con Kurogane (9)", "9" in CodexDB.enemy_floors("lobo") and not "18" in CodexDB.enemy_floors("lobo"))
+
 	# Enciclopedia
 	var all_keys = CodexDB.all_entries()
-	_check("enciclopedia: 70 entradas (6 enemigos sin el muñeco, 23 jutsus, objetos y 8 eventos)",
-		CodexDB.entries("enemies").size() == 6 and not "enemy:muneco" in all_keys and CodexDB.entries("skills").size() == 23
+	_check("enciclopedia: 99 entradas (15 enemigos sin el muñeco, 43 jutsus, objetos y 8 eventos)",
+		CodexDB.entries("enemies").size() == 15 and not "enemy:muneco" in all_keys and CodexDB.entries("skills").size() == 43
 		and CodexDB.entries("events").size() == 8)
 	var names_ok = true
 	for k in all_keys:

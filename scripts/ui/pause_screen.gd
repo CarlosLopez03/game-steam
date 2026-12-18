@@ -47,7 +47,7 @@ func _ready() -> void:
 	var title = UITheme.label(tr("Pausa"), 34, UITheme.GOLD, true)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	var fl = Run.floor_idx + (1 if Run.current >= 0 else 0) if on_map else Run.floor_idx + 1
+	var fl = Run.depth() + (1 if Run.current >= 0 else 0) if on_map else Run.floor_num()
 	var floor_tpl = tr("Pisos superados %d / %d") if on_map else tr("Piso %d / %d")
 	var info = UITheme.label((floor_tpl % [fl, Run.total_floors()]) + "  ·  " + tr("Vida %d / %d  ·  %d ryō  ·  Derrotados %d") % [p.hp, p.max_hp, p.gold, Run.kills], 15, UITheme.MUTED)
 	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -237,7 +237,6 @@ func _synergy_list() -> Control:
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hint.custom_minimum_size = Vector2(260, 0)
 		vb.add_child(hint)
-		return vb
 	for s in syn:
 		var box = VBoxContainer.new()
 		box.add_theme_constant_override("separation", 4)
@@ -247,4 +246,14 @@ func _synergy_list() -> Control:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(260, 0)
 		box.add_child(l)
+	# Combos entre elementos que permiten tus jutsus
+	var combos = SkillDB.player_combos(Run.player)
+	if not combos.is_empty():
+		vb.add_child(UITheme.label(tr("Combos posibles"), 15, Color("ffd84a"), true))
+		for c in combos:
+			var l = UITheme.label("%s  ·  %s → %s" % [tr(c.combo.name), ", ".join(c.from), ", ".join(c.to)], 13, UITheme.TEXT)
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.custom_minimum_size = Vector2(260, 0)
+			l.tooltip_text = tr(c.combo.desc)
+			vb.add_child(l)
 	return vb

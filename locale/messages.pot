@@ -19,32 +19,37 @@ msgstr ""
 msgid "%+d ryō"
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:187 res://scripts/ui/combat_screen.gd:647
+#: res://scripts/ui/combat_screen.gd:201 res://scripts/ui/combat_screen.gd:727
 #, c-format
 msgid "%d CH"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:355 res://scripts/ui/reward_screen.gd:95 res://scripts/ui/shop_screen.gd:142 res://scripts/ui/village_screen.gd:383
+#: res://scripts/ui/codex_screen.gd:373 res://scripts/ui/reward_screen.gd:106 res://scripts/ui/shop_screen.gd:142 res://scripts/ui/village_screen.gd:393
 #, c-format
 msgid "%d chakra"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:329
+#: res://scripts/ui/codex_screen.gd:344
 #, c-format
 msgid "%d de daño"
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:136
+#: res://scripts/ui/end_screen.gd:181
 #, c-format
 msgid "%d derrota seguida: la aldea te ayuda con más recursos. Se reinicia al ganar."
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:136
+#: res://scripts/ui/end_screen.gd:181
 #, c-format
 msgid "%d derrotas seguidas: la aldea te ayuda con más recursos. Se reinicia al ganar."
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:136
+#: res://scripts/ui/codex_screen.gd:301
+#, c-format
+msgid "%d fases"
+msgstr ""
+
+#: res://scripts/ui/codex_screen.gd:137
 #, c-format
 msgid "%d pendientes"
 msgstr ""
@@ -54,17 +59,17 @@ msgstr ""
 msgid "%d ryō"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:337
+#: res://scripts/ui/codex_screen.gd:352
 #, c-format
 msgid "%d%% de aturdir"
 msgstr ""
 
-#: res://scripts/ui/map_screen.gd:231
+#: res://scripts/ui/map_screen.gd:239
 #, c-format
 msgid "%s  ·  Piso %d"
 msgstr ""
 
-#: res://scripts/combat/combat_manager.gd:431
+#: res://scripts/combat/combat_manager.gd:530
 #, c-format
 msgid "%s cae."
 msgstr ""
@@ -74,57 +79,67 @@ msgstr ""
 msgid "%s con este equipo"
 msgstr ""
 
-#: res://scripts/combat/combat_manager.gd:386
+#: res://scripts/combat/combat_manager.gd:479
 #, c-format
 msgid "%s esquiva el ataque."
 msgstr ""
 
-#: res://scripts/combat/combat_manager.gd:265
+#: res://scripts/combat/combat_manager.gd:305
 #, c-format
 msgid "%s está aturdido y pierde el turno."
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:567
+#: res://scripts/ui/combat_screen.gd:647
 #, c-format
 msgid "%s prepara un golpe muy fuerte: Meditar te da Guardia (la mitad de daño), o derríbalo antes."
 msgstr ""
 
-#: res://scripts/combat/combat_manager.gd:403
+#: res://scripts/combat/combat_manager.gd:500
 #, c-format
 msgid "%s recibe [color=#ff8080]%d[/color] de daño%s."
 msgstr ""
 
-#: res://scripts/combat/combat_manager.gd:353 res://scripts/combat/combat_manager.gd:359
+#: res://scripts/combat/combat_manager.gd:426 res://scripts/combat/combat_manager.gd:433
 #, c-format
 msgid "%s recupera [color=#7fe0a0]%d[/color] de vida."
 msgstr ""
 
-#: res://scripts/combat/combat_manager.gd:463
+#: res://scripts/combat/combat_manager.gd:591
 #, c-format
 msgid "%s resiste el aturdimiento."
 msgstr ""
 
-#: res://scripts/combat/combat_manager.gd:371
+#: res://scripts/combat/combat_manager.gd:467
+#, c-format
+msgid "%s se libra del veneno."
+msgstr ""
+
+#: res://scripts/combat/combat_manager.gd:451
 #, c-format
 msgid "%s se purifica."
 msgstr ""
 
-#: res://scripts/combat/combat_manager.gd:421
+#: res://scripts/combat/combat_manager.gd:299
+#, c-format
+msgid "%s se regenera: [color=#7fe0a0]+%d[/color]."
+msgstr ""
+
+#: res://scripts/combat/combat_manager.gd:520
 #, c-format
 msgid "%s sufre %d por %s."
 msgstr ""
 
-#: res://scripts/combat/combat_manager.gd:115
+#: res://scripts/combat/combat_manager.gd:132
 #, c-format
 msgid "%s te protege."
 msgstr ""
 
-#: res://scripts/combat/combat_manager.gd:306
+#: res://scripts/combat/combat_manager.gd:355
 #, c-format
 msgid "%s usa [b]%s[/b]."
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:356 res://scripts/ui/reward_screen.gd:96 res://scripts/ui/village_screen.gd:384
+#: res://scripts/ui/codex_screen.gd:374 res://scripts/ui/reward_screen.gd:107 res://scripts/ui/village_screen.gd:394
 #, c-format
 msgid "%s · %s · Recarga %d"
 msgstr ""
@@ -134,35 +149,40 @@ msgstr ""
 msgid "%s → Nv %d"
 msgstr ""
 
-#: res://scripts/combat/combat_manager.gd:452
+#: res://scripts/ui/character_select_screen.gd:277
+#, c-format
+msgid "%s, y las %d reglas anteriores"
+msgstr ""
+
+#: res://scripts/combat/combat_manager.gd:580
 #, c-format
 msgid "%s: recuperas [color=#7fe0a0]%d[/color] de vida."
 msgstr ""
 
-#: res://scripts/combat/combat_manager.gd:118
+#: res://scripts/combat/combat_manager.gd:135
 #, c-format
 msgid "%s: tu primer jutsu no cuesta chakra."
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:306
+#: res://scripts/ui/codex_screen.gd:309
 #, c-format
 msgid "(+%d pendientes)"
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:664
+#: res://scripts/ui/combat_screen.gd:754
 #, c-format
 msgid "(+%d%% por nivel)"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:306
+#: res://scripts/ui/codex_screen.gd:309
 msgid "(+1 pendiente)"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:368
+#: res://scripts/ui/codex_screen.gd:396
 msgid "(Bloqueado)"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:368
+#: res://scripts/ui/codex_screen.gd:396
 msgid "(Desbloqueado)"
 msgstr ""
 
@@ -174,21 +194,31 @@ msgstr ""
 msgid "(se pierde: bolsa llena)"
 msgstr ""
 
-#: res://scripts/combat/combat_manager.gd:403
+#: res://scripts/combat/combat_manager.gd:500
 msgid "(¡crítico!)"
 msgstr ""
 
-#: res://scripts/data/event_db.gd:190 res://scripts/ui/rest_screen.gd:94
+#: res://scripts/data/companion_db.gd:55
+#, c-format
+msgid "+%d de chakra al empezar cada combate"
+msgstr ""
+
+#: res://scripts/data/event_db.gd:190 res://scripts/ui/rest_screen.gd:95
 #, c-format
 msgid "+%d de vida"
 msgstr ""
 
-#: res://scripts/ui/reward_screen.gd:45
+#: res://scripts/data/companion_db.gd:53
+#, c-format
+msgid "+%d de vida máxima"
+msgstr ""
+
+#: res://scripts/ui/reward_screen.gd:47
 #, c-format
 msgid "+%d ryō  (tienes %d)"
 msgstr ""
 
-#: res://scripts/data/event_db.gd:200
+#: res://scripts/data/companion_db.gd:49 res://scripts/data/event_db.gd:200
 #, c-format
 msgid "+%d%% de crítico"
 msgstr ""
@@ -198,19 +228,43 @@ msgstr ""
 msgid "+%d%% de daño"
 msgstr ""
 
-#: res://scripts/data/event_db.gd:203
+#: res://scripts/data/companion_db.gd:47 res://scripts/data/event_db.gd:203
 #, c-format
 msgid "+%d%% de esquiva"
 msgstr ""
 
-#: res://scripts/ui/reward_screen.gd:109
+#: res://scripts/data/companion_db.gd:51
+#, c-format
+msgid "+%d%% de ryō en los combates"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:36
+msgid "+2 de Quemadura a cada objetivo alcanzado."
+msgstr ""
+
+#: res://scripts/ui/reward_screen.gd:120
 #, c-format
 msgid "+30% de daño/curación y +1 a sus estados."
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:70
+#, c-format
+msgid "+40% de esquiva hasta su próximo turno. Los ataques en área no fallan contra quien está en la niebla."
 msgstr ""
 
 #: res://scripts/data/event_db.gd:68
 #, c-format
 msgid "+5% de daño permanente."
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:38
+#, c-format
+msgid "+50% de daño contra objetivos con Quemadura."
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:35
+#, c-format
+msgid "+50% de daño y aturde al objetivo."
 msgstr ""
 
 #: res://scripts/data/item_db.gd:46
@@ -223,11 +277,11 @@ msgstr ""
 msgid "-%d de vida"
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:715
+#: res://scripts/ui/combat_screen.gd:809
 msgid "1 muñeco"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:136
+#: res://scripts/ui/codex_screen.gd:137
 msgid "1 pendiente"
 msgstr ""
 
@@ -235,7 +289,7 @@ msgstr ""
 msgid "2 o 3 enemigos. Al ganar eliges un pergamino."
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:715
+#: res://scripts/ui/combat_screen.gd:809
 msgid "3 muñecos"
 msgstr ""
 
@@ -269,7 +323,7 @@ msgstr ""
 msgid "70%: +4% de esquiva · 30%: emboscada de lobos."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:36
+#: res://scripts/data/skill_db.gd:57
 msgid "ATU"
 msgstr ""
 
@@ -277,20 +331,24 @@ msgstr ""
 msgid "Abandonar incursión"
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:42
+#: res://scripts/ui/end_screen.gd:59
 #, c-format
 msgid "Abandonaste en el piso %d"
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:142
+#: res://scripts/ui/end_screen.gd:187
 msgid "Abandonaste: conservas la mitad"
 msgstr ""
 
-#: res://scripts/ui/village_view.gd:20
+#: res://scripts/data/enemy_db.gd:193 res://scripts/data/enemy_db.gd:202
+msgid "Abanico helado"
+msgstr ""
+
+#: res://scripts/ui/village_view.gd:22
 msgid "Academia"
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:109
+#: res://scripts/ui/village_screen.gd:112
 #, c-format
 msgid "Academia  (%d / %d)"
 msgstr ""
@@ -307,6 +365,10 @@ msgstr ""
 msgid "Acero"
 msgstr ""
 
+#: res://scripts/ui/crossroads_screen.gd:59
+msgid "Adentrarse en el bosque"
+msgstr ""
+
 #: res://scripts/data/event_db.gd:68
 msgid "Afilar tus armas"
 msgstr ""
@@ -315,8 +377,20 @@ msgstr ""
 msgid "Agradecido, te muestra una técnica secreta de su clan antes de marcharse."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:27
+#: res://scripts/data/skill_db.gd:48
 msgid "Agua"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:204
+msgid "Agujas de hielo"
+msgstr ""
+
+#: res://scripts/data/player_db.gd:22
+msgid "Akane"
+msgstr ""
+
+#: res://scripts/data/player_db.gd:42
+msgid "Al aplicar Quemadura recuperas 5 de chakra (una vez por turno)."
 msgstr ""
 
 #: res://scripts/data/item_db.gd:48
@@ -331,7 +405,7 @@ msgstr ""
 msgid "Al derrotar a un enemigo: +{v} de vida"
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:195
+#: res://scripts/ui/village_screen.gd:200
 #, c-format
 msgid "Al subir a nivel %d:"
 msgstr ""
@@ -360,38 +434,42 @@ msgstr ""
 msgid "Amuleto de jade"
 msgstr ""
 
-#: res://scripts/data/village_db.gd:130
+#: res://scripts/data/village_db.gd:134
 msgid "Amuleto de la herrería"
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:67
+#: res://scripts/data/enemy_db.gd:90
 msgid "Aplastar"
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:173 res://scripts/ui/codex_screen.gd:25
+#: res://scripts/data/enemy_db.gd:102
+msgid "Aplastar ardiente"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:382 res://scripts/ui/codex_screen.gd:26
 msgid "Apoyo"
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:96
+#: res://scripts/ui/village_screen.gd:99
 #, c-format
 msgid "Apoyo +%d%%"
 msgstr ""
 
-#: res://scripts/data/village_db.gd:92
+#: res://scripts/data/village_db.gd:96
 msgid "Apoyo de la aldea"
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:129
+#: res://scripts/ui/end_screen.gd:174
 #, c-format
 msgid "Apoyo de la aldea (+%d%%)"
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:100
+#: res://scripts/ui/village_screen.gd:103
 #, c-format
 msgid "Apoyo de la aldea: tu próxima incursión dará un %d%% más de acero y tinta por tus derrotas seguidas. Se reinicia al ganar."
 msgstr ""
 
-#: res://scripts/ui/reward_screen.gd:113
+#: res://scripts/ui/reward_screen.gd:124
 msgid "Aprender"
 msgstr ""
 
@@ -403,8 +481,12 @@ msgstr ""
 msgid "Aprendes un jutsu. -8 de vida máxima."
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:382
+#: res://scripts/ui/village_screen.gd:392
 msgid "Aprendido"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:128
+msgid "Araña tejedora"
 msgstr ""
 
 #: res://scripts/data/item_db.gd:15
@@ -415,16 +497,16 @@ msgstr ""
 msgid "Armadura"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:25
+#: res://scripts/ui/codex_screen.gd:26
 msgid "Ataque"
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:160
+#: res://scripts/data/enemy_db.gd:365
 #, c-format
 msgid "Ataque %d"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:52
+#: res://scripts/data/skill_db.gd:77
 msgid "Ataque básico. Inflige 12 de daño."
 msgstr ""
 
@@ -437,11 +519,11 @@ msgstr ""
 msgid "Atravesar la niebla"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:36 res://scripts/ui/combat_screen.gd:384
+#: res://scripts/data/skill_db.gd:57 res://scripts/ui/combat_screen.gd:462
 msgid "Aturdido"
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:167
+#: res://scripts/data/enemy_db.gd:374
 msgid "Aturdir?"
 msgstr ""
 
@@ -453,19 +535,19 @@ msgstr ""
 msgid "Avivar la fragua"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:263
+#: res://scripts/ui/codex_screen.gd:264
 msgid "Aún no has encontrado este objeto."
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:261
+#: res://scripts/ui/codex_screen.gd:262
 msgid "Aún no has llegado a este evento."
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:259
+#: res://scripts/ui/codex_screen.gd:260
 msgid "Aún no has visto este jutsu."
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:257
+#: res://scripts/ui/codex_screen.gd:258
 msgid "Aún no te has cruzado con este enemigo."
 msgstr ""
 
@@ -473,11 +555,19 @@ msgstr ""
 msgid "Bajas por las rocas y cruzas el río a nado."
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:29
+#: res://scripts/data/enemy_db.gd:45
 msgid "Bandido rōnin"
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:45
+#: res://scripts/data/zone_db.gd:12
+msgid "Bandidos, ninjas renegados y monjes del sello. Al final espera Kurogane, el Oni."
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:37
+msgid "Barro"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:61
 msgid "Bastonazo"
 msgstr ""
 
@@ -485,7 +575,11 @@ msgstr ""
 msgid "Beber del estanque"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:56
+#: res://scripts/data/skill_db.gd:182
+msgid "Beso de víbora"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:81
 msgid "Bola de fuego"
 msgstr ""
 
@@ -494,17 +588,29 @@ msgstr ""
 msgid "Bolsa  (%d / %d)"
 msgstr ""
 
-#: res://scripts/ui/loot_screen.gd:75
+#: res://scripts/ui/loot_screen.gd:76
 #, c-format
 msgid "Bolsa: %d / %d"
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:38
+#: res://scripts/data/enemy_db.gd:54
 msgid "Bomba de humo"
 msgstr ""
 
-#: res://scripts/data/village_db.gd:29
+#: res://scripts/data/zone_db.gd:13
+msgid "Bosque de bambú"
+msgstr ""
+
+#: res://scripts/data/village_db.gd:30
 msgid "Botín desmantelado"
+msgstr ""
+
+#: res://scripts/data/skin_db.gd:14
+msgid "Brasa"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:165
+msgid "Brotan espinas"
 msgstr ""
 
 #: res://scripts/data/event_db.gd:86
@@ -515,24 +621,36 @@ msgstr ""
 msgid "Cancelar"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:26
+#: res://scripts/data/enemy_db.gd:179
+msgid "Capullo de seda"
+msgstr ""
+
+#: res://scripts/ui/codex_screen.gd:27
 msgid "Carga"
 msgstr ""
 
-#: res://scripts/data/tag_db.gd:17 res://scripts/ui/equipment_screen.gd:270 res://scripts/ui/pause_screen.gd:222
+#: res://scripts/data/companion_db.gd:26
+msgid "Carpa koi espiritual"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:205
+msgid "Caída de la montaña"
+msgstr ""
+
+#: res://scripts/data/tag_db.gd:19 res://scripts/ui/equipment_screen.gd:270 res://scripts/ui/pause_screen.gd:222
 msgid "Chakra"
 msgstr ""
 
-#: res://scripts/ui/fighter_view.gd:176
+#: res://scripts/ui/fighter_view.gd:187
 #, c-format
 msgid "Chakra %d"
 msgstr ""
 
-#: res://scripts/combat/combat_manager.gd:136
+#: res://scripts/combat/combat_manager.gd:161
 msgid "Chakra insuficiente"
 msgstr ""
 
-#: res://scripts/combat/combat_manager.gd:134 res://scripts/data/skill_db.gd:44
+#: res://scripts/combat/combat_manager.gd:159 res://scripts/data/skill_db.gd:65
 msgid "Chakra sellado"
 msgstr ""
 
@@ -540,7 +658,7 @@ msgstr ""
 msgid "Chaleco de cuero"
 msgstr ""
 
-#: res://scripts/data/village_db.gd:129
+#: res://scripts/data/village_db.gd:133
 msgid "Chaleco de la herrería"
 msgstr ""
 
@@ -548,15 +666,15 @@ msgstr ""
 msgid "Cinta de la aldea"
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:99
+#: res://scripts/ui/combat_screen.gd:113
 msgid "Clic en un enemigo: objetivo  ·  1-8: jutsus  ·  Tab: cambiar objetivo  ·  Esc: pausa"
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:99
+#: res://scripts/ui/combat_screen.gd:113
 msgid "Clic en un muñeco: objetivo  ·  1-8: jutsus  ·  Tab: cambiar objetivo  ·  Esc: salir del dojo"
 msgstr ""
 
-#: res://scripts/ui/map_screen.gd:161
+#: res://scripts/ui/map_screen.gd:165
 msgid "Clic en un sello brillante para avanzar  ·  Esc: pausa"
 msgstr ""
 
@@ -568,6 +686,10 @@ msgstr ""
 msgid "Colmillo del Oni"
 msgstr ""
 
+#: res://scripts/data/enemy_db.gd:130
+msgid "Colmillo venenoso"
+msgstr ""
+
 #: res://scripts/ui/combat_screen.gd:17 res://scripts/ui/map_screen.gd:22
 msgid "Combate"
 msgstr ""
@@ -577,25 +699,39 @@ msgstr ""
 msgid "Combate contra un rōnin. El duelo te da +5% de daño y, si vences, un pergamino."
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:670 res://scripts/ui/map_screen.gd:101 res://scripts/ui/map_screen.gd:116 res://scripts/ui/tag_view.gd:45
+#: res://scripts/ui/combat_screen.gd:751 res://scripts/ui/map_screen.gd:104 res://scripts/ui/map_screen.gd:119 res://scripts/ui/tag_view.gd:45
 #, c-format
 msgid "Combina con: %s"
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:303
+#: res://scripts/ui/combat_screen.gd:764
+#, c-format
+msgid "Combo: %s"
+msgstr ""
+
+#: res://scripts/ui/pause_screen.gd:252
+msgid "Combos posibles"
+msgstr ""
+
+#: res://scripts/ui/village_screen.gd:308
 #, c-format
 msgid "Completo: %s"
+msgstr ""
+
+#: res://scripts/ui/village_screen.gd:482
+#, c-format
+msgid "Comprar · %d de %s"
 msgstr ""
 
 #: res://scripts/data/event_db.gd:98
 msgid "Comprendes la estructura del sello y la aplicas a tus técnicas."
 msgstr ""
 
-#: res://scripts/data/item_db.gd:18 res://scripts/ui/codex_screen.gd:291
+#: res://scripts/data/item_db.gd:18 res://scripts/ui/codex_screen.gd:292
 msgid "Común"
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:72
+#: res://scripts/data/enemy_db.gd:95 res://scripts/data/enemy_db.gd:108
 msgid "Concentra su furia"
 msgstr ""
 
@@ -612,7 +748,7 @@ msgstr ""
 msgid "Continuar  ·  Piso %d"
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:168
+#: res://scripts/ui/village_screen.gd:173
 msgid "Continuar incursión"
 msgstr ""
 
@@ -620,15 +756,23 @@ msgstr ""
 msgid "Coraza del dragón"
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:58
+#: res://scripts/data/skill_db.gd:39
+msgid "Corte fantasma"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:74 res://scripts/data/enemy_db.gd:81
 msgid "Corte iaido"
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:32
+#: res://scripts/data/enemy_db.gd:48
 msgid "Corte profundo"
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:661
+#: res://scripts/data/enemy_db.gd:162
+msgid "Corteza de hierro"
+msgstr ""
+
+#: res://scripts/ui/combat_screen.gd:743
 #, c-format
 msgid "Coste %s · Recarga %d · Nv %d"
 msgstr ""
@@ -645,7 +789,23 @@ msgstr ""
 msgid "Cuerpo a cuerpo"
 msgstr ""
 
-#: res://scripts/data/tag_db.gd:19
+#: res://scripts/data/player_db.gd:45
+msgid "Cuerpo de roca"
+msgstr ""
+
+#: res://scripts/combat/combat_manager.gd:129
+msgid "Cuerpo de roca: empiezas con Guardia."
+msgstr ""
+
+#: res://scripts/data/companion_db.gd:14
+msgid "Cuervo mensajero"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:121
+msgid "Cuervo tengu"
+msgstr ""
+
+#: res://scripts/data/tag_db.gd:21
 msgid "Curación"
 msgstr ""
 
@@ -653,47 +813,88 @@ msgstr ""
 msgid "Curar sus heridas"
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:579
+#: res://scripts/ui/combat_screen.gd:659
 msgid "Céntrate en un enemigo hasta derribarlo: cada uno que cae es un ataque menos. Clic para elegirlo."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:40
+#: res://scripts/data/skill_db.gd:61
 msgid "DEB"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:108
+#: res://scripts/data/player_db.gd:30
+msgid "Daigo"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:133
 msgid "Danza de cuchillas"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:82
+msgid "Danza de dos filos"
 msgstr ""
 
 #: res://scripts/ui/equipment_screen.gd:267 res://scripts/ui/pause_screen.gd:219
 msgid "Daño"
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:746
+#: res://scripts/ui/combat_screen.gd:840
 msgid "Daño este turno:"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:25
+#: res://scripts/ui/character_select_screen.gd:187
+msgid "De siempre"
+msgstr ""
+
+#: res://scripts/ui/codex_screen.gd:26
 msgid "Debilita"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:40
+#: res://scripts/data/skill_db.gd:37
+msgid "Debilita a cada objetivo alcanzado."
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:61
 msgid "Debilitado"
 msgstr ""
 
-#: res://scripts/data/tag_db.gd:15
+#: res://scripts/data/tag_db.gd:17
 msgid "Debilitar"
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:171 res://scripts/ui/codex_screen.gd:25
+#: res://scripts/data/enemy_db.gd:378 res://scripts/ui/codex_screen.gd:26
 msgid "Defensa"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:210
+msgid "Definitivo. Golpea a todos: 12 de daño y Debilita. Te curas 12 por enemigo alcanzado y te purificas."
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:213
+msgid "Definitivo. Golpea a todos: 14 de daño, los marca y Debilita, y te envuelves en Niebla."
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:207
+#, c-format
+msgid "Definitivo. Golpea a todos: 18 de daño con 50% de aturdir, y obtienes Guardia durante 2 turnos."
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:198
+msgid "Definitivo. Golpea a todos: 22 de daño y 4 de Quemadura."
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:204
+msgid "Definitivo. Inflige 45 de daño y aturde al objetivo."
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:201
+msgid "Definitivo. Tres golpes de 8 a todos y 2 de Sangrado."
 msgstr ""
 
 #: res://scripts/data/event_db.gd:127
 msgid "Dejar una ofrenda"
 msgstr ""
 
-#: res://scripts/ui/loot_screen.gd:109
+#: res://scripts/ui/loot_screen.gd:110
 msgid "Dejarlo"
 msgstr ""
 
@@ -701,7 +902,7 @@ msgstr ""
 msgid "Dejarlo donde está"
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:320
+#: res://scripts/ui/village_screen.gd:325
 msgid "Dejarlo en la sala"
 msgstr ""
 
@@ -709,11 +910,15 @@ msgstr ""
 msgid "Dentro de un cofre sellado hay un pergamino envuelto en cadenas. El sello de advertencia está medio roto."
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:345
+#: res://scripts/data/companion_db.gd:21
+msgid "Derrota a 100 enemigos en total"
+msgstr ""
+
+#: res://scripts/ui/village_screen.gd:350
 msgid "Desbloquea con tinta jutsus nuevos: podrán salir en recompensas, tienda y eventos. Cada uno cuesta más que el anterior."
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:395
+#: res://scripts/ui/village_screen.gd:405
 #, c-format
 msgid "Desbloquear  ·  %d de tinta"
 msgstr ""
@@ -723,29 +928,37 @@ msgstr ""
 msgid "Descansa (+35% de vida) o entrena un jutsu que ya tienes."
 msgstr ""
 
-#: res://scripts/ui/rest_screen.gd:50
+#: res://scripts/ui/rest_screen.gd:51
 msgid "Descansar"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:82
+#: res://scripts/data/skill_db.gd:107
 msgid "Descarga en cadena"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:137
+#: res://scripts/ui/codex_screen.gd:138
 #, c-format
 msgid "Descubierto: %d / %d  (%s)  ·  +%d de tinta por entrada nueva   "
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:133
+#: res://scripts/ui/codex_screen.gd:134
 #, c-format
 msgid "Descubierto: %d / %d  ·  +%d de tinta por entrada nueva   "
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:53
+#: res://scripts/data/companion_db.gd:17
+msgid "Descubre 60 entradas de la enciclopedia"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:80
+msgid "Desenvaina la segunda espada"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:69
 msgid "Desgarrar"
 msgstr ""
 
-#: res://scripts/ui/loot_screen.gd:77
+#: res://scripts/ui/loot_screen.gd:78
 #, c-format
 msgid "Desmantelado en esta incursión: %d de acero"
 msgstr ""
@@ -754,44 +967,70 @@ msgstr ""
 msgid "Desmantelar"
 msgstr ""
 
-#: res://scripts/ui/loot_screen.gd:101
+#: res://scripts/ui/loot_screen.gd:102
 #, c-format
 msgid "Desmantelar  ·  +%d de acero"
+msgstr ""
+
+#: res://scripts/ui/codex_screen.gd:319
+#, c-format
+msgid "Despertado, al %d%% de vida: %s"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:146
+msgid "Destello"
 msgstr ""
 
 #: res://scripts/ui/equipment_screen.gd:285 res://scripts/ui/equipment_screen.gd:295
 msgid "Detalle"
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:17 res://scripts/ui/village_screen.gd:110 res://scripts/ui/village_view.gd:20
+#: res://scripts/ui/character_select_screen.gd:274
+#, c-format
+msgid "Dificultad normal. Tienes abiertos hasta el Sello %d."
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:208
+msgid "Diluvio"
+msgstr ""
+
+#: res://scripts/ui/combat_screen.gd:17 res://scripts/ui/village_screen.gd:113 res://scripts/ui/village_view.gd:22
 msgid "Dojo"
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:94
+#: res://scripts/ui/combat_screen.gd:108
 msgid "Dojo  ·  Muñeco de entrenamiento"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:158
+msgid "Dos golpes rápidos de 8 de daño."
+msgstr ""
+
+#: res://scripts/data/seal_db.gd:24
+msgid "Dos élites despertados por mapa"
 msgstr ""
 
 #: res://scripts/ui/equipment_screen.gd:294
 msgid "EN LA BOLSA"
 msgstr ""
 
-#: res://scripts/ui/equipment_screen.gd:294 res://scripts/ui/loot_screen.gd:63
+#: res://scripts/ui/equipment_screen.gd:294 res://scripts/ui/loot_screen.gd:64
 msgid "EQUIPADO"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:391
+#: res://scripts/ui/codex_screen.gd:419
 msgid "Efecto de equipo"
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:468
+#: res://scripts/ui/village_screen.gd:560
 msgid "Efecto de prueba:"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:156
+#: res://scripts/ui/codex_screen.gd:157
 msgid "Efectos de equipo"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:100
+#: res://scripts/data/skill_db.gd:125
 msgid "Ejecución sombría"
 msgstr ""
 
@@ -799,7 +1038,7 @@ msgstr ""
 msgid "El acero canta bajo la piedra. Tus golpes serán más certeros."
 msgstr ""
 
-#: res://scripts/ui/loot_screen.gd:104
+#: res://scripts/ui/loot_screen.gd:105
 msgid "El acero se suma a lo que ganas en la incursión (si caes, conservas la mitad)."
 msgstr ""
 
@@ -811,7 +1050,11 @@ msgstr ""
 msgid "El agua helada te golpea durante horas. Sales más fuerte."
 msgstr ""
 
-#: res://scripts/combat/combat_manager.gd:128
+#: res://scripts/data/skill_db.gd:39
+msgid "El ataque no puede fallar."
+msgstr ""
+
+#: res://scripts/combat/combat_manager.gd:153
 msgid "El combate terminó"
 msgstr ""
 
@@ -835,9 +1078,13 @@ msgstr ""
 msgid "El pergamino prohibido"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:39
+#: res://scripts/data/skill_db.gd:60
 #, c-format
 msgid "El próximo golpe que reciba hace +60% de daño."
+msgstr ""
+
+#: res://scripts/data/seal_db.gd:20
+msgid "El respiro tras cada combate cura la mitad"
 msgstr ""
 
 #: res://scripts/data/event_db.gd:85
@@ -852,47 +1099,74 @@ msgstr ""
 msgid "El sello se rompe con una descarga de chakra."
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:398
+#: res://scripts/ui/codex_screen.gd:426
 msgid "El valor sube con la rareza (este es el de un objeto raro)."
 msgstr ""
 
-#: res://scripts/ui/map_screen.gd:138 res://scripts/ui/map_screen.gd:226
+#: res://scripts/data/skill_db.gd:35
+msgid "Electrocutar"
+msgstr ""
+
+#: res://scripts/ui/map_screen.gd:141 res://scripts/ui/map_screen.gd:233
 msgid "Elige tu camino"
 msgstr ""
 
 #: res://scripts/ui/title_screen.gd:98
-msgid "Elige tu camino por 9 pisos y derrota a Kurogane, el Oni. Combate, arriesga en los eventos y compra en la tienda.\nCombina elementos: el fuego quema, el viento propaga las llamas, el rayo castiga el sangrado…"
+msgid "Elige tu camino por 9 pisos y derrota a Kurogane, el Oni; después, si te atreves, el Bosque de bambú. Combate, arriesga en los eventos y compra en la tienda.\nCombina elementos: el fuego quema, el viento propaga las llamas, el rayo castiga el sangrado…"
 msgstr ""
 
-#: res://scripts/ui/reward_screen.gd:35
+#: res://scripts/ui/character_select_screen.gd:51
+msgid "Elige tu ninja"
+msgstr ""
+
+#: res://scripts/ui/reward_screen.gd:37
 msgid "Elige un pergamino"
 msgstr ""
 
-#: res://scripts/data/item_db.gd:55
-msgid "Empiezas cada combate con Guardia"
+#: res://scripts/data/skill_db.gd:165
+msgid "Emboscada"
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:153
+#: res://scripts/ui/character_select_screen.gd:248
+#, c-format
+msgid "Empezar con %s"
+msgstr ""
+
+#: res://scripts/ui/character_select_screen.gd:160
+#, c-format
+msgid "Empieza con: %s"
+msgstr ""
+
+#: res://scripts/data/item_db.gd:55
+msgid "Empiezas cada combate con Guardia durante 2 turnos"
+msgstr ""
+
+#: res://scripts/data/seal_db.gd:25
+#, c-format
+msgid "Empiezas con un 10% menos de vida máxima"
+msgstr ""
+
+#: res://scripts/ui/end_screen.gd:198
 #, c-format
 msgid "En la aldea: %d de acero · %d de tinta"
 msgstr ""
 
-#: res://scripts/ui/map_screen.gd:122
+#: res://scripts/ui/map_screen.gd:125
 #, c-format
 msgid "En la bolsa: %d / %d"
 msgstr ""
 
-#: res://scripts/combat/combat_manager.gd:132
+#: res://scripts/combat/combat_manager.gd:157
 #, c-format
 msgid "En recarga (%d)"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:396
+#: res://scripts/ui/codex_screen.gd:424
 #, c-format
 msgid "En: %s."
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:66 res://scripts/ui/title_screen.gd:86 res://scripts/ui/village_screen.gd:161
+#: res://scripts/ui/codex_screen.gd:67 res://scripts/ui/title_screen.gd:86 res://scripts/ui/village_screen.gd:166
 msgid "Enciclopedia"
 msgstr ""
 
@@ -904,7 +1178,17 @@ msgstr ""
 msgid "Enemigos"
 msgstr ""
 
-#: res://scripts/data/village_db.gd:237
+#: res://scripts/data/seal_db.gd:19
+#, c-format
+msgid "Enemigos +10% de daño"
+msgstr ""
+
+#: res://scripts/data/seal_db.gd:17
+#, c-format
+msgid "Enemigos +10% de vida"
+msgstr ""
+
+#: res://scripts/data/village_db.gd:241
 #, c-format
 msgid "Enemigos con +%d%% de vida y +%d%% de daño, y más élites en el mapa"
 msgstr ""
@@ -913,11 +1197,20 @@ msgstr ""
 msgid "Enemigos derrotados"
 msgstr ""
 
-#: res://scripts/ui/map_screen.gd:331
+#: res://scripts/data/seal_db.gd:26
+#, c-format
+msgid "Enemigos otro +10% de vida y de daño"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:182
+msgid "Enjambre"
+msgstr ""
+
+#: res://scripts/ui/map_screen.gd:355
 msgid "Entrada"
 msgstr ""
 
-#: res://scripts/data/village_db.gd:30
+#: res://scripts/data/village_db.gd:31
 msgid "Entradas nuevas en la enciclopedia"
 msgstr ""
 
@@ -933,15 +1226,19 @@ msgstr ""
 msgid "Entrenamiento"
 msgstr ""
 
-#: res://scripts/ui/rest_screen.gd:56 res://scripts/ui/village_screen.gd:522
+#: res://scripts/ui/rest_screen.gd:57 res://scripts/ui/village_screen.gd:614
 msgid "Entrenar"
+msgstr ""
+
+#: res://scripts/data/player_db.gd:15
+msgid "Equilibrado. Quema a sus enemigos y recupera chakra al hacerlo."
 msgstr ""
 
 #: res://scripts/ui/equipment_screen.gd:119
 msgid "Equipado"
 msgstr ""
 
-#: res://scripts/ui/equipment_screen.gd:311 res://scripts/ui/loot_screen.gd:87
+#: res://scripts/ui/equipment_screen.gd:311 res://scripts/ui/loot_screen.gd:88
 msgid "Equipar"
 msgstr ""
 
@@ -949,7 +1246,7 @@ msgstr ""
 msgid "Equipar (intercambiar)"
 msgstr ""
 
-#: res://scripts/ui/map_screen.gd:105 res://scripts/ui/pause_screen.gd:63
+#: res://scripts/ui/map_screen.gd:108 res://scripts/ui/pause_screen.gd:63
 msgid "Equipo"
 msgstr ""
 
@@ -957,7 +1254,7 @@ msgstr ""
 msgid "Equipo y bolsa"
 msgstr ""
 
-#: res://scripts/ui/map_screen.gd:124
+#: res://scripts/ui/map_screen.gd:127
 msgid "Equipo y bolsa  (E)"
 msgstr ""
 
@@ -965,24 +1262,59 @@ msgstr ""
 msgid "Equipo y servicios"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:26
+#: res://scripts/data/enemy_db.gd:206
+msgid "Espejismo"
+msgstr ""
+
+#: res://scripts/ui/codex_screen.gd:27
 msgid "Espera"
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:370 res://scripts/ui/equipment_screen.gd:269 res://scripts/ui/pause_screen.gd:221
+#: res://scripts/data/skill_db.gd:179
+msgid "Espiral de brasas"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:148
+msgid "Espíritu del bambú"
+msgstr ""
+
+#: res://scripts/ui/character_select_screen.gd:267
+#, c-format
+msgid "Espíritu: %s"
+msgstr ""
+
+#: res://scripts/ui/village_view.gd:22
+msgid "Espíritus"
+msgstr ""
+
+#: res://scripts/ui/village_screen.gd:113
+#, c-format
+msgid "Espíritus  (%d / %d)"
+msgstr ""
+
+#: res://scripts/data/zone_db.gd:14
+msgid "Espíritus del bosque: venenos, niebla y criaturas que no se dejan ver. Al final espera Sayo, la Dama de la Niebla."
+msgstr ""
+
+#: res://scripts/ui/combat_screen.gd:448 res://scripts/ui/equipment_screen.gd:269 res://scripts/ui/pause_screen.gd:221
 msgid "Esquiva"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:114
+#: res://scripts/data/skill_db.gd:139
 msgid "Estacas de piedra"
 msgstr ""
 
-#: res://scripts/save/save_system.gd:390
+#: res://scripts/save/save_system.gd:549
 msgid "Estos datos son de una versión más nueva del juego. No se guardarán cambios para no estropearlos."
 msgstr ""
 
 #: res://scripts/data/event_db.gd:96
 msgid "Estudiar solo el sello"
+msgstr ""
+
+#: res://scripts/ui/map_screen.gd:249
+#, c-format
+msgid "Está despertado: a mitad de vida cambia y saca ataques nuevos. Da un %d%% más de ryō."
 msgstr ""
 
 #: res://scripts/ui/map_screen.gd:24
@@ -998,6 +1330,49 @@ msgstr ""
 msgid "Eventos"
 msgstr ""
 
+#: res://scripts/ui/codex_screen.gd:388
+#, c-format
+msgid "Exclusivo de %s: solo le sale a este personaje, en recompensas, tienda y eventos."
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:187
+msgid "Exclusivo de Akane. Golpea a todos: 3 de daño y los Debilita; te envuelves en Niebla."
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:184
+msgid "Exclusivo de Akane. Inflige 8 de daño y duplica el Veneno del objetivo."
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:193
+msgid "Exclusivo de Daigo. Inflige 12 de daño, +1 por cada 4 de vida que te falte."
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:190
+msgid "Exclusivo de Daigo. Inflige 14 de daño; si tienes Guardia, aturde seguro."
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:181
+msgid "Exclusivo de Kaito. Golpea a todos: 5 de daño y 3 de Quemadura."
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:178
+msgid "Exclusivo de Kaito. Inflige 12 de daño y aplica 2 de Quemadura."
+msgstr ""
+
+#: res://scripts/ui/character_select_screen.gd:161
+#, c-format
+msgid "Exclusivos: %s"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:141
+msgid "Farol errante"
+msgstr ""
+
+#: res://scripts/ui/codex_screen.gd:319
+#, c-format
+msgid "Fase al %d%% de vida: %s"
+msgstr ""
+
 #: res://scripts/data/item_db.gd:90
 msgid "Filo de la tormenta"
 msgstr ""
@@ -1011,56 +1386,118 @@ msgstr ""
 msgid "Frente a lo que llevas: %s"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:23
+#: res://scripts/data/player_db.gd:23
+msgid "Frágil y escurridiza. Envenena, se oculta en la niebla y remata a los envenenados."
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:44
 msgid "Fuego"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:42
+#: res://scripts/data/skill_db.gd:162
+msgid "Fuego tóxico"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:196
+msgid "Fénix carmesí"
+msgstr ""
+
+#: res://scripts/data/skin_db.gd:17
+msgid "Fénix dorado"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:63
 msgid "GUA"
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:61
+#: res://scripts/ui/character_select_screen.gd:270
+#, c-format
+msgid "Gana una incursión con %s para abrir los Sellos: más dificultad a cambio de más recursos."
+msgstr ""
+
+#: res://scripts/data/skin_db.gd:23
+msgid "Gana una incursión con Akane"
+msgstr ""
+
+#: res://scripts/data/skin_db.gd:30
+msgid "Gana una incursión con Daigo"
+msgstr ""
+
+#: res://scripts/data/skin_db.gd:16
+msgid "Gana una incursión con Kaito"
+msgstr ""
+
+#: res://scripts/data/companion_db.gd:23
+msgid "Glotón y robusto: comparte contigo su buena salud."
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:77 res://scripts/data/enemy_db.gd:84
 msgid "Golpe de guarda"
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:74
+#: res://scripts/data/enemy_db.gd:159 res://scripts/data/enemy_db.gd:166
+msgid "Golpe de raíz"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:97 res://scripts/data/enemy_db.gd:110
 msgid "Golpe del Oni"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:61
+#: res://scripts/data/skill_db.gd:156
+msgid "Golpe relámpago"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:188
+msgid "Golpe sísmico"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:86
 msgid "Golpea a todos los enemigos: 7 de daño y 1 de Sangrado."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:69
+#: res://scripts/data/skill_db.gd:161
+#, c-format
+msgid "Golpea a todos: 10 de daño con 20% de aturdir a cada uno."
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:94
 msgid "Golpea a todos: 11 de daño y 2 de Quemadura."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:84
+#: res://scripts/data/skill_db.gd:144
+msgid "Golpea a todos: 11 de daño y los Debilita durante 2 turnos (hacen menos daño)."
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:109
 #, c-format
 msgid "Golpea a todos: 13 de daño con 30% de aturdir a cada uno."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:110
+#: res://scripts/data/skill_db.gd:135
 msgid "Golpea a todos: 6 de daño y 2 de Sangrado."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:119
-msgid "Golpea a todos: 9 de daño y los Debilita durante 2 turnos (hacen menos daño)."
+#: res://scripts/data/skill_db.gd:170
+msgid "Golpea a todos: 6 de daño y 2 de Veneno."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:75
+#: res://scripts/data/skill_db.gd:100
 msgid "Golpea a todos: 9 de daño. Si algún enemigo arde, todos reciben la mitad de su Quemadura."
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:355 res://scripts/ui/combat_screen.gd:187 res://scripts/ui/combat_screen.gd:647 res://scripts/ui/reward_screen.gd:95
+#: res://scripts/data/skin_db.gd:28
+msgid "Granito"
+msgstr ""
+
+#: res://scripts/ui/codex_screen.gd:373 res://scripts/ui/combat_screen.gd:201 res://scripts/ui/combat_screen.gd:727 res://scripts/ui/reward_screen.gd:106
 msgid "Gratis"
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:649
+#: res://scripts/ui/combat_screen.gd:729
 msgid "Gratis (equipo)"
 msgstr ""
 
-#: res://scripts/ui/loot_screen.gd:92
+#: res://scripts/ui/loot_screen.gd:93
 msgid "Guardar en la bolsa"
 msgstr ""
 
@@ -1068,11 +1505,15 @@ msgstr ""
 msgid "Guardar y salir al título"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:42 res://scripts/data/tag_db.gd:18
+#: res://scripts/data/skill_db.gd:63 res://scripts/data/tag_db.gd:20
 msgid "Guardia"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:41
+#: res://scripts/data/enemy_db.gd:156
+msgid "Guardián de raíces"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:62
 #, c-format
 msgid "Hace 25% menos de daño."
 msgstr ""
@@ -1085,25 +1526,25 @@ msgstr ""
 msgid "Haori de seda"
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:40
+#: res://scripts/ui/end_screen.gd:55
 #, c-format
 msgid "Has caído en el piso %d"
 msgstr ""
 
-#: res://scripts/combat/combat_manager.gd:483 res://scripts/ui/combat_screen.gd:314
+#: res://scripts/combat/combat_manager.gd:616 res://scripts/ui/combat_screen.gd:392
 msgid "Has caído..."
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:142
+#: res://scripts/ui/end_screen.gd:187
 msgid "Has caído: conservas la mitad"
 msgstr ""
 
-#: res://scripts/ui/loot_screen.gd:50
+#: res://scripts/ui/loot_screen.gd:51
 #, c-format
 msgid "Has encontrado: %s"
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:108 res://scripts/ui/village_view.gd:20
+#: res://scripts/ui/village_screen.gd:111 res://scripts/ui/village_view.gd:22
 msgid "Herrería"
 msgstr ""
 
@@ -1112,8 +1553,13 @@ msgstr ""
 msgid "Herrería Nv %d"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:76
+#: res://scripts/data/skill_db.gd:101
 msgid "Hoja de viento"
+msgstr ""
+
+#: res://scripts/ui/character_select_screen.gd:163
+#, c-format
+msgid "Incursiones %d · Victorias %d · Mejor piso %d"
 msgstr ""
 
 #: res://scripts/ui/title_screen.gd:104
@@ -1121,83 +1567,117 @@ msgstr ""
 msgid "Incursiones: %d   ·   Victorias: %d   ·   Mejor piso: %d / %d   ·   Enemigos derrotados: %d"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:72
-msgid "Inflige 12 de daño, +6 por cada Quemadura del objetivo. Consume sus Quemaduras."
+#: res://scripts/data/skill_db.gd:152
+msgid "Inflige 10 de daño y aplica 3 de Veneno (no baja solo)."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:78
+#: res://scripts/data/skill_db.gd:164
+msgid "Inflige 12 de daño, +4 por cada Veneno del objetivo (el veneno se queda)."
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:103
 msgid "Inflige 13 de daño y aplica 2 de Sangrado."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:116
+#: res://scripts/data/skill_db.gd:118
+msgid "Inflige 13 de daño y aturde al objetivo."
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:141
 msgid "Inflige 14 de daño y aplica 3 de Sangrado."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:107
+#: res://scripts/data/skill_db.gd:97
+msgid "Inflige 14 de daño, +8 por cada Quemadura del objetivo. Consume sus Quemaduras."
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:132
 msgid "Inflige 16 de daño y aplica 1 de Quemadura. Si acierta, te curas 8."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:113
+#: res://scripts/data/skill_db.gd:167
+msgid "Inflige 16 de daño. Daño doble si empezaste el turno en la Niebla."
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:138
 msgid "Inflige 17 de daño. Daño doble si el objetivo está Debilitado."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:58
+#: res://scripts/data/skill_db.gd:83
 msgid "Inflige 18 de daño y aplica 2 de Quemadura."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:87
+#: res://scripts/data/skill_db.gd:112
 #, c-format
 msgid "Inflige 20 de daño con 50% de aturdir."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:81
+#: res://scripts/data/skill_db.gd:106
 msgid "Inflige 20 de daño. Daño doble si el objetivo tiene Sangrado."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:102
+#: res://scripts/data/skill_db.gd:127
 #, c-format
 msgid "Inflige 24 de daño. x2.5 si el objetivo tiene menos del 30% de vida."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:66
+#: res://scripts/data/skill_db.gd:91
 msgid "Inflige 28 de daño y aplica 3 de Quemadura."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:99
+#: res://scripts/data/skill_db.gd:124
 #, c-format
 msgid "Inflige 5 de daño y marca al objetivo: su próximo golpe recibido hace +60%."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:93
-msgid "Inflige 8 de daño y aturde al objetivo."
+#: res://scripts/data/skill_db.gd:173
+msgid "Inflige 6 de daño, marca al objetivo y te envuelves en Niebla."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:122
+#: res://scripts/data/skill_db.gd:147
 msgid "Inflige 8 de daño, marca al objetivo y lo Debilita."
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:26
+#: res://scripts/ui/codex_screen.gd:27
 msgid "Invoca"
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:175
+#: res://scripts/data/enemy_db.gd:384
 msgid "Invocación"
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:70
+#: res://scripts/data/enemy_db.gd:93
 msgid "Invocar lobo"
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:96
+#: res://scripts/ui/end_screen.gd:143
 msgid "Ir a la aldea"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:291 res://scripts/ui/combat_screen.gd:17 res://scripts/ui/map_screen.gd:27
+#: res://scripts/ui/village_screen.gd:435
+msgid "Ir sin espíritu"
+msgstr ""
+
+#: res://scripts/ui/codex_screen.gd:292 res://scripts/ui/combat_screen.gd:17 res://scripts/ui/map_screen.gd:27
 msgid "Jefe"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:367
+#: res://scripts/data/skill_db.gd:202
+msgid "Juicio del trueno"
+msgstr ""
+
+#: res://scripts/ui/codex_screen.gd:395
 msgid "Jutsu de la academia: sale en recompensas, tienda y eventos cuando lo desbloqueas con tinta."
+msgstr ""
+
+#: res://scripts/ui/codex_screen.gd:390
+#, c-format
+msgid "Jutsu definitivo: puede salir en las recompensas desde el piso %d. Solo puedes llevar uno."
+msgstr ""
+
+#: res://scripts/ui/codex_screen.gd:393
+#, c-format
+msgid "Jutsu inicial de %s."
 msgstr ""
 
 #: res://scripts/data/codex_db.gd:19
@@ -1209,7 +1689,7 @@ msgstr ""
 msgid "Jutsus  (%d / %d)"
 msgstr ""
 
-#: res://scripts/ui/map_screen.gd:94
+#: res://scripts/ui/map_screen.gd:97
 #, c-format
 msgid "Jutsus (%d / %d)"
 msgstr ""
@@ -1219,7 +1699,7 @@ msgstr ""
 msgid "Jutsus de {p}: +{v}% de daño"
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:418
+#: res://scripts/ui/village_screen.gd:510
 #, c-format
 msgid "Jutsus elegidos: %d / %d  (pulsa para elegir; «Nv» cambia el nivel)"
 msgstr ""
@@ -1229,11 +1709,15 @@ msgstr ""
 msgid "Jutsus que golpean a todos: +{v}% de daño"
 msgstr ""
 
+#: res://scripts/data/player_db.gd:14
+msgid "Kaito"
+msgstr ""
+
 #: res://scripts/data/item_db.gd:75
 msgid "Kimono acolchado"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:50
+#: res://scripts/data/skill_db.gd:75
 msgid "Kunai"
 msgstr ""
 
@@ -1241,11 +1725,15 @@ msgstr ""
 msgid "Kunai de acero"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:70
+#: res://scripts/data/skill_db.gd:95
 msgid "Kunai explosivo"
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:265
+#: res://scripts/data/player_db.gd:22
+msgid "Kunoichi del veneno"
+msgstr ""
+
+#: res://scripts/ui/village_screen.gd:270
 msgid "Kurogane solo suelta trofeos que aún no tienes. Lleva uno: va en su ranura, a mitad de estadísticas y con su efecto entero."
 msgstr ""
 
@@ -1253,23 +1741,28 @@ msgstr ""
 msgid "Kurogane vencido"
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:64
+#: res://scripts/data/seal_db.gd:23
+#, c-format
+msgid "Kurogane y Sayo +20% de vida"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:87
 msgid "Kurogane, el Oni"
 msgstr ""
 
 #: res://scripts/ui/map_screen.gd:27
-msgid "Kurogane, el Oni. Derrótalo para completar la incursión."
+msgid "Kurogane, el Oni. Al vencerlo eliges: volver a la aldea con la victoria o adentrarte en el bosque."
 msgstr ""
 
 #: res://scripts/data/item_db.gd:72
 msgid "Kusarigama"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:186
+#: res://scripts/ui/codex_screen.gd:187
 msgid "LEGENDARIO"
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:80
+#: res://scripts/ui/village_screen.gd:83
 msgid "La aldea"
 msgstr ""
 
@@ -1277,7 +1770,7 @@ msgstr ""
 msgid "La bolsa está llena"
 msgstr ""
 
-#: res://scripts/ui/loot_screen.gd:96
+#: res://scripts/ui/loot_screen.gd:97
 msgid "La bolsa está llena. Puedes tirar objetos desde Equipo y bolsa, en el mapa."
 msgstr ""
 
@@ -1305,11 +1798,19 @@ msgstr ""
 msgid "La incursión guardada cuenta como abandonada: recibes la mitad de sus recursos."
 msgstr ""
 
-#: res://scripts/main.gd:269
+#: res://scripts/main.gd:328
 msgid "La incursión guardada no se pudo cargar (es de otra versión o está dañada)."
 msgstr ""
 
-#: res://scripts/ui/loot_screen.gd:70
+#: res://scripts/ui/crossroads_screen.gd:57
+msgid "La incursión termina aquí con la victoria: te llevas todo lo ganado y el trofeo."
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:201
+msgid "La niebla se espesa"
+msgstr ""
+
+#: res://scripts/ui/loot_screen.gd:71
 msgid "La ranura está vacía: equiparlo no tiene coste."
 msgstr ""
 
@@ -1317,7 +1818,16 @@ msgstr ""
 msgid "La subida es dura, pero llegas a salvo."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:79
+#: res://scripts/data/seal_db.gd:21
+#, c-format
+msgid "La tienda cuesta un 25% más"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:210 res://scripts/data/enemy_db.gd:220
+msgid "Lamento de la Dama"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:104
 msgid "Lanza de rayo"
 msgstr ""
 
@@ -1329,6 +1839,14 @@ msgstr ""
 msgid "Las palabras arden en tu mente. Aprendes algo, pero a un precio."
 msgstr ""
 
+#: res://scripts/data/enemy_db.gd:137
+msgid "Latigazo de lengua"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:38
+msgid "Lava"
+msgstr ""
+
 #: res://scripts/data/event_db.gd:94
 msgid "Leerlo"
 msgstr ""
@@ -1337,19 +1855,56 @@ msgstr ""
 msgid "Legendario"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:155
+#: res://scripts/ui/codex_screen.gd:156
 msgid "Legendarios (trofeos de Kurogane)"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:105
+#: res://scripts/data/player_db.gd:31
+msgid "Lento y muy resistente. Se cubre con Guardia y castiga con golpes de tierra."
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:130
 msgid "Llama devoradora"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:64
+#: res://scripts/data/enemy_db.gd:144
+msgid "Llama fatua"
+msgstr ""
+
+#: res://scripts/data/player_db.gd:41
+msgid "Llama viva"
+msgstr ""
+
+#: res://scripts/combat/combat_manager.gd:606
+#, c-format
+msgid "Llama viva: +%d de chakra."
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:106
+msgid "Llamar a la manada"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:177 res://scripts/data/enemy_db.gd:185
+msgid "Llamar a las crías"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:197
+msgid "Llamar zorros"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:89
 msgid "Llamarada del dragón"
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:323
+#: res://scripts/data/player_db.gd:35
+msgid "Llega al piso 13 (en el bosque)"
+msgstr ""
+
+#: res://scripts/ui/village_screen.gd:473
+msgid "Llevar"
+msgstr ""
+
+#: res://scripts/ui/village_screen.gd:328
 msgid "Llevarlo en la próxima incursión"
 msgstr ""
 
@@ -1362,13 +1917,21 @@ msgstr ""
 msgid "Llevarás %s. %s. %s."
 msgstr ""
 
-#: res://scripts/ui/map_screen.gd:89 res://scripts/ui/pause_screen.gd:56
+#: res://scripts/ui/map_screen.gd:92 res://scripts/ui/pause_screen.gd:56
 #, c-format
 msgid "Llevas un trofeo: %s. %s."
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:37
+#: res://scripts/data/enemy_db.gd:167
+msgid "Lluvia de espinas"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:53
 msgid "Lluvia de kunai"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:168
+msgid "Lluvia ácida"
 msgstr ""
 
 #: res://scripts/data/event_db.gd:51
@@ -1380,44 +1943,61 @@ msgstr ""
 msgid "Lo deshaces por %d de acero para la aldea (si caes, conservas la mitad)."
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:188
+#: res://scripts/ui/codex_screen.gd:189
 msgid "Lo has visto, pero aún no está en tu sala de trofeos."
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:287
+#: res://scripts/ui/village_screen.gd:292 res://scripts/ui/village_screen.gd:473
 msgid "Lo llevas"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:365
+#: res://scripts/ui/codex_screen.gd:392
 msgid "Lo tienes desde el principio de cada incursión."
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:188
+#: res://scripts/ui/codex_screen.gd:189
 msgid "Lo tienes en la sala de trofeos."
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:49
+#: res://scripts/data/enemy_db.gd:65
 msgid "Lobo sombrío"
+msgstr ""
+
+#: res://scripts/data/player_db.gd:44
+#, c-format
+msgid "Los enemigos envenenados reciben un 25% más de daño de tus golpes."
 msgstr ""
 
 #: res://scripts/data/event_db.gd:31
 msgid "Los ojos de los zorros brillan. El espíritu acepta tu ofrenda."
 msgstr ""
 
-#: res://scripts/ui/map_screen.gd:140 res://scripts/ui/map_screen.gd:227
+#: res://scripts/data/seal_db.gd:22
+msgid "Los santuarios curan la mitad"
+msgstr ""
+
+#: res://scripts/ui/map_screen.gd:143 res://scripts/ui/map_screen.gd:234
 msgid "Los sellos que brillan son los lugares a los que puedes ir. Pasa el ratón para ver qué hay."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:38
+#: res://scripts/data/companion_db.gd:18
+msgid "Luciérnaga guía"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:213
+msgid "Luna roja"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:59
 msgid "MAR"
 msgstr ""
 
-#: res://scripts/ui/reward_screen.gd:89
+#: res://scripts/ui/reward_screen.gd:97
 #, c-format
 msgid "MEJORA → Nv %d"
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:169
+#: res://scripts/data/enemy_db.gd:376
 msgid "Maldición"
 msgstr ""
 
@@ -1425,15 +2005,15 @@ msgstr ""
 msgid "Manto de la luna"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:67
+#: res://scripts/data/skill_db.gd:92
 msgid "Mar de llamas"
 msgstr ""
 
-#: res://scripts/data/tag_db.gd:14
+#: res://scripts/data/tag_db.gd:16
 msgid "Marca"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:38 res://scripts/data/skill_db.gd:97
+#: res://scripts/data/skill_db.gd:59 res://scripts/data/skill_db.gd:122
 msgid "Marca de sombra"
 msgstr ""
 
@@ -1441,7 +2021,7 @@ msgstr ""
 msgid "Martillas durante horas entre chispas. De la fragua sale una hoja nueva."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:53
+#: res://scripts/data/skill_db.gd:78
 msgid "Meditar"
 msgstr ""
 
@@ -1453,11 +2033,11 @@ msgstr ""
 msgid "Meditar: +{v} de chakra"
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:131
+#: res://scripts/ui/village_screen.gd:136
 msgid "Mejora con acero el equipo con el que empiezas cada incursión (si lo pierdes, vuelve a la siguiente)."
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:359
+#: res://scripts/ui/codex_screen.gd:377
 #, c-format
 msgid "Mejora hasta el nivel %d: +30%% de daño y efectos por nivel."
 msgstr ""
@@ -1466,21 +2046,21 @@ msgstr ""
 msgid "Mejora un jutsu que ya tienes (a tu elección)."
 msgstr ""
 
-#: res://scripts/ui/rest_screen.gd:53
+#: res://scripts/ui/rest_screen.gd:54
 #, c-format
 msgid "Mejora un jutsu que ya tienes: +30% de daño/curación y +1 a sus estados."
 msgstr ""
 
-#: res://scripts/ui/reward_screen.gd:113
+#: res://scripts/ui/reward_screen.gd:124
 msgid "Mejorar"
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:206
+#: res://scripts/ui/village_screen.gd:211
 #, c-format
 msgid "Mejorar  ·  %d de acero"
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:102
+#: res://scripts/ui/end_screen.gd:138
 msgid "Menú principal"
 msgstr ""
 
@@ -1488,36 +2068,69 @@ msgstr ""
 msgid "Metal de las armas enemigas. Se usa en la herrería para mejorar tu equipo."
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:41
+#: res://scripts/data/player_db.gd:30
+msgid "Monje de piedra"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:57
 msgid "Monje del sello"
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:51
+#: res://scripts/data/skin_db.gd:31
+msgid "Montaña sagrada"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:67
 msgid "Mordida"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:309
+#: res://scripts/data/enemy_db.gd:175 res://scripts/data/enemy_db.gd:183
+msgid "Mordida de la reina"
+msgstr ""
+
+#: res://scripts/ui/codex_screen.gd:312
 msgid "Movimientos"
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:77
+#: res://scripts/data/enemy_db.gd:153
+msgid "Muro de bambú"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:224
 msgid "Muñeco de entrenamiento"
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:509
+#: res://scripts/ui/village_screen.gd:601
 msgid "Muñecos:"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:295
+#: res://scripts/ui/crossroads_screen.gd:40
+#, c-format
+msgid "Más allá del valle empieza el %s. Vida %d / %d"
+msgstr ""
+
+#: res://scripts/ui/codex_screen.gd:296
 msgid "Más vida y daño en pisos altos."
 msgstr ""
 
-#: res://scripts/ui/loot_screen.gd:59
+#: res://scripts/data/seal_db.gd:18
+msgid "Más élites en el mapa"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:69
+msgid "NIE"
+msgstr ""
+
+#: res://scripts/ui/loot_screen.gd:60
 msgid "NUEVO"
 msgstr ""
 
-#: res://scripts/ui/reward_screen.gd:89
+#: res://scripts/ui/reward_screen.gd:97
 msgid "NUEVO JUTSU"
+msgstr ""
+
+#: res://scripts/data/companion_db.gd:27
+msgid "Nada en el aire y llena de calma tu chakra."
 msgstr ""
 
 #: res://scripts/data/shop_db.gd:64
@@ -1539,8 +2152,16 @@ msgstr ""
 msgid "Necesitas más de %d de vida."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:22
+#: res://scripts/data/skill_db.gd:43
 msgid "Neutral"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:380 res://scripts/data/skill_db.gd:69 res://scripts/data/tag_db.gd:15 res://scripts/ui/codex_screen.gd:27
+msgid "Niebla"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:195
+msgid "Niebla del santuario"
 msgstr ""
 
 #: res://scripts/data/event_db.gd:105
@@ -1551,28 +2172,32 @@ msgstr ""
 msgid "Ninguna todavía.\n\nUna sinergia se activa cuando un objeto equipado comparte etiqueta con uno de tus jutsus: por ejemplo, un objeto de Quemadura con Bola de fuego. Búscalas por el símbolo ✦ en el botín, la tienda y las recompensas."
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:459 res://scripts/ui/village_screen.gd:473
+#: res://scripts/ui/village_screen.gd:551 res://scripts/ui/village_screen.gd:565
 msgid "Ninguno"
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:35
+#: res://scripts/data/player_db.gd:14
+msgid "Ninja del fuego"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:51
 msgid "Ninja renegado"
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:181
+#: res://scripts/ui/village_screen.gd:186
 #, c-format
 msgid "Nivel %d de %d"
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:191
+#: res://scripts/ui/village_screen.gd:196
 msgid "Nivel máximo"
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:190
+#: res://scripts/ui/village_screen.gd:195
 msgid "Nivel máximo: esta pieza ya no se puede mejorar."
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:179
+#: res://scripts/data/enemy_db.gd:388
 msgid "No ataca"
 msgstr ""
 
@@ -1588,15 +2213,15 @@ msgstr ""
 msgid "No pasa nada."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:45
+#: res://scripts/data/skill_db.gd:66
 msgid "No puede usar jutsus que cuestan chakra."
 msgstr ""
 
-#: res://scripts/save/save_system.gd:382
+#: res://scripts/save/save_system.gd:541
 msgid "No se pudieron leer tus datos guardados. Se empieza de cero (el archivo dañado se ha conservado)."
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:298
+#: res://scripts/ui/codex_screen.gd:299
 msgid "No se puede aturdir"
 msgstr ""
 
@@ -1612,11 +2237,19 @@ msgstr ""
 msgid "No tienes jutsus que mejorar."
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:90 res://scripts/ui/title_screen.gd:64 res://scripts/ui/village_screen.gd:171
+#: res://scripts/data/skill_db.gd:211
+msgid "Noche eterna"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:138
+msgid "Nube tóxica"
+msgstr ""
+
+#: res://scripts/ui/end_screen.gd:148 res://scripts/ui/title_screen.gd:64 res://scripts/ui/village_screen.gd:176
 msgid "Nueva incursión"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:210
+#: res://scripts/ui/codex_screen.gd:211
 msgid "Nuevo en la incursión guardada: se suma al terminarla."
 msgstr ""
 
@@ -1625,22 +2258,22 @@ msgstr ""
 msgid "Nuevo jutsu: %s"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:177
+#: res://scripts/ui/codex_screen.gd:178
 #, c-format
 msgid "Nuevo · pendiente: lo viste en la incursión guardada. Se suma a la enciclopedia, con +%d de tinta, cuando la termines."
 msgstr ""
 
-#: res://scripts/ui/shop_screen.gd:254 res://scripts/ui/village_screen.gd:447
+#: res://scripts/ui/shop_screen.gd:254 res://scripts/ui/village_screen.gd:539
 #, c-format
 msgid "Nv %d"
 msgstr ""
 
-#: res://scripts/ui/rest_screen.gd:113 res://scripts/ui/shop_screen.gd:254
+#: res://scripts/ui/rest_screen.gd:114 res://scripts/ui/shop_screen.gd:254
 #, c-format
 msgid "Nv %d → %d"
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:182 res://scripts/ui/end_screen.gd:63 res://scripts/ui/map_screen.gd:99 res://scripts/ui/pause_screen.gd:170
+#: res://scripts/ui/combat_screen.gd:196 res://scripts/ui/end_screen.gd:106 res://scripts/ui/map_screen.gd:102 res://scripts/ui/pause_screen.gd:170
 #, c-format
 msgid "Nv%d"
 msgstr ""
@@ -1658,6 +2291,10 @@ msgstr ""
 msgid "Ofrecer tu sangre"
 msgstr ""
 
+#: res://scripts/data/enemy_db.gd:125
+msgid "Ojo del tengu"
+msgstr ""
+
 #: res://scripts/data/item_db.gd:99
 msgid "Ojo del zorro"
 msgstr ""
@@ -1666,11 +2303,11 @@ msgstr ""
 msgid "Ojos rojos te rodean entre la bruma."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:94
+#: res://scripts/data/skill_db.gd:119
 msgid "Ola curativa"
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:361
+#: res://scripts/ui/village_screen.gd:371
 msgid "Olvidar todos los jutsus de la academia y recuperar la tinta:"
 msgstr ""
 
@@ -1678,21 +2315,33 @@ msgstr ""
 msgid "Olvidar un jutsu"
 msgstr ""
 
+#: res://scripts/data/skin_db.gd:21
+msgid "Orquídea"
+msgstr ""
+
 #: res://scripts/data/event_db.gd:127
 msgid "Pagas 25 ryō. Un jutsu al azar mejora."
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:155
+#: res://scripts/data/skill_db.gd:191
+msgid "Palma de montaña"
+msgstr ""
+
+#: res://scripts/ui/end_screen.gd:200
 msgid "Partida de prueba: no se guarda"
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:198
+#: res://scripts/ui/village_screen.gd:203
 #, c-format
 msgid "Pasa a %s"
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:678
+#: res://scripts/ui/combat_screen.gd:772
 msgid "Pasa el ratón sobre un jutsu para ver qué hace. Pasa el ratón sobre un enemigo para ver sus estados y su próxima acción."
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:153
+msgid "Paso en la niebla"
 msgstr ""
 
 #: res://scripts/ui/pause_screen.gd:47
@@ -1707,11 +2356,15 @@ msgstr ""
 msgid "Perla de la marea"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:88
+#: res://scripts/data/enemy_db.gd:123
+msgid "Picotazo doble"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:113
 msgid "Piel de piedra"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:37
+#: res://scripts/data/skill_db.gd:58
 msgid "Pierde su próximo turno."
 msgstr ""
 
@@ -1744,7 +2397,7 @@ msgstr ""
 msgid "Pierdes: %s"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:154
+#: res://scripts/ui/codex_screen.gd:155
 msgid "Piezas"
 msgstr ""
 
@@ -1753,14 +2406,19 @@ msgstr ""
 msgid "Piso %d / %d"
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:91
+#: res://scripts/ui/combat_screen.gd:105
 #, c-format
 msgid "Piso %d / %d · %s"
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:64
+#: res://scripts/ui/combat_screen.gd:76
 #, c-format
 msgid "Piso %d: %s"
+msgstr ""
+
+#: res://scripts/ui/crossroads_screen.gd:60
+#, c-format
+msgid "Pisos %d a %d con enemigos nuevos y Sayo, la Dama de la Niebla, al final. Recuperas el %d%% de tu vida máxima y todo el chakra. Más acero y tinta; el trofeo ya es tuyo, pero si caes conservas el %d%% de los recursos."
 msgstr ""
 
 #: res://scripts/data/village_db.gd:23
@@ -1777,17 +2435,21 @@ msgstr ""
 msgid "Pisos superados %d / %d  ·  Derrotados %d"
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:47
+#: res://scripts/ui/end_screen.gd:64
 #, c-format
 msgid "Pisos superados: %d / %d   ·   Enemigos derrotados: %d"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:292
+#: res://scripts/ui/codex_screen.gd:293
 #, c-format
 msgid "Pisos: %s"
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:549
+#: res://scripts/data/enemy_db.gd:104
+msgid "Pisotón sísmico"
+msgstr ""
+
+#: res://scripts/ui/combat_screen.gd:629
 msgid "Pista"
 msgstr ""
 
@@ -1799,7 +2461,7 @@ msgstr ""
 msgid "Pistas: sí"
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:46
+#: res://scripts/data/enemy_db.gd:62
 msgid "Plegaria"
 msgstr ""
 
@@ -1815,7 +2477,7 @@ msgstr ""
 msgid "Podrás continuar desde el título. Un combate a medias vuelve a empezar desde el principio."
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:754
+#: res://scripts/ui/combat_screen.gd:848
 msgid "Por fuente:"
 msgstr ""
 
@@ -1823,50 +2485,58 @@ msgstr ""
 msgid "Por turno"
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:59
+#: res://scripts/data/enemy_db.gd:75
 msgid "Postura de hierro"
-msgstr ""
-
-#: res://scripts/ui/village_screen.gd:307
-#, c-format
-msgid "Precio: %s."
 msgstr ""
 
 #: res://scripts/ui/village_screen.gd:312
 #, c-format
+msgid "Precio: %s."
+msgstr ""
+
+#: res://scripts/ui/village_screen.gd:317
+#, c-format
 msgid "Premio: %s."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:91
+#: res://scripts/data/skill_db.gd:116
 msgid "Prisión de agua"
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:415
+#: res://scripts/ui/village_screen.gd:507
 msgid "Prueba jutsus, sinergias y daño contra muñecos que no atacan. Llevas siempre tu equipo de la herrería."
 msgstr ""
 
-#: res://scripts/ui/fighter_view.gd:198
+#: res://scripts/ui/fighter_view.gd:209
 #, c-format
 msgid "Próxima acción: %s (%s)"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:384
+#: res://scripts/ui/codex_screen.gd:303
+msgid "Puede aparecer despertado"
+msgstr ""
+
+#: res://scripts/ui/codex_screen.gd:412
 msgid "Puede salir de cualquier rareza: común, raro, épico o legendario. A más rareza, más estadísticas y más probabilidad de efecto."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:85
+#: res://scripts/data/skill_db.gd:110
 msgid "Puño de roca"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:32
+#: res://scripts/data/skill_db.gd:176
+msgid "Puño ígneo"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:53
 msgid "QUE"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:32 res://scripts/data/tag_db.gd:12
+#: res://scripts/data/skill_db.gd:53 res://scripts/data/tag_db.gd:12
 msgid "Quemadura"
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:80
+#: res://scripts/data/enemy_db.gd:227
 msgid "Quieto"
 msgstr ""
 
@@ -1876,6 +2546,10 @@ msgstr ""
 
 #: res://scripts/ui/equipment_screen.gd:348
 msgid "Quitar y guardar en la bolsa"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:135
+msgid "Rana del pantano"
 msgstr ""
 
 #: res://scripts/ui/equipment_screen.gd:214
@@ -1890,32 +2564,45 @@ msgstr ""
 msgid "Raro"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:25
+#: res://scripts/data/skill_db.gd:46
 msgid "Rayo"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:111
+#: res://scripts/data/skill_db.gd:136
 msgid "Rayo conductor"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:35
+#: res://scripts/data/enemy_db.gd:160 res://scripts/data/enemy_db.gd:169
+msgid "Raíces atrapantes"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:68
+msgid "Recibe 1 de daño por acumulación al inicio de su turno. No baja solo: se quita al curarse o al acabar el combate."
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:56
 msgid "Recibe 1 de daño por acumulación al inicio de su turno. Pierde 1 acumulación por turno."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:33
+#: res://scripts/data/skill_db.gd:54
 msgid "Recibe 2 de daño por acumulación al inicio de su turno. Pierde 1 acumulación por turno."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:43
+#: res://scripts/data/skill_db.gd:64
 #, c-format
 msgid "Recibe 50% menos de daño."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:55
+#: res://scripts/data/player_db.gd:46
+#, c-format
+msgid "Recibes un 10% menos de daño y empiezas cada combate con Guardia."
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:80
 msgid "Recupera 40 de chakra y obtienes Guardia hasta tu próximo turno."
 msgstr ""
 
-#: res://scripts/ui/rest_screen.gd:50
+#: res://scripts/ui/rest_screen.gd:51
 #, c-format
 msgid "Recupera el %d%% de tu vida máxima (+%d)."
 msgstr ""
@@ -1935,7 +2622,12 @@ msgstr ""
 msgid "Recuperas el 30% de tu vida."
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:117
+#: res://scripts/ui/character_select_screen.gd:278
+#, c-format
+msgid "Recursos +%d%%."
+msgstr ""
+
+#: res://scripts/ui/end_screen.gd:162
 msgid "Recursos para la aldea"
 msgstr ""
 
@@ -1943,11 +2635,19 @@ msgstr ""
 msgid "Registrar su bolsa"
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:714 res://scripts/ui/village_screen.gd:229
+#: res://scripts/data/enemy_db.gd:172
+msgid "Reina tejedora"
+msgstr ""
+
+#: res://scripts/ui/combat_screen.gd:808 res://scripts/ui/village_screen.gd:234
 msgid "Reiniciar"
 msgstr ""
 
-#: res://scripts/data/tag_db.gd:16
+#: res://scripts/data/skin_db.gd:27
+msgid "Remata a Sayo con el veneno usando a Akane"
+msgstr ""
+
+#: res://scripts/data/tag_db.gd:18
 msgid "Remate"
 msgstr ""
 
@@ -1955,16 +2655,20 @@ msgstr ""
 msgid "Remedio"
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:374
+#: res://scripts/ui/combat_screen.gd:452
 msgid "Resiste"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:418
+#: res://scripts/ui/codex_screen.gd:446
 msgid "Resultado sin ver"
 msgstr ""
 
 #: res://scripts/data/event_db.gd:28
 msgid "Rezar"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:208 res://scripts/data/enemy_db.gd:218
+msgid "Reúne la niebla"
 msgstr ""
 
 #: res://scripts/data/event_db.gd:114
@@ -1979,60 +2683,80 @@ msgstr ""
 msgid "Rosario de cuentas"
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:68
+#: res://scripts/data/enemy_db.gd:91
 msgid "Rugido infernal"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:34
+#: res://scripts/data/skill_db.gd:55
 msgid "SAN"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:44
+#: res://scripts/data/skill_db.gd:65
 msgid "SEL"
 msgstr ""
 
-#: res://scripts/ui/village_view.gd:20
+#: res://scripts/ui/village_view.gd:22
 msgid "Sala de trofeos"
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:108
+#: res://scripts/ui/village_screen.gd:111
 #, c-format
 msgid "Sala de trofeos  (%d / %d)"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:370
+#: res://scripts/ui/codex_screen.gd:398
 msgid "Sale en recompensas de combate, en la tienda y en algunos eventos."
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:716 res://scripts/ui/title_screen.gd:92
+#: res://scripts/ui/combat_screen.gd:810 res://scripts/ui/title_screen.gd:92
 msgid "Salir"
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:55
+#: res://scripts/data/enemy_db.gd:71
 msgid "Samurái de hierro"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:34 res://scripts/data/tag_db.gd:13
+#: res://scripts/data/skill_db.gd:55 res://scripts/data/tag_db.gd:13
 msgid "Sangrado"
 msgstr ""
 
-#: res://scripts/ui/map_screen.gd:26 res://scripts/ui/rest_screen.gd:37
+#: res://scripts/ui/map_screen.gd:26 res://scripts/ui/rest_screen.gd:38
 msgid "Santuario"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:259
+#: res://scripts/data/enemy_db.gd:151
+msgid "Savia curativa"
+msgstr ""
+
+#: res://scripts/data/village_db.gd:28
+msgid "Sayo vencida"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:190
+msgid "Sayo, la Dama de la Niebla"
+msgstr ""
+
+#: res://scripts/ui/map_screen.gd:247
+msgid "Sayo, la Dama de la Niebla. Derrótala para completar la incursión."
+msgstr ""
+
+#: res://scripts/ui/codex_screen.gd:260
 msgid "Se desbloquea en la academia."
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:300
-msgid "Se enfurece con poca vida"
+#: res://scripts/ui/character_select_screen.gd:151
+msgid "Se desbloquea para siempre en cuanto lo consigas con cualquier personaje."
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:187
+msgid "Seda tóxica"
 msgstr ""
 
 #: res://scripts/ui/shop_screen.gd:85
 msgid "Seguir el camino"
 msgstr ""
 
-#: res://scripts/ui/reward_screen.gd:62
+#: res://scripts/ui/reward_screen.gd:69
 msgid "Seguir sin pergamino"
 msgstr ""
 
@@ -2040,36 +2764,55 @@ msgstr ""
 msgid "Seguir tu camino"
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:43
+#: res://scripts/data/village_db.gd:93
+msgid "Sello"
+msgstr ""
+
+#: res://scripts/ui/character_select_screen.gd:272 res://scripts/ui/map_screen.gd:89
+#, c-format
+msgid "Sello %d"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:59
 msgid "Sello de chakra"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:120
+#: res://scripts/ui/character_select_screen.gd:165
+#, c-format
+msgid "Sello ganado %d"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:145
 msgid "Sello maldito"
 msgstr ""
 
-#: res://scripts/ui/map_screen.gd:158
-msgid "Senda de Sombras  ·  Mapa de la incursión"
+#: res://scripts/data/skill_db.gd:150
+msgid "Senbon venenoso"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:59
+#: res://scripts/ui/map_screen.gd:162
+#, c-format
+msgid "Senda de Sombras  ·  %s"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:84
 msgid "Shuriken giratorio"
 msgstr ""
 
-#: res://scripts/ui/loot_screen.gd:74
+#: res://scripts/ui/loot_screen.gd:75
 msgid "Si lo equipas, el que llevas pasa a la bolsa."
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:301
+#: res://scripts/ui/village_screen.gd:306
 msgid "Si lo llevas (estadísticas a la mitad)"
 msgstr ""
 
-#: res://scripts/data/village_db.gd:243
+#: res://scripts/data/village_db.gd:247
 #, c-format
 msgid "Si vences a Kurogane, +%d%% de acero y tinta"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:381
+#: res://scripts/ui/codex_screen.gd:409
 #, c-format
 msgid "Siempre da %s."
 msgstr ""
@@ -2078,20 +2821,28 @@ msgstr ""
 msgid "Sientes que el guardián vela por ti un momento."
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:332
+#: res://scripts/ui/village_screen.gd:337
 msgid "Sin descubrir"
+msgstr ""
+
+#: res://scripts/ui/character_select_screen.gd:269 res://scripts/ui/character_select_screen.gd:272
+msgid "Sin sello"
 msgstr ""
 
 #: res://scripts/ui/pause_screen.gd:64
 msgid "Sinergias activas"
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:576
+#: res://scripts/ui/combat_screen.gd:656
 msgid "Sobre cada enemigo ves su intención: lo que hará en su turno. Úsala para decidir."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:28
+#: res://scripts/data/skill_db.gd:49
 msgid "Sombra"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:171
+msgid "Sombra en la niebla"
 msgstr ""
 
 #: res://scripts/ui/pause_screen.gd:133
@@ -2102,7 +2853,11 @@ msgstr ""
 msgid "Sonido: sí  (M)"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:383
+#: res://scripts/data/companion_db.gd:19
+msgid "Su luz señala los puntos débiles del enemigo."
+msgstr ""
+
+#: res://scripts/ui/codex_screen.gd:411
 #, c-format
 msgid "Suele llevar también %s."
 msgstr ""
@@ -2112,11 +2867,11 @@ msgstr ""
 msgid "Sustituye a: %s"
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:31
+#: res://scripts/data/enemy_db.gd:47
 msgid "Tajo"
 msgstr ""
 
-#: res://scripts/main.gd:86 res://scripts/data/village_db.gd:299
+#: res://scripts/main.gd:125 res://scripts/data/village_db.gd:306
 msgid "Talismán de prueba"
 msgstr ""
 
@@ -2124,24 +2879,38 @@ msgstr ""
 msgid "Tantō"
 msgstr ""
 
-#: res://scripts/data/village_db.gd:128
+#: res://scripts/data/village_db.gd:132
 msgid "Tantō de la herrería"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:90
+#: res://scripts/data/companion_db.gd:22
+msgid "Tanuki"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:115
 msgid "Te curas 10 y obtienes Guardia durante 2 turnos enemigos."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:96
+#: res://scripts/data/skill_db.gd:121
 msgid "Te curas 25 y eliminas Quemadura, Sangrado, Debilidad y Sello."
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:208
+#: res://scripts/data/skill_db.gd:155
+#, c-format
+msgid "Te envuelves en Niebla (+40% de esquiva hasta tu turno) y recuperas 15 de chakra."
+msgstr ""
+
+#: res://scripts/ui/village_screen.gd:482
+#, c-format
+msgid "Te falta %s (%d de %d)"
+msgstr ""
+
+#: res://scripts/ui/village_screen.gd:213
 #, c-format
 msgid "Te falta acero (%d de %d)"
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:397
+#: res://scripts/ui/village_screen.gd:407
 #, c-format
 msgid "Te falta tinta (%d de %d)"
 msgstr ""
@@ -2151,8 +2920,16 @@ msgstr ""
 msgid "Te faltan %d ryō"
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:570
+#: res://scripts/ui/combat_screen.gd:650
 msgid "Te queda poco chakra: Meditar recupera 40 y además te protege hasta tu próximo turno."
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:132
+msgid "Telaraña"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:159
+msgid "Temblor"
 msgstr ""
 
 #: res://scripts/data/item_db.gd:73
@@ -2168,13 +2945,17 @@ msgstr ""
 msgid "Tienda  ·  Piso %d"
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:573
+#: res://scripts/ui/combat_screen.gd:653
 #, c-format
 msgid "Tienes poca vida: %s te cura."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:26
+#: res://scripts/data/skill_db.gd:47
 msgid "Tierra"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:199
+msgid "Tifón de cuchillas"
 msgstr ""
 
 #: res://scripts/data/village_db.gd:16
@@ -2193,54 +2974,70 @@ msgstr ""
 msgid "Tocar su mano"
 msgstr ""
 
-#: res://scripts/ui/map_screen.gd:236
+#: res://scripts/ui/map_screen.gd:244
 msgid "Todavía no puedes llegar."
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:117
+#: res://scripts/data/enemy_db.gd:214
+msgid "Tormenta de hojas"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:36
+msgid "Tormenta ígnea"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:142
 msgid "Torrente"
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:147
+#: res://scripts/ui/end_screen.gd:192
 msgid "Total"
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:748
+#: res://scripts/ui/combat_screen.gd:842
 #, c-format
 msgid "Total: %d en %d turnos  ·  Media: %.1f por turno"
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:56
+#: res://scripts/ui/end_screen.gd:73
 #, c-format
 msgid "Total: %d incursiones · %d victorias · mejor piso %d"
+msgstr ""
+
+#: res://scripts/data/player_db.gd:43
+msgid "Toxina"
+msgstr ""
+
+#: res://scripts/data/companion_db.gd:15
+msgid "Trae noticias de cada rincón... y alguna moneda brillante."
 msgstr ""
 
 #: res://scripts/ui/item_view.gd:44
 msgid "Trofeo a la mitad"
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:456
+#: res://scripts/ui/village_screen.gd:548
 msgid "Trofeo completo:"
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:79
+#: res://scripts/ui/crossroads_screen.gd:52 res://scripts/ui/end_screen.gd:122
 msgid "Trofeo de Kurogane"
 msgstr ""
 
-#: res://scripts/data/village_db.gd:89
+#: res://scripts/data/village_db.gd:90
 msgid "Trofeo llevado"
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:131
+#: res://scripts/ui/end_screen.gd:176
 #, c-format
 msgid "Trofeo llevado (+%d%%)"
 msgstr ""
 
-#: res://scripts/data/village_db.gd:28
+#: res://scripts/data/village_db.gd:29
 msgid "Trofeo repetido"
 msgstr ""
 
-#: res://scripts/ui/loot_screen.gd:72
+#: res://scripts/ui/loot_screen.gd:73
 msgid "Tu bolsa está llena: si lo equipas, el objeto que llevas se pierde."
 msgstr ""
 
@@ -2253,11 +3050,11 @@ msgstr ""
 msgid "Tu ranura de %s está libre."
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:249
+#: res://scripts/ui/combat_screen.gd:288
 msgid "Tu turno"
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:104 res://scripts/ui/combat_screen.gd:248
+#: res://scripts/ui/combat_screen.gd:118 res://scripts/ui/combat_screen.gd:287
 #, c-format
 msgid "Turno %d"
 msgstr ""
@@ -2271,17 +3068,21 @@ msgstr ""
 msgid "Tus curaciones: +{v}%"
 msgstr ""
 
-#: res://scripts/save/save_system.gd:385
+#: res://scripts/save/save_system.gd:544
 msgid "Tus datos guardados estaban dañados. Se ha recuperado la copia de seguridad."
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:64
+#: res://scripts/ui/end_screen.gd:107
 #, c-format
 msgid "Tus jutsus: %s"
 msgstr ""
 
 #: res://scripts/ui/map_screen.gd:23
 msgid "Un enemigo muy fuerte. Al ganar eliges entre 4 pergaminos."
+msgstr ""
+
+#: res://scripts/ui/village_screen.gd:423
+msgid "Un espíritu te acompaña en cada incursión con un bono pequeño. Llevas uno a la vez; unos se ganan con logros y otros se compran."
 msgstr ""
 
 #: res://scripts/ui/map_screen.gd:25
@@ -2300,6 +3101,10 @@ msgstr ""
 msgid "Un rōnin bloquea el puente. «Nadie cruza sin medir su acero conmigo», dice sin desenvainar."
 msgstr ""
 
+#: res://scripts/data/companion_db.gd:11
+msgid "Un zorrito de niebla que se escurre entre los golpes."
+msgstr ""
+
 #: res://scripts/data/event_db.gd:29
 msgid "Una calma cálida te recorre el cuerpo."
 msgstr ""
@@ -2316,7 +3121,7 @@ msgstr ""
 msgid "Una herrería en ruinas. Las brasas de la fragua todavía brillan, como si alguien acabara de irse."
 msgstr ""
 
-#: res://scripts/ui/rest_screen.gd:41
+#: res://scripts/ui/rest_screen.gd:42
 #, c-format
 msgid "Una hoguera tranquila entre los árboles. Vida %d / %d"
 msgstr ""
@@ -2329,21 +3134,65 @@ msgstr ""
 msgid "Una niebla espesa cubre el sendero. Se oyen pasos que no son los tuyos."
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:395
+#: res://scripts/data/skill_db.gd:67
+msgid "VEN"
+msgstr ""
+
+#: res://scripts/data/zone_db.gd:11
+msgid "Valle del Oni"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:150
+msgid "Varazo"
+msgstr ""
+
+#: res://scripts/ui/codex_screen.gd:423
 #, c-format
 msgid "Variantes: %s."
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:333
+#: res://scripts/ui/village_screen.gd:435
+msgid "Vas sin espíritu"
+msgstr ""
+
+#: res://scripts/data/skill_db.gd:185
+msgid "Velo de humo"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:118
+msgid "Velo de niebla"
+msgstr ""
+
+#: res://scripts/data/enemy_db.gd:216
+msgid "Velo eterno"
+msgstr ""
+
+#: res://scripts/data/player_db.gd:27
+msgid "Vence a Kurogane"
+msgstr ""
+
+#: res://scripts/ui/village_screen.gd:338
 msgid "Vence a Kurogane para conseguir un trofeo que aún no tengas."
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:303
+#: res://scripts/data/skin_db.gd:33
+msgid "Vence a Sayo con Daigo sin descansar en ningún santuario"
+msgstr ""
+
+#: res://scripts/data/skin_db.gd:20
+msgid "Vence a Sayo con Kaito sin comprar nada en la tienda"
+msgstr ""
+
+#: res://scripts/data/companion_db.gd:13
+msgid "Vence a Sayo, la Dama de la Niebla"
+msgstr ""
+
+#: res://scripts/ui/codex_screen.gd:306
 #, c-format
 msgid "Vencidos: %d"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:73
+#: res://scripts/data/skill_db.gd:98
 msgid "Vendaval cortante"
 msgstr ""
 
@@ -2351,11 +3200,15 @@ msgstr ""
 msgid "Vendido"
 msgstr ""
 
+#: res://scripts/data/skill_db.gd:67 res://scripts/data/tag_db.gd:14
+msgid "Veneno"
+msgstr ""
+
 #: res://scripts/ui/equipment_screen.gd:266
 msgid "Vida"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:293
+#: res://scripts/ui/codex_screen.gd:294
 #, c-format
 msgid "Vida %d  ·  Esquiva %d%%  ·  Crítico %d%%"
 msgstr ""
@@ -2380,49 +3233,70 @@ msgstr ""
 msgid "Vida %d / %d  ·  Jutsus %d / %d"
 msgstr ""
 
-#: res://scripts/ui/reward_screen.gd:39
+#: res://scripts/ui/reward_screen.gd:41
 #, c-format
 msgid "Vida %d / %d (+%d de respiro)  ·  Jutsus %d / %d  ·  Piso %d de %d superado"
+msgstr ""
+
+#: res://scripts/ui/character_select_screen.gd:156
+#, c-format
+msgid "Vida %d · Chakra %d · Poder ×%s · Crítico %d%% · Esquiva %d%%"
 msgstr ""
 
 #: res://scripts/data/shop_db.gd:67
 msgid "Vida completa"
 msgstr ""
 
-#: res://scripts/data/skill_db.gd:24
+#: res://scripts/data/skill_db.gd:45
 msgid "Viento"
 msgstr ""
 
-#: res://scripts/ui/rest_screen.gd:119 res://scripts/ui/village_screen.gd:156 res://scripts/ui/village_screen.gd:502
+#: res://scripts/ui/character_select_screen.gd:96 res://scripts/ui/rest_screen.gd:120 res://scripts/ui/village_screen.gd:161 res://scripts/ui/village_screen.gd:594
 msgid "Volver"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:73
+#: res://scripts/ui/codex_screen.gd:74
 msgid "Volver  (Esc)"
+msgstr ""
+
+#: res://scripts/ui/crossroads_screen.gd:56
+msgid "Volver a la aldea"
 msgstr ""
 
 #: res://scripts/ui/equipment_screen.gd:48
 msgid "Volver al mapa  (E)"
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:231
+#: res://scripts/ui/village_screen.gd:236
 #, c-format
 msgid "Vuelve al principio y recuperas todo lo gastado: %d de %s."
 msgstr ""
 
-#: res://scripts/ui/rest_screen.gd:55
+#: res://scripts/data/skin_db.gd:24
+msgid "Víbora de jade"
+msgstr ""
+
+#: res://scripts/ui/rest_screen.gd:56
 msgid "Ya dominas al máximo todos tus jutsus."
 msgstr ""
 
-#: res://scripts/ui/reward_screen.gd:58
+#: res://scripts/ui/reward_screen.gd:65
 msgid "Ya dominas todos tus jutsus."
 msgstr ""
 
-#: res://scripts/ui/map_screen.gd:234
+#: res://scripts/ui/map_screen.gd:242
 msgid "Ya pasaste por aquí."
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:328
+#: res://scripts/data/enemy_db.gd:117
+msgid "Zarpazo"
+msgstr ""
+
+#: res://scripts/data/companion_db.gd:10 res://scripts/data/enemy_db.gd:115
+msgid "Zorro de niebla"
+msgstr ""
+
+#: res://scripts/ui/codex_screen.gd:343
 msgid "a todos"
 msgstr ""
 
@@ -2438,7 +3312,7 @@ msgstr ""
 msgid "crítico"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:335
+#: res://scripts/ui/codex_screen.gd:350
 #, c-format
 msgid "cura %d a sus aliados"
 msgstr ""
@@ -2447,7 +3321,7 @@ msgstr ""
 msgid "daño"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:341
+#: res://scripts/ui/codex_screen.gd:359
 msgid "el turno siguiente golpea fuerte"
 msgstr ""
 
@@ -2455,7 +3329,7 @@ msgstr ""
 msgid "esquiva"
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:661
+#: res://scripts/ui/combat_screen.gd:743
 msgid "gratis"
 msgstr ""
 
@@ -2463,26 +3337,35 @@ msgstr ""
 msgid "hueco libre"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:339
+#: res://scripts/ui/codex_screen.gd:357
 #, c-format
 msgid "llama a: %s"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:345
+#: res://scripts/ui/character_select_screen.gd:267
+msgid "ninguno"
+msgstr ""
+
+#: res://scripts/ui/codex_screen.gd:363
 msgid "no hace nada"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:333
+#: res://scripts/ui/codex_screen.gd:348
 #, c-format
 msgid "se pone %s %d"
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:291
+#: res://scripts/ui/village_screen.gd:296
 msgid "sin descubrir"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:343
+#: res://scripts/ui/codex_screen.gd:361
 msgid "solo tras cargar"
+msgstr ""
+
+#: res://scripts/ui/combat_screen.gd:762
+#, c-format
+msgid "tras %s → %s"
 msgstr ""
 
 #: res://scripts/ui/equipment_screen.gd:192
@@ -2501,12 +3384,17 @@ msgstr ""
 msgid "{p} en enemigos: +{v} de daño por acumulación"
 msgstr ""
 
-#: res://scripts/combat/combat_manager.gd:440
+#: res://scripts/combat/combat_manager.gd:557
 #, c-format
-msgid "¡%s entra en furia! Su daño aumenta."
+msgid "¡%s cambia! %s."
 msgstr ""
 
-#: res://scripts/combat/combat_manager.gd:147
+#: res://scripts/combat/combat_manager.gd:563
+#, c-format
+msgid "¡%s estalla!"
+msgstr ""
+
+#: res://scripts/combat/combat_manager.gd:172
 #, c-format
 msgid "¡%s: %s sin gastar chakra!"
 msgstr ""
@@ -2515,60 +3403,124 @@ msgstr ""
 msgid "¡A luchar!"
 msgstr ""
 
-#: res://scripts/combat/combat_manager.gd:197
+#: res://scripts/combat/combat_manager.gd:227
 #, c-format
 msgid "¡Aparece %s!"
 msgstr ""
 
-#: res://scripts/ui/loot_screen.gd:47
+#: res://scripts/combat/combat_manager.gd:354
+msgid "¡Atacas desde la niebla!"
+msgstr ""
+
+#: res://scripts/ui/loot_screen.gd:48
 msgid "¡Botín!"
 msgstr ""
 
-#: res://scripts/data/enemy_db.gd:177
+#: res://scripts/data/enemy_db.gd:386
 msgid "¡Cargando golpe!"
 msgstr ""
 
-#: res://scripts/combat/combat_manager.gd:330
+#: res://scripts/ui/combat_screen.gd:757
+#, c-format
+msgid "¡Combo ahora! %s: %s"
+msgstr ""
+
+#: res://scripts/ui/combat_screen.gd:479
+#, c-format
+msgid "¡Combo! %s"
+msgstr ""
+
+#: res://scripts/combat/combat_manager.gd:349
+#, c-format
+msgid "¡Combo! %s: %s"
+msgstr ""
+
+#: res://scripts/combat/combat_manager.gd:379
 msgid "¡Ejecución!"
 msgstr ""
 
-#: res://scripts/combat/combat_manager.gd:324
+#: res://scripts/combat/combat_manager.gd:373
 msgid "¡El rayo aprovecha el sangrado!"
 msgstr ""
 
-#: res://scripts/combat/combat_manager.gd:327
+#: res://scripts/combat/combat_manager.gd:376
 msgid "¡El rayo atraviesa al debilitado!"
 msgstr ""
 
-#: res://scripts/combat/combat_manager.gd:378
+#: res://scripts/data/enemy_db.gd:101
+msgid "¡El valle arde!"
+msgstr ""
+
+#: res://scripts/combat/combat_manager.gd:386
+msgid "¡El veneno arde!"
+msgstr ""
+
+#: res://scripts/combat/combat_manager.gd:408
+msgid "¡El veneno se duplica!"
+msgstr ""
+
+#: res://scripts/combat/combat_manager.gd:458
 msgid "¡El viento propaga las llamas!"
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:40
+#: res://scripts/ui/end_screen.gd:57
 msgid "¡Has derrotado a Kurogane!"
+msgstr ""
+
+#: res://scripts/ui/end_screen.gd:57
+msgid "¡Has derrotado a Sayo, la Dama de la Niebla!"
+msgstr ""
+
+#: res://scripts/ui/crossroads_screen.gd:35
+msgid "¡Kurogane ha caído!"
 msgstr ""
 
 #: res://scripts/data/event_db.gd:48
 msgid "¡La herida era falsa! Sus compañeros salen de su escondite."
 msgstr ""
 
-#: res://scripts/combat/combat_manager.gd:334
+#: res://scripts/combat/combat_manager.gd:383
 msgid "¡Las quemaduras detonan!"
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:51
+#: res://scripts/ui/end_screen.gd:95
+#, c-format
+msgid "¡Nueva skin para %s: %s! Elígela al escoger personaje."
+msgstr ""
+
+#: res://scripts/ui/end_screen.gd:99
+#, c-format
+msgid "¡Nuevo espíritu acompañante: %s! Llévalo desde la aldea."
+msgstr ""
+
+#: res://scripts/ui/end_screen.gd:82
+#, c-format
+msgid "¡Nuevo personaje: %s, %s! Elígelo al empezar la próxima incursión."
+msgstr ""
+
+#: res://scripts/ui/end_screen.gd:68
 msgid "¡Nuevo récord! Nunca habías llegado tan lejos."
 msgstr ""
 
-#: res://scripts/combat/combat_manager.gd:487 res://scripts/ui/combat_screen.gd:314
+#: res://scripts/ui/end_screen.gd:87
+#, c-format
+msgid "¡Se abre el Sello %d para %s! Elígelo al escoger personaje."
+msgstr ""
+
+#: res://scripts/ui/end_screen.gd:89
+#, c-format
+msgid "¡Se abren los Sellos para %s! Más dificultad y más recursos: elige el Sello 1 al escoger personaje."
+msgstr ""
+
+#: res://scripts/combat/combat_manager.gd:620 res://scripts/ui/combat_screen.gd:392
 msgid "¡Victoria!"
 msgstr ""
 
-#: res://scripts/ui/end_screen.gd:79
+#: res://scripts/ui/end_screen.gd:122
 msgid "¡nuevo en tu colección!"
 msgstr ""
 
-#: res://scripts/ui/village_screen.gd:229
+#: res://scripts/ui/village_screen.gd:234
 #, c-format
 msgid "¿+%d de %s?"
 msgstr ""
@@ -2577,7 +3529,7 @@ msgstr ""
 msgid "¿Abandonar la guardada? Cuenta como derrota"
 msgstr ""
 
-#: res://scripts/ui/rest_screen.gd:102 res://scripts/ui/shop_screen.gd:208
+#: res://scripts/ui/rest_screen.gd:103 res://scripts/ui/shop_screen.gd:208
 msgid "¿Qué jutsu entrenas?"
 msgstr ""
 
@@ -2602,8 +3554,12 @@ msgstr ""
 msgid "Área"
 msgstr ""
 
-#: res://scripts/ui/codex_screen.gd:291 res://scripts/ui/combat_screen.gd:17 res://scripts/ui/map_screen.gd:23
+#: res://scripts/ui/codex_screen.gd:292 res://scripts/ui/combat_screen.gd:17 res://scripts/ui/map_screen.gd:23
 msgid "Élite"
+msgstr ""
+
+#: res://scripts/ui/combat_screen.gd:104 res://scripts/ui/map_screen.gd:157 res://scripts/ui/map_screen.gd:239
+msgid "Élite despertado"
 msgstr ""
 
 #: res://scripts/data/village_db.gd:25
@@ -2614,8 +3570,12 @@ msgstr ""
 msgid "Épico"
 msgstr ""
 
-#: res://scripts/ui/combat_screen.gd:747
+#: res://scripts/ui/combat_screen.gd:841
 #, c-format
 msgid "Último turno: %d  ·  Mejor turno: %d"
+msgstr ""
+
+#: res://scripts/ui/reward_screen.gd:100
+msgid "✦ Jutsu definitivo ✦"
 msgstr ""
 

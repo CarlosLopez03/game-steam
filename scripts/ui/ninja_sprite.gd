@@ -6,6 +6,8 @@ extends Control
 ## Cuando haya arte definitivo se puede sustituir por un AnimatedSprite2D.
 ## El origen de dibujo son los pies (abajo al centro del nodo).
 
+const ForestLooks = preload("res://scripts/ui/forest_looks.gd")
+
 const OUT := Color("15111d")
 const OW := 2.4  # grosor del contorno (a cada lado)
 
@@ -17,6 +19,9 @@ var t := 0.0
 var pose := "idle"
 var pose_w := 0.0
 var chakra_color := Color("6fd3ff")
+var skin_palette: Dictionary = {}   # skin: colores que cambia (ver skin_db.gd)
+var scale_override := 1.0   # escala extra solo del dibujo (tarjetas pequeñas)
+var detail := ""                     # skin: adorno extra (flame_band, oni_mask, flower, hood, rosary, straw_hat)
 var _blink_off := 0.0
 var _pose_tw: Tween
 
@@ -38,6 +43,12 @@ func scale_factor() -> float:
 			return 1.25
 		"samurai":
 			return 1.08
+		"spider_queen":
+			return 1.35
+		"treant":
+			return 1.15
+		"priestess":
+			return 1.06
 	return 1.0
 
 
@@ -49,8 +60,28 @@ func get_height() -> float:
 			return 100.0
 		"dummy":
 			return 168.0
+		"fox":
+			return 112.0
+		"spider", "spider_queen":
+			return 82.0 * scale_factor()
+		"frog":
+			return 82.0
+		"lantern":
+			return 166.0
+		"bamboo":
+			return 178.0
+		"treant":
+			return 222.0 * scale_factor()
+		"tengu":
+			h = 192.0
+		"priestess":
+			h = 200.0
 		"hero":
 			h = 185.0
+		"kunoichi":
+			h = 182.0
+		"stone_monk":
+			h = 182.0
 		"ronin":
 			h = 186.0
 		"monk":
@@ -154,6 +185,10 @@ func _bulk() -> float:
 			return 1.15
 		"monk":
 			return 1.05
+		"kunoichi":
+			return 0.9
+		"stone_monk":
+			return 1.25
 	return 1.0
 
 
@@ -170,6 +205,24 @@ func _palette() -> Dictionary:
 			p.pants = Color("1f2538")
 			p.forearm = Color("e6dfcc")
 			p.iris = Color("d98a3a")
+		"kunoichi":
+			p.pants = Color("241c2e")
+			p.sleeve = m
+			p.forearm = Color("2b2b38")
+			p.hand = Color("2b2b38")
+			p.accent = Color("8fd14f")
+			p.hair = Color("2a1830")
+			p.iris = Color("9fe06a")
+			p.shoe = Color("1d1a26")
+		"stone_monk":
+			p.skin = Color("d9a878")
+			p.hand = p.skin
+			p.sleeve = p.skin
+			p.forearm = p.skin
+			p.pants = Color("8a7350")
+			p.shoe = Color("5a4630")
+			p.accent = Color("9a9488")
+			p.iris = Color("6b4a2c")
 		"ninja":
 			p.pants = m.darkened(0.3)
 			p.forearm = m.darkened(0.2)
@@ -185,6 +238,23 @@ func _palette() -> Dictionary:
 			p.pants = m.darkened(0.3)
 			p.forearm = skin
 			p.shoe = Color("6b4a2c")
+		"tengu":
+			p.pants = m.darkened(0.3)
+			p.forearm = Color("1d1a26")
+			p.hand = Color("d9b24a")
+			p.shoe = Color("d9b24a")
+			p.accent = Color("c23b3b")
+			p.iris = Color("ffd84a")
+		"priestess":
+			p.cloth = Color("f2eee6").lerp(m, 0.25)
+			p.sleeve = p.cloth
+			p.forearm = p.cloth
+			p.pants = Color("b8323f")
+			p.skin = Color("e8eaf2")
+			p.hand = p.skin
+			p.shoe = Color("e8e2d6")
+			p.accent = Color("b8323f")
+			p.iris = Color("9fd8ff")
 		"samurai":
 			p.pants = Color("2a2430")
 			p.sleeve = Color("2a2430")
@@ -202,6 +272,8 @@ func _palette() -> Dictionary:
 			p.accent = Color("d4af37")
 			p.hair = Color("ece6da")
 			p.iris = Color("ffd84a")
+	for k in skin_palette:
+		p[k] = skin_palette[k]
 	return p
 
 
@@ -242,7 +314,7 @@ func _rig() -> Dictionary:
 	var hf: Vector2
 	var hb: Vector2
 	match look:
-		"monk":
+		"monk", "priestess":
 			hf = Vector2(22, 24)
 			hb = Vector2(-4, 40)
 		"oni":
@@ -285,10 +357,12 @@ func _rig() -> Dictionary:
 # --- Dibujo --------------------------------------------------------------------
 
 func _draw() -> void:
-	var sc = scale_factor()
+	var sc = scale_factor() * scale_override
 	draw_colored_polygon(_ellipse(Vector2(size.x * 0.5, size.y - 2), 46 * sc, 9 * sc), Color(0, 0, 0, 0.38))
 	draw_set_transform(Vector2(size.x * 0.5, size.y), 0.0, Vector2(facing * sc, sc))
-	if look == "wolf":
+	if look in ForestLooks.CREATURES:
+		ForestLooks.draw(self, look)
+	elif look == "wolf":
 		_draw_wolf()
 	elif look == "dummy":
 		_draw_dummy()
@@ -306,10 +380,22 @@ func _draw_humanoid() -> void:
 			_draw_scarf(r.chest + Vector2(-12, -3), s.accent, 10.0, [[13, 2.0, 0.0], [9, 3.4, 1.3]])
 		"ninja":
 			_draw_scarf(r.head + Vector2(-16, -7), s.accent.darkened(0.35), 5.0, [[6, 1.5, 0.0], [5, 2.6, 1.1]])
+		"kunoichi":
+			# Coleta larga que ondea y bufanda verde
+			_draw_scarf(r.head + Vector2(-14, -12), s.hair, 9.0, [[9, 2.2, 0.0]])
+			_draw_scarf(r.chest + Vector2(-10, -4), s.accent.darkened(0.2), 6.0, [[8, 2.4, 0.6]])
 		"ronin":
 			_draw_cape(r, s)
 		"oni":
 			_draw_mane(r.head, s.hair, true)
+		"tengu":
+			_draw_wings(r, s)
+		"priestess":
+			ForestLooks.mist(self, r.hip + Vector2(-10, 40), 60.0, 6)
+			# Melena larga hasta la cadera
+			var h: Vector2 = r.head
+			var sway = sin(t * 1.8) * 3.0
+			_shape([h + Vector2(-18, -6), h + Vector2(4, -20), h + Vector2(8, 4), r.hip + Vector2(-6 + sway, 4), r.hip + Vector2(-26 + sway, 0)], s.hair)
 	_draw_arm(r.sh_b, r.el_b, r.hand_b, s, true)
 	_draw_leg(r.hip_b, r.knee_b, r.foot_b, s, true)
 	_draw_leg(r.hip_f, r.knee_f, r.foot_f, s, false)
@@ -334,10 +420,10 @@ func _draw_leg(hip: Vector2, knee: Vector2, foot: Vector2, s: Dictionary, back: 
 	var ankle = foot + Vector2(0, -8)
 	_limb(hip, knee, tw, tw * 0.78, pants)
 	var shin_col = pants
-	if look == "hero" or look == "ninja":
+	if look in ["hero", "ninja", "kunoichi"]:
 		shin_col = s.forearm if look == "hero" else pants.darkened(0.1)
 	_limb(knee, ankle, tw * 0.74, 10.0 * bulk, shin_col)
-	if look == "hero" or look == "ninja":
+	if look in ["hero", "ninja", "kunoichi", "stone_monk"]:
 		# Vendas en la espinilla
 		for i in 3:
 			var p = knee.lerp(ankle, 0.3 + i * 0.22)
@@ -368,6 +454,12 @@ func _draw_arm(sh: Vector2, el: Vector2, hand: Vector2, s: Dictionary, back: boo
 			_limb(el.lerp(hand, 0.35), el.lerp(hand, 0.8), 12.5, 11.0, Color("3a4566").darkened(0.25 if back else 0.0), false)
 		"oni":
 			_limb(el.lerp(hand, 0.55), el.lerp(hand, 0.85), 17.0, 16.0, s.accent.darkened(0.3 if back else 0.0), false)
+		"stone_monk":
+			# Brazales de piedra
+			_limb(el.lerp(hand, 0.3), el.lerp(hand, 0.85), 17.0, 16.0, s.accent.darkened(0.3 if back else 0.0), false)
+			_line([el.lerp(hand, 0.45) + Vector2(-6, -2), el.lerp(hand, 0.6) + Vector2(5, 3)], OUT, 1.4)
+		"kunoichi":
+			_limb(el.lerp(hand, 0.4), el.lerp(hand, 0.8), 11.5, 10.5, s.accent.darkened(0.45 if back else 0.25), false)
 		"samurai":
 			_limb(sh + Vector2(0, -2), sh.lerp(el, 0.55), 22.0, 20.0, base_color.darkened(0.3 if back else 0.05), false)
 			for i in 3:
@@ -407,6 +499,30 @@ func _draw_body(r: Dictionary, s: Dictionary) -> void:
 			_line([top + Vector2(-12, 0), top + Vector2(12, -2)], s.accent.darkened(0.3), 1.6)
 			# Portakunais en el muslo
 			_shape([r.hip_f + Vector2(2, 8), r.hip_f + Vector2(12, 8), r.hip_f + Vector2(12, 20), r.hip_f + Vector2(2, 20)], Color("3a2c26"))
+		"kunoichi":
+			var p = _torso(top, hip + Vector2(0, 4), 14, 12, cloth)
+			# Cruce del kimono corto y faja ancha
+			_fill([top + p * 10, top - p * 3, chest.lerp(hip, 0.55) + p * 4], Color("1d1a26"))
+			_line([top + p * 10, chest.lerp(hip, 0.55) + p * 4], s.accent.darkened(0.2), 2.0)
+			_shape([hip + Vector2(-14, 2), hip + Vector2(14, 2), hip + Vector2(18, 18), hip + Vector2(2, 14), hip + Vector2(-16, 18)], cloth.darkened(0.15))
+			_belt(hip, 14, s.accent.darkened(0.25))
+			# Bolsa de agujas en la cadera
+			_shape([r.hip_b + Vector2(-12, 2), r.hip_b + Vector2(-3, 2), r.hip_b + Vector2(-3, 14), r.hip_b + Vector2(-12, 14)], Color("3a2c26"))
+			for i in 3:
+				_line([r.hip_b + Vector2(-11 + i * 3, 2), r.hip_b + Vector2(-11 + i * 3, -6)], s.metal, 1.2)
+		"stone_monk":
+			# Torso desnudo con chaleco corto, pantalón ancho y cuerda
+			var p = _torso(top, hip + Vector2(0, 4), 19, 16, s.skin)
+			_line([top + Vector2(-12, 10), top + Vector2(0, 16), top + Vector2(14, 8)], s.skin.darkened(0.3), 2.0)
+			_line([top + Vector2(1, 18), hip + Vector2(2, -6)], s.skin.darkened(0.28), 1.6)
+			_shape([top + Vector2(-19, -2), top + Vector2(-6, -2), hip + Vector2(-8, -2), hip + Vector2(-19, -2)], cloth)
+			_shape([top + Vector2(10, -2), top + Vector2(19, -2), hip + Vector2(18, -2), hip + Vector2(12, -2)], cloth.darkened(0.1))
+			_shape([hip + Vector2(-19, 0), hip + Vector2(19, 0), hip + Vector2(23, 22), hip + Vector2(-21, 22)], s.pants)
+			_belt(hip + Vector2(0, -1), 20, Color("c9b38a"))
+			# Collar de cuentas grandes de piedra
+			for i in 9:
+				var a = PI * 0.12 + PI * 0.76 * i / 8.0
+				_ball(top + Vector2(cos(a) * 14.0 + 3.0, sin(a) * 12.0 + 2.0), 3.2, s.accent)
 		"ninja":
 			var p = _torso(top, hip + Vector2(0, 4), 16, 14, cloth)
 			# Correas cruzadas
@@ -458,6 +574,27 @@ func _draw_body(r: Dictionary, s: Dictionary) -> void:
 			_belt(hip + Vector2(0, -2), 19, Color("7a2230"))
 			# Hombrera trasera
 			_shape([r.sh_b + Vector2(-12, -4), r.sh_b + Vector2(8, -6), r.sh_b + Vector2(6, 20), r.sh_b + Vector2(-14, 22)], cloth.darkened(0.35))
+		"tengu":
+			var p = _torso(top, hip + Vector2(0, 4), 16, 14, cloth)
+			# Pompones del yuigesa (estola de los ascetas de montaña)
+			for i in 3:
+				_ball(top.lerp(hip, 0.15 + i * 0.25) + p * 4.0, 4.5, Color("f2eee6"))
+			_belt(hip, 15, s.accent.darkened(0.2))
+			# Plumas al cuello
+			for i in 4:
+				_fill([top + Vector2(-14 + i * 8, -2), top + Vector2(-10 + i * 8, 10), top + Vector2(-6 + i * 8, -2)], Color("1d1a26"))
+		"priestess":
+			# Kosode blanco y hakama rojo hasta los pies
+			_torso(top, hip + Vector2(0, 4), 16, 15, cloth)
+			_fill([top + Vector2(-4, 0), top + Vector2(10, 0), chest.lerp(hip, 0.6) + Vector2(4, 0)], s.accent.lightened(0.1))
+			var hem_y = -6.0
+			var front = r.foot_f.x + 8.0
+			_shape([hip + Vector2(-18, -2), hip + Vector2(18, -2), Vector2(front + 4, hem_y), Vector2(r.foot_b.x - 12, hem_y)], s.pants)
+			_fill([hip + Vector2(-18, -2), hip + Vector2(0, -2), Vector2(r.foot_b.x * 0.3, hem_y), Vector2(r.foot_b.x - 12, hem_y)], s.pants.darkened(0.2))
+			for i in 3:
+				var x = -8.0 + i * 10.0
+				_line([hip + Vector2(x, 6), Vector2(x * 1.5 + 2, hem_y - 4)], s.pants.darkened(0.35), 1.6)
+			_belt(hip + Vector2(0, -2), 18, s.pants.darkened(0.1))
 		"oni":
 			var p = _torso(top + Vector2(0, -4), hip, 27, 21, s.skin)
 			# Pectorales y abdominales
@@ -478,6 +615,23 @@ func _draw_body(r: Dictionary, s: Dictionary) -> void:
 			# Cuerda sagrada (shimenawa) al cuello
 			_line([top + Vector2(-20, 4), top + Vector2(0, 12), top + Vector2(22, 2)], Color("e8dcc0"), 5.0)
 			_line([top + Vector2(-20, 4), top + Vector2(0, 12), top + Vector2(22, 2)], OUT, 1.0)
+
+
+## Alas de cuervo plegadas a la espalda (Cuervo tengu): se abren un poco al atacar.
+func _draw_wings(r: Dictionary, s: Dictionary) -> void:
+	var c: Vector2 = r.chest + Vector2(-6, 0)
+	var open = 0.35 * pose_w if pose == "attack" else 0.06 * sin(t * 2.4)
+	var col = Color("1d1a26")
+	for k in [0, 1]:
+		var rot = -0.25 - open - k * 0.35
+		var pts: Array = [c]
+		for i in 6:
+			var a = rot - PI * 0.5 - i * 0.22
+			pts.append(c + Vector2.from_angle(a) * Vector2(1.0, 1.0) * (70.0 - i * 6.0) + Vector2(-20 - i * 4, 40 - i * 2))
+		pts.append(c + Vector2(-8, 20))
+		_shape(pts, col.lightened(0.06 * k))
+		for i in 4:
+			_line([c + Vector2(-4, 8), pts[i + 1]], Color("3a3550"), 1.2)
 
 
 func _belt(hip: Vector2, half: float, col: Color) -> void:
@@ -617,6 +771,30 @@ func _draw_head(r: Dictionary, s: Dictionary) -> void:
 			_eye(h + Vector2(8, 2), s.iris)
 			_nose(h, skin)
 			_line([h + Vector2(9, 12), h + Vector2(14, 11.5)], OUT, 1.6)
+		"kunoichi":
+			_ball(h, 17.0, s.skin)
+			_fill(_arc_pts(h, 17.0, PI * 0.5, PI * 1.1), s.skin.darkened(0.15))
+			# Pelo recogido y flequillo de lado
+			_fill(_arc_pts(h, 18.0, PI * 0.95, PI * 2.0), s.hair)
+			_shape([h + Vector2(-4, -18), h + Vector2(18, -8), h + Vector2(14, -2), h + Vector2(0, -8)], s.hair)
+			_ball(h + Vector2(-15, -10), 6.0, s.hair)
+			# Media máscara y ojo verde
+			_shape([h + Vector2(-4, 4), h + Vector2(19, 3), h + Vector2(15, 14), h + Vector2(-2, 15)], base_color.darkened(0.2))
+			_eye(h + Vector2(8, -2), s.iris, 0.95)
+			# Horquilla con borla verde
+			_line([h + Vector2(-20, -16), h + Vector2(-8, -6)], s.metal, 2.0)
+			_ball(h + Vector2(-21, -17), 2.6, s.accent)
+		"stone_monk":
+			_ball(h, 18.0, s.skin)
+			_fill(_arc_pts(h, 18.0, PI * 0.5, PI * 1.1), s.skin.darkened(0.15))
+			draw_circle(h + Vector2(-5, -10), 3.5, Color(1, 1, 1, 0.22))
+			# Cinta de cuerda en la frente, cejas gruesas y barba corta
+			_shape([h + Vector2(-19, -8), h + Vector2(19, -10), h + Vector2(19, -5), h + Vector2(-19, -3)], Color("c9b38a"))
+			_line([h + Vector2(4, -2), h + Vector2(14, -1)], OUT, 2.6)
+			_eye(h + Vector2(9, 3), s.iris, 0.9)
+			_nose(h, s.skin)
+			_shape([h + Vector2(-4, 9), h + Vector2(17, 8), h + Vector2(12, 19), h + Vector2(-2, 17)], Color("3a2c22"))
+			draw_arc(h + Vector2(-10, 3), 3.5, PI * 0.5, PI * 1.6, 8, _c(s.skin.darkened(0.35)), 1.5)
 		"ninja":
 			_ball(h, 18.0, base_color.darkened(0.25))
 			_fill(_arc_pts(h, 18.0, PI * 0.5, PI * 1.1), base_color.darkened(0.45))
@@ -688,7 +866,80 @@ func _draw_head(r: Dictionary, s: Dictionary) -> void:
 			_fill([h + Vector2(13, 7), h + Vector2(17, 7), h + Vector2(15, 14)], Color.WHITE)
 			_glow_eye(h + Vector2(9, -4), s.iris, 1.2)
 			_line([h + Vector2(2, -12), h + Vector2(16, -8)], OUT, 3.0)
+		"tengu":
+			# Cabeza de cuervo: pico amarillo, ojo brillante y tokin (gorrito de asceta)
+			_ball(h, 17.0, Color("1d1a26"))
+			_fill(_arc_pts(h, 17.0, PI * 0.5, PI * 1.1), Color("2e2a3a"))
+			var gape = 0.25 * pose_w if pose == "attack" else 0.0
+			_shape([h + Vector2(10, -6), h + Vector2(40, 2), h + Vector2(12, 4)], Color("e0b341"))
+			_shape([h + Vector2(12, 4), h + Vector2(36, 6).rotated(gape), h + Vector2(10, 10)], Color("c9962e"))
+			_glow_eye(h + Vector2(6, -6), s.iris, 0.9)
+			_line([h + Vector2(0, -12), h + Vector2(12, -9)], OUT, 2.6)
+			_shape([h + Vector2(-6, -16), h + Vector2(6, -18), h + Vector2(4, -26), h + Vector2(-4, -26)], OUT)
+			for i in 3:
+				_fill([h + Vector2(-16, -4 + i * 6), h + Vector2(-28, -8 + i * 8), h + Vector2(-16, 2 + i * 6)], Color("1d1a26"))
+		"priestess":
+			_ball(h, 17.0, skin)
+			_fill(_arc_pts(h, 17.0, PI * 0.5, PI * 1.1), skin.darkened(0.1))
+			# Flequillo recto (hime) y mechones a los lados
+			_fill(_arc_pts(h, 18.0, PI * 1.0, PI * 2.0), s.hair)
+			_shape([h + Vector2(-2, -18), h + Vector2(18, -10), h + Vector2(17, -4), h + Vector2(-2, -6)], s.hair)
+			_shape([h + Vector2(10, -6), h + Vector2(16, -4), h + Vector2(14, 22), h + Vector2(9, 18)], s.hair)
+			# Ojos de espíritu y labios rojos
+			_glow_eye(h + Vector2(6, 1), s.iris, 0.85)
+			_line([h + Vector2(8, 11), h + Vector2(12, 11)], s.accent, 2.0)
+			# Máscara de zorro a un lado de la cabeza
+			var mk = h + Vector2(-10, -12)
+			_shape([mk + Vector2(-9, 2), mk + Vector2(-8, -12), mk + Vector2(-2, -5), mk + Vector2(4, -12), mk + Vector2(6, 2), mk + Vector2(-1, 10)], Color("f7f3ea"))
+			_line([mk + Vector2(-6, -2), mk + Vector2(-2, -1)], s.accent, 1.6)
+			_line([mk + Vector2(1, -1), mk + Vector2(4, -2)], s.accent, 1.6)
+			# Adorno: cinta roja
+			_shape([h + Vector2(-18, -2), h + Vector2(-12, -6), h + Vector2(-12, 4)], s.accent)
+	if detail != "":
+		_draw_detail(h, s)
 
+
+## Adorno de la skin, encima de la cabeza ya dibujada.
+func _draw_detail(h: Vector2, s: Dictionary) -> void:
+	match detail:
+		"flame_band":   # llama naranja en la placa de la bandana
+			var f = h + Vector2(9.5, -6)
+			var k = sin(t * 9.0) * 1.5
+			_shape([f + Vector2(-7, 5), f + Vector2(-6, -5), f + Vector2(-2, -1), f + Vector2(0, -13 - k), f + Vector2(3, -2), f + Vector2(7, -7 + k * 0.5), f + Vector2(7, 5)], Color("ff8a3d"))
+			_fill([f + Vector2(-3, 5), f + Vector2(0, -4), f + Vector2(3, 5)], Color("ffd84a"))
+		"oni_mask":   # máscara de oni roja a un lado de la cabeza, con cuernos dorados
+			var m = h + Vector2(-12, -10)
+			_shape([m + Vector2(-2, -9), m + Vector2(-6, -18), m + Vector2(0, -11)], s.accent)
+			_shape([m + Vector2(4, -11), m + Vector2(8, -19), m + Vector2(8, -9)], s.accent)
+			_shape([m + Vector2(-9, -8), m + Vector2(10, -10), m + Vector2(9, 6), m + Vector2(1, 12), m + Vector2(-7, 6)], Color("c23b3b"))
+			_line([m + Vector2(-5, -3), m + Vector2(-1, -1)], OUT, 1.8)
+			_line([m + Vector2(3, -2), m + Vector2(7, -4)], OUT, 1.8)
+			_fill([m + Vector2(-3, 4), m + Vector2(-1, 8), m + Vector2(1, 4)], Color.WHITE)
+			_fill([m + Vector2(3, 4), m + Vector2(5, 8), m + Vector2(6, 3)], Color.WHITE)
+		"flower":   # orquídea en el moño
+			var c = h + Vector2(-16, -14)
+			for i in 5:
+				var a = TAU * i / 5.0 + 0.3
+				_ball(c + Vector2.from_angle(a) * 5.0, 3.6, s.accent)
+			_ball(c, 2.4, Color("ffd84a"))
+		"hood":   # capucha que tapa el pelo y deja ver la cara
+			var pts: Array = Array(_arc_pts(h, 23.0, PI * 0.55, PI * 1.95, 18))
+			pts.append_array([h + Vector2(14, -12), h + Vector2(4, -8), h + Vector2(-6, 2), h + Vector2(-10, 14)])
+			_shape(pts, base_color.darkened(0.05))
+			_line([h + Vector2(-16, 16), h + Vector2(-20, 2), h + Vector2(-14, -14), h + Vector2(4, -21)], s.accent, 2.0)
+		"rosary":   # rosario de cuentas oscuras grandes sobre el pecho
+			for i in 9:
+				var a = PI * (0.1 + 0.8 * i / 8.0)
+				_ball(h + Vector2(2, 20) + Vector2(cos(a) * 16.0, sin(a) * 14.0), 3.4, Color("2e2a3a"))
+			_ball(h + Vector2(2, 36), 4.4, Color("6b5a8a"))
+		"straw_hat":   # sombrero de paja (kasa) azafrán
+			var tilt = sin(t * 1.5) * 1.0
+			var straw = Color("e0b35a")
+			_shape([h + Vector2(-36, -8 + tilt), h + Vector2(2, -34), h + Vector2(38, -10 - tilt), h + Vector2(32, -5 - tilt), h + Vector2(-30, -3 + tilt)], straw)
+			_fill([h + Vector2(-36, -8 + tilt), h + Vector2(2, -34), h + Vector2(-30, -3 + tilt)], straw.darkened(0.2))
+			for i in 4:
+				_line([h + Vector2(2, -34), h + Vector2(-24 + i * 17, -6)], straw.darkened(0.35), 1.2)
+			_line([h + Vector2(-30, -3 + tilt), h + Vector2(32, -5 - tilt)], s.accent, 2.5)
 
 func _arc_pts(c: Vector2, rad: float, a0: float, a1: float, n := 14) -> PackedVector2Array:
 	var pts = PackedVector2Array()
@@ -711,7 +962,7 @@ func _weapon_angle(idle: float, attack: float) -> float:
 func _draw_weapon(r: Dictionary, s: Dictionary) -> void:
 	var h: Vector2 = r.hand_f
 	match look:
-		"hero", "ninja":
+		"hero", "ninja", "kunoichi":
 			var d = Vector2.from_angle(_weapon_angle(-0.35, 0.05))
 			var n = d.orthogonal()
 			_limb(h - d * 8.0, h + d * 5.0, 4.5, 4.5, Color("2a2533"), false)
@@ -742,6 +993,32 @@ func _draw_weapon(r: Dictionary, s: Dictionary) -> void:
 			for i in 3:
 				var a = TAU * i / 3.0 + t * 1.5
 				draw_arc(h + d * 100.0 + Vector2.from_angle(a) * 7.0, 3.0, 0, TAU, 10, _c(s.accent.lightened(0.15)), 1.5)
+		"tengu":
+			# Abanico de plumas (hauchiwa)
+			var d = Vector2.from_angle(_weapon_angle(-1.0, 0.2))
+			var n = d.orthogonal()
+			_limb(h - d * 6.0, h + d * 14.0, 4.0, 4.0, Color("6b4a2c"), false)
+			var b = h + d * 14.0
+			var fan: Array = [b]
+			for i in 7:
+				var a = d.angle() - 0.6 + i * 0.2
+				fan.append(b + Vector2.from_angle(a) * 34.0)
+			_shape(fan, Color("e8e2d6"))
+			for i in 7:
+				_line([b, fan[i + 1]], Color("9a948a"), 1.0)
+			_ball(b, 3.0, s.accent)
+		"priestess":
+			# Gohei: vara con tiras de papel en zigzag
+			var d = Vector2.from_angle(_weapon_angle(-PI * 0.5 + 0.3, 0.1))
+			_limb(h - d * 10.0, h + d * 46.0, 4.0, 4.0, Color("c9a46a"), false)
+			var top = h + d * 46.0
+			var n = d.orthogonal()
+			for k in [-1.0, 1.0]:
+				var flap = sin(t * 5.0 + k) * 2.0
+				var z = [top, top + n * k * 8.0 - d * 6.0, top + n * k * 3.0 - d * 12.0 + Vector2(flap, 0), top + n * k * 10.0 - d * 18.0,
+					top + n * k * 5.0 - d * 24.0 + Vector2(flap, 0), top + n * k * 11.0 - d * 30.0]
+				_line(z, OUT, 6.0)
+				_line(z, Color("f7f3ea"), 4.0)
 		"oni":
 			var d = Vector2.from_angle(_weapon_angle(-1.25, 0.4))
 			var n = d.orthogonal()

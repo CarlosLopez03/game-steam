@@ -2,6 +2,158 @@
 
 Todas las versiones de *Senda de Sombras*, de la más reciente a la más antigua.
 
+## [Sin publicar] – 0.5 Contenido
+
+### Añadido
+- **Segunda zona: el Bosque de bambú** (`scripts/data/zone_db.gd`). Al vencer a Kurogane aparece un **cruce** (`scripts/ui/crossroads_screen.gd`). Con «Volver a la aldea» la incursión termina en victoria, como antes. Con «Adentrarse en el bosque» empiezan los pisos 10 a 18, con mapa propio y Sayo, la Dama de la Niebla, al final.
+  - **Al entrar**: el trofeo de Kurogane se guarda ya en la sala y pasa al botín para equiparlo. Recuperas el 50% de la vida máxima y todo el chakra.
+  - **El mapa del bosque** empieza con un respiro en la fila 1 (santuario o tienda).
+  - **Si caes en el bosque** conservas la mitad de los recursos, como en cualquier derrota.
+  - **Si vences a Sayo**: +40 de acero y +40 de tinta, con su línea «Sayo vencida» en el desglose final. El premio por llevar trofeo también vale con esta victoria.
+  - **Pisos seguidos**: se cuentan del 1 al 18 en el mapa, el combate, la pausa, el título («Continuar · Piso N»), las estadísticas y la enciclopedia. El botín, el ryō, la tienda y los eventos usan el piso real.
+- **9 enemigos del bosque**, cada uno con su dibujo. Las criaturas están en `scripts/ui/forest_looks.gd`; el cuervo y Sayo, en `ninja_sprite.gd`.
+  - **Zorro de niebla**: esquiva y cubre de niebla a su grupo.
+  - **Cuervo tengu**: picotazo doble y marca.
+  - **Araña tejedora**: veneno y debilita.
+  - **Rana del pantano**: nube tóxica.
+  - **Farol errante**: quema y estalla al morir.
+  - **Espíritu del bambú**: cura y protege a sus aliados con Guardia.
+  - **Élites**: el *Guardián de raíces* (se regenera cada turno y puede aturdir) y la *Reina tejedora* (veneno fuerte e invoca arañas).
+  - **Jefa**: *Sayo, la Dama de la Niebla*. Abanico helado, Niebla del santuario para todo su grupo, llama zorros y, desde su segunda fase, prepara el *Lamento de la Dama* (golpe cargado con veneno).
+- **Jefes con fases** (`phases` en `scripts/data/enemy_db.gd`). Sustituyen a la furia: el jefe ya no gana daño fijo, sino que cambia sus ataques y el escenario al bajar de vida. El cambio se anuncia con un rótulo a lo ancho de la pantalla. Lo que tenía anunciado se vuelve a elegir con los ataques nuevos, salvo un golpe que ya estaba cargando. Un golpe muy grande puede saltarse una fase.
+  - **Kurogane (2 fases)**: al 50% *¡El valle arde!*. El cielo y la luna se vuelven rojos, las montañas brillan y los pétalos se vuelven brasas que suben. Deja el Rugido infernal y pasa a *Aplastar ardiente* (quema), *Pisotón sísmico* (puede aturdir), *Llamar a la manada* (dos lobos) y carga el Golpe del Oni más a menudo.
+  - **Sayo (3 fases)**: al 66% *La niebla se espesa*, con un velo de niebla sobre el bosque, *Agujas de hielo* (3 golpes con veneno), *Espejismo* (niebla para ella y llama un zorro) y el Lamento. Al 33% *Luna roja*: luna y luciérnagas rojas y niebla oscura, con *Tormenta de hojas* (2 golpes con veneno), *Velo eterno* (niebla a todo su grupo) y el Lamento más a menudo.
+- **Élite despertado** (`awaken` en `enemy_db.gd`, `awakened` en el nodo del mapa). En cada mapa, uno de los élites, elegido al azar, está despertado. Se ve en el mapa con un aura de llamas carmesí (también en la leyenda), da un 50% más de ryō y a mitad de vida cambia sus ataques con un aviso sobre la cabeza:
+  - *Samurái de hierro*: «Desenvaina la segunda espada», con Danza de dos filos (2 golpes).
+  - *Guardián de raíces*: «Brotan espinas», con Lluvia de espinas (sangrado).
+  - *Reina tejedora*: «Enjambre», con más crías y Seda tóxica (veneno 4).
+- **Intención con varios golpes**: los ataques múltiples se anuncian con «×N» (por ejemplo, «Ataque 4 ×3»). La enciclopedia también lo indica.
+- **Enciclopedia**: la ficha de jefes y élites muestra los movimientos de cada fase («Fase al 66% de vida: …», «Despertado, al 50% de vida: …») y el número de fases.
+- **Estados nuevos**:
+  - **Veneno**: 1 de daño por acumulación al empezar el turno. No baja solo; se quita al curarse, con Purificar o al acabar el combate.
+  - **Niebla**: +40% de esquiva hasta el siguiente turno de quien la tiene. Los ataques en área no fallan contra ella.
+  - **Intención «Niebla»** sobre el enemigo.
+- **Fondo y mapa del bosque**. El combate, la recompensa, el santuario, el botín y la pantalla final usan un fondo de cañas de bambú en capas, con torii, niebla, luciérnagas y hojas que caen. El mapa se tiñe de verde, con luciérnagas y cañas en tinta en el pergamino.
+- **Guardado**:
+  - Se puede cerrar el juego en el cruce y continuar ahí.
+  - La incursión guarda la zona, los jefes vencidos y si el trofeo ya está en la sala (`zone`, `bosses` y `trophy_saved`). Un guardado de la 0.4, sin esos campos, se carga en el valle.
+- **Más jutsus: 8 nuevos** (`scripts/data/skill_db.gd`), con veneno y niebla también para el jugador.
+  - **En el sorteo** (recompensas, tienda y eventos):
+    - *Senbon venenoso* (sombra): 10 de daño y 3 de Veneno.
+    - *Paso en la niebla* (agua): gratis, +15 de chakra y Niebla para ti.
+    - *Golpe relámpago* (rayo): 2 golpes de 8.
+    - *Temblor* (tierra): 10 a todos y puede aturdir.
+  - **En la academia** (ahora 10; la lista se desplaza):
+    - *Fuego tóxico* (fuego): +4 de daño por cada Veneno del objetivo, sin quitarlo.
+    - *Emboscada* (viento): daño doble si empezaste el turno en la Niebla.
+    - *Lluvia ácida* (agua): 6 a todos y 2 de Veneno.
+    - *Sombra en la niebla* (sombra): marca y te da Niebla.
+  - **Etiquetas de sinergia nuevas**: «Veneno» y «Niebla». Los efectos de equipo *Más daño contra estado*, *Estado extra* y *Más daño por turno* ya admiten el veneno.
+- **Combos entre elementos** (`COMBOS` en `skill_db.gd`). Un jutsu de ataque tras otro de cierto elemento, en el turno siguiente o en el mismo, dispara un combo. Un jutsu neutral en medio lo rompe.
+  - **Agua → rayo**, *Electrocutar*: +50% de daño y aturde.
+  - **Viento → fuego**, *Tormenta ígnea*: +2 de Quemadura.
+  - **Tierra → agua**, *Barro*: +1 de Debilidad.
+  - **Fuego → tierra**, *Lava*: +50% contra quien arde.
+  - **Sombra → viento**, *Corte fantasma*: no puede fallar.
+  - **Dónde se ve**: el botón del jutsu muestra «¡Electrocutar!» cuando está listo, y la descripción lo explica. Al dispararse sale «¡Combo!» en pantalla y en el registro. La pausa lista los combos posibles con tus jutsus.
+- **Jutsus definitivos**: 6, uno por elemento: *Fénix carmesí*, *Tifón de cuchillas*, *Juicio del trueno*, *Caída de la montaña*, *Diluvio* y *Noche eterna*.
+  - **Cuándo salen**: desde el piso 6, con un 35% en cada recompensa. Solo puedes llevar uno, y no salen si no te queda hueco.
+  - **Cómo son**: caros (60–70 de chakra), con 5 turnos de recarga, y no se mejoran.
+  - **Cómo se distinguen**: borde dorado en la recompensa («✦ Jutsu definitivo ✦») y en el botón del combate.
+- **Personajes jugables** (`scripts/data/player_db.gd`). Se elige personaje antes de cada incursión, en una pantalla nueva tras «Nueva incursión» (`scripts/ui/character_select_screen.gd`). Cada uno tiene estadísticas, 4 jutsus iniciales, una pasiva y 2 jutsus exclusivos que solo le salen a él.
+  - **Kaito**, ninja del fuego (el de siempre):
+    - Estadísticas: 120 de vida y poder ×1,25.
+    - Pasiva *Llama viva*: al aplicar Quemadura recupera 5 de chakra, una vez por turno.
+    - Exclusivos: *Puño ígneo* y *Espiral de brasas*.
+  - **Akane**, kunoichi del veneno, se desbloquea al vencer a Kurogane:
+    - Estadísticas: 100 de vida, poder ×1,3 y 18% de esquiva.
+    - Empieza con Senbon venenoso y Paso en la niebla.
+    - Pasiva *Toxina*: +25% de daño contra envenenados.
+    - Exclusivos: *Beso de víbora* (duplica el Veneno) y *Velo de humo* (Debilita a todos y te da Niebla).
+  - **Daigo**, monje de piedra, se desbloquea al llegar al piso 13:
+    - Estadísticas: 150 de vida, 80 de chakra y poder ×1,05.
+    - Empieza con Puño de roca y Piel de piedra.
+    - Pasiva *Cuerpo de roca*: un 10% menos de daño y Guardia al empezar cada combate.
+    - Exclusivos: *Golpe sísmico* (aturde seguro si tienes Guardia) y *Palma de montaña* (más daño cuanta más vida te falte).
+  - **Desbloqueo**: los bloqueados salen en sombra con su condición. Se desbloquean para siempre, también en perfiles que ya lo cumplían, y la pantalla final avisa del nuevo personaje.
+  - **Guardado y estadísticas**: el perfil guarda el personaje elegido y las incursiones, victorias y mejor piso de cada uno. La incursión guardada recuerda el personaje; las de antes son de Kaito.
+  - **Dibujos nuevos** para Akane (coleta, media máscara y agujas) y Daigo (brazales de piedra y collar de cuentas).
+  - **Dónde se ve**: la enciclopedia indica de quién es cada exclusivo y cada jutsu inicial. El dojo usa el personaje elegido.
+  - **Equilibrio** (`playtest_sim`, semilla 9): Kaito y Daigo ganan el 13% de las incursiones y Akane el 9%.
+- **Espíritus acompañantes** (`scripts/data/companion_db.gd`). Se lleva uno a la vez, elegido en la pestaña nueva «Espíritus» de la aldea. En combate flota o camina junto al ninja (`scripts/ui/companion_sprite.gd`) y da un bono pequeño:
+  - **Por logro**:
+    - *Zorro de niebla*: +3% de esquiva. Se consigue al vencer a Sayo.
+    - *Cuervo mensajero*: +5% de ryō en los combates. Se consigue al descubrir 60 entradas de la enciclopedia.
+    - *Luciérnaga guía*: +3% de crítico. Se consigue al derrotar a 100 enemigos en total.
+  - **Con recursos**:
+    - *Tanuki*: +8 de vida máxima, por 150 de acero.
+    - *Carpa koi espiritual*: +10 de chakra al empezar cada combate, por 150 de tinta.
+  - **En la aldea**:
+    - Los que aún no tienes salen en sombra con su condición y tu progreso, o con su precio.
+    - El panorama tiene un santuario nuevo con una llama por espíritu, y el que llevas aparece a su lado.
+  - **Dónde más se ve**: la elección de personaje recuerda qué espíritu llevas, y la pantalla final avisa cuando consigues uno.
+  - **Guardado**: el perfil guarda los comprados, el elegido y las veces que has vencido a Sayo. La incursión guardada recuerda el espíritu.
+- **Skins por mérito** (`scripts/data/skin_db.gd`). Hay 2 por personaje, y cada una cambia la paleta y añade un adorno propio. Se eligen con miniaturas bajo cada tarjeta en la pantalla de elección de personaje. Las que faltan salen en sombra con su reto, y la pantalla final avisa al ganar una.
+  - **Kaito**:
+    - *Brasa* (negro y naranja, llama en la bandana): gana una incursión con él.
+    - *Fénix dorado* (blanco y oro, máscara de oni): vence a Sayo sin comprar nada en la tienda.
+  - **Akane**:
+    - *Orquídea* (lila, flor en el moño): gana una incursión con ella.
+    - *Víbora de jade* (blanco y jade, capucha): remata a Sayo con el veneno.
+  - **Daigo**:
+    - *Granito* (gris piedra, rosario oscuro): gana una incursión con él.
+    - *Montaña sagrada* (azafrán y rojo, sombrero de paja): vence a Sayo sin descansar en ningún santuario.
+  - **Guardado**: la incursión cuenta las compras, los descansos y si Sayo cayó por veneno, también al continuar una incursión guardada. El perfil guarda las skins ganadas y la elegida por personaje.
+- **Sellos: dificultad voluntaria** (`scripts/data/seal_db.gd`). Son 10 niveles por personaje y se elige con «‹ Sello N ›» en la pantalla de personaje. La primera victoria con un personaje le abre el Sello 1, y ganar en el Sello N abre el N+1. Cada nivel suma su regla a las anteriores:
+  1. Enemigos +10% de vida.
+  2. Más élites en el mapa.
+  3. Enemigos +10% de daño.
+  4. El respiro tras cada combate cura la mitad.
+  5. La tienda cuesta un 25% más.
+  6. Los santuarios curan la mitad.
+  7. Kurogane y Sayo +20% de vida.
+  8. Dos élites despertados por mapa.
+  9. Empiezas con un 10% menos de vida máxima.
+  10. Enemigos otro +10% de vida y de daño.
+  - **Premio**: +10% de acero y tinta por nivel, ganes o pierdas.
+  - **Dónde se ve**: la tarjeta de cada personaje muestra su sello más alto ganado y el mapa recuerda el sello de la incursión. La pantalla final avisa cuando se abre uno nuevo.
+  - **Con trofeo**: se puede jugar con sello y llevando un trofeo a la vez, y sus efectos se suman.
+  - **Perfiles de antes**: si ya habías ganado con un personaje, empieza con el Sello 1 abierto.
+  - **Simulación**: con la aldea al máximo, los jugadores simulados ganan el 24% de las incursiones sin sello, el 14% en el Sello 3, el 6% en el 6 y el 1% en el 10.
+- **Pantalla final**: los botones van en una fila fija abajo y el contenido se desplaza si no cabe. Antes, con varios avisos a la vez (personaje, sello, skins o espíritu), los botones se salían de la pantalla.
+- **Pruebas**:
+  - `tests/seal_check.gd`: reglas, efectos en combate, mapa, tienda y curaciones, premio y guardado.
+  - El simulador de jugadores acepta `--seal=N`.
+  - Para abrir el juego directamente en una pantalla: `--seal=N`.
+  - `tests/skin_check.gd` (25 comprobaciones): retos, Sayo rematada por veneno, contadores, continuar y perfil.
+  - Para abrir el juego directamente en una pantalla: `--skin=ID` y `--screen=end --won --record --bosses=2` (pantalla final que sí cuenta).
+  - `tests/companion_check.gd` (22 comprobaciones): bonos, ryō del cuervo, chakra del koi, logros, compra, elección y guardado.
+  - `tests/companion_draw_check.gd`: anima los 5 espíritus (con ventana) y comprueba que ningún polígono se cruza. Las alas del cuervo se cruzaban al bajar y llenaban la consola de «Invalid polygon data».
+  - Para abrir el juego directamente en una pantalla: `--companion=ID` y `--screen=village --tab=spirits`.
+  - `tests/character_check.gd` (32 comprobaciones): personajes, pasivas, exclusivos, desbloqueos, guardado y estadísticas.
+  - `playtest_sim -- --character=ID` simula con un personaje.
+  - Para abrir el juego directamente en una pantalla: `--screen=characters`, y `--character=ID` en las pantallas de prueba.
+  - `tests/skills_check.gd` (36 comprobaciones): jutsus nuevos, los 5 combos, los definitivos (piso, probabilidad, uno a la vez), las etiquetas y H-7.
+  - `playtest_sim` sabe usar veneno, niebla y combos.
+  - Para abrir el juego directamente en una pantalla: `--skills=a,b,c` elige tus jutsus en `--screen=combat` o `--screen=reward`, y `--ultimate=ID` mete ese definitivo en la recompensa.
+  - `tests/forest_check.gd`: veneno, niebla, golpes dobles, estallido, regeneración y niebla en grupo.
+  - `tests/resume_check.tscn` cubre ahora el cruce, la entrada al bosque, continuar en el piso 10 y caer allí sin duplicar el trofeo.
+  - `tests/playtest_sim.gd`: cada perfil decide en el cruce (`forest`: siempre, nunca o «sano», que solo sigue con al menos el 50% de vida), y hay un informe nuevo del bosque.
+  - `tests/gallery.gd -- --zone=1`: galería de los 9 enemigos nuevos.
+  - `tests/phase_check.gd`: umbrales de las fases, cambio de movimientos, golpe cargado que se conserva, salto de fases, manada, élite despertado (uno por mapa en 300 mapas) y enciclopedia.
+  - Para abrir el juego directamente en una pantalla: `--screen=crossroads`, y `--zone=1` con `--screen=map` o `--screen=combat`. Además, `--phase=N` hace que el combate empiece ya en la fase N (1 = la normal) y `--awakened[=id]` abre un combate contra un élite despertado.
+
+### Cambiado
+- **Dificultad del bosque** (constantes `ZONE_*` en `scripts/data/enemy_db.gd`). Sus enemigos empiezan con +60% de vida y +40% de daño, y crecen un 7% y un 4% más por fila. Los élites llevan ×1,15 de vida y ×1,05 de daño; Sayo, ×1,75 y ×1,45 (subido al quitarle la furia y darle fases). Ajustado con `playtest_sim` (aldea al máximo y entrando siempre, semillas 3 y 21): los perfiles que juegan bien vencen a Sayo en un 30–48% de las entradas y la Cauta en un 19–27%. Kurogane sigue siendo la principal causa de derrota (31%), con el mismo porcentaje total de victorias que antes de las fases (13–14%).
+- **La furia desaparece**: Kurogane y Sayo ya no ganan un 20% de daño al 40% de vida; en su lugar tienen fases.
+- **H-7, jutsus y efectos flojos reforzados**:
+  - *Prisión de agua*: coste 25 y daño 13.
+  - *Torrente*: coste 25, recarga 2 y daño 11.
+  - *Kunai explosivo*: daño 14 y +8 por Quemadura.
+  - *Guardia al empezar*: dura 2 turnos.
+  - *Chakra al derrotar*: base 18.
+- **Descripción del jutsu en combate**: queda en dos líneas, con el nombre, el coste y las etiquetas arriba, y el efecto y el combo debajo.
+
 ## [0.4.0] – La aldea – 2026-12-18
 
 ### Añadido

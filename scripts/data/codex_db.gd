@@ -95,14 +95,21 @@ static func entry_name(key: String) -> String:
 
 ## En qué pisos puede salir un enemigo (1 = primero), según los grupos del mapa.
 static func enemy_floors(id: String) -> String:
-	var tiers := {"easy": "1-2", "mid": "3-5", "hard": "6-8", "elite": "4-8", "boss": "9"}
 	var out: Array = []
-	for tier in EnemyDB.POOLS:
-		for group in EnemyDB.POOLS[tier]:
-			if id in group and not tiers[tier] in out:
-				out.append(tiers[tier])
-	for eid in EnemyDB.ENEMIES:
-		for m in EnemyDB.ENEMIES[eid].moves:
-			if String(m.get("summon", "")) == id and not "9" in out:
-				out.append("9")
+	var all_pools := {0: EnemyDB.POOLS}
+	all_pools.merge(EnemyDB.ZONE_POOLS)
+	for z in all_pools:
+		# Pisos de cada nivel, desplazados 9 por zona (el bosque va del 10 al 18)
+		var b = 9 * int(z)
+		var tiers := {"easy": "%d-%d" % [b + 1, b + 2], "mid": "%d-%d" % [b + 3, b + 5], "hard": "%d-%d" % [b + 6, b + 8],
+			"elite": "%d-%d" % [b + 4, b + 8], "boss": str(b + 9)}
+		for tier in all_pools[z]:
+			for group in all_pools[z][tier]:
+				if id in group and not tiers[tier] in out:
+					out.append(tiers[tier])
+		# Invocados por el jefe de la zona
+		for eid in all_pools[z].boss[0]:
+			for m in EnemyDB.all_moves(eid):
+				if String(m.get("summon", "")) == id and not tiers.boss in out:
+					out.append(tiers.boss)
 	return ", ".join(out)

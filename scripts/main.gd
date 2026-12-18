@@ -11,6 +11,17 @@ extends Control
 ##   --screen=end [--won]         pantalla final (con trofeo si --won) y recursos de la aldea
 ##       [--floor=N --kills=N --elites=N --events=N]   logros de la incursión de prueba
 ##   --screen=combat --effect=ID[:param]   combate con un efecto de equipo (ids en item_db.gd)
+##   --screen=combat --phase=N    jefes y élite despertado empiezan ya en la fase N (1 = normal, 2 = segunda, 3 = tercera)
+##   --screen=combat --awakened[=ID]   combate contra un élite despertado (samurai, raices, reina)
+##   --character=ID               personaje en las pantallas de prueba (kaito, akane, daigo)
+##   --screen=characters          elegir personaje
+##   --screen=end --won --record [--bosses=2]   pantalla final que sí cuenta (premios, skins…)
+##   --seal=N                     jugar con el Sello N (0-10) sin tenerlo abierto
+##   --skin=ID                    skin en las pantallas de prueba (kaito_brasa, kaito_fenix, akane_orquidea, akane_vibora, daigo_granito, daigo_montana)
+##   --companion=ID               espíritu acompañante en las pantallas de prueba (zorro, cuervo, luciernaga, tanuki, koi)
+##   --screen=village --tab=spirits   la pestaña de los espíritus
+##   --skills=a,b,c               con combat/reward: tus jutsus (ids en skill_db.gd), p. ej. para probar combos
+##   --screen=reward --ultimate=ID   la recompensa ofrece ese jutsu definitivo (fenix, tifon, juicio_trueno…)
 ##   --screen=codex               la enciclopedia (--section=enemies|skills|items|events)
 ##   --screen=dojo                el dojo con lo elegido en tu perfil (usa --save_dir para no tocarlo)
 ##   --fps                        contador de rendimiento (también con F3 en cualquier momento)
@@ -40,6 +51,9 @@ const TestLocale = preload("res://scripts/i18n/test_locale.gd")
 const VillageDB = preload("res://scripts/data/village_db.gd")
 const CodexScreen = preload("res://scripts/ui/codex_screen.gd")
 const VillageScreen = preload("res://scripts/ui/village_screen.gd")
+const CrossroadsScreen = preload("res://scripts/ui/crossroads_screen.gd")
+const ZoneDB = preload("res://scripts/data/zone_db.gd")
+const CharacterSelect = preload("res://scripts/ui/character_select_screen.gd")
 
 var current: Control = null
 var args: Dictionary = {}
@@ -49,12 +63,32 @@ var _last_gold := 0
 var _counts := false   # esta incursión cuenta para las estadísticas guardadas
 var _saving := false         # la incursión actual se guarda (no en pruebas, autoplay sin --save_dir ni dojo)
 var _pause: Control = null
+var _trophy_new := false   # el trofeo de Kurogane era nuevo (se guardó al seguir al bosque)
+var _debug_reward := ""    # prueba: --ultimate=ID mete ese jutsu en la recompensa
+var _chars_before: Array = []   # personajes desbloqueados al empezar (para avisar de los nuevos al final)
+var _comps_before: Array = []   # espíritus que tenías al empezar (ídem)
+
+
+## Prueba: --skills=a,b,c cambia los jutsus del jugador (máx. 8; ids en skill_db.gd).
+func _debug_skills() -> void:
+	if not args.has("skills"):
+		return
+	var ids = Array(String(args.skills).split(",", false)).filter(func(id): return Run.SkillDB.SKILLS.has(id))
+	Run.player.skills = ids.slice(0, Run.SkillDB.MAX_SKILLS)
+	for id in Run.player.skills:
+		Run.discover("skill:" + String(id))
 
 
 func _ready() -> void:
 	theme = UITheme.build()
 	args = _parse_args()
 	autoplay = args.has("autoplay")
+	if args.has("character"):   # --character=akane|daigo: personaje en las pantallas de prueba
+		Run.default_character = String(args.character)
+	if args.has("companion"):
+		Run.default_companion = String(args.companion)
+	if args.has("skin"):   # --skin=kaito_brasa…: skin en las pantallas de prueba (con su personaje)
+		Run.default_skin = String(args.skin)
 	Sfx.enabled = bool(Save.get_setting("sound", true))
 	if args.has("mute"):
 		Sfx.enabled = false
@@ -70,7 +104,12 @@ func _ready() -> void:
 	match String(args.get("screen", "title")):
 		"combat":
 			Run.new_run()
+			if args.has("zone"):   # --zone=1: combate del bosque
+				Run.debug_zone(int(args.zone))
 			Run.debug_jump(int(args.get("floor", "0")))
+			if args.has("awakened"):   # --awakened[=id]: élite despertado (samurai, raices, reina)
+				var eid = String(args.awakened) if String(args.awakened) != "1" else ("samurai" if Run.zone == 0 else "raices")
+				Run.encounter = {"kind": "elite", "enemies": [eid], "awakened": true}
 			if args.has("effect"):
 				# Accesorio de prueba con el efecto pedido, p. ej. --effect=first_free o --effect=element_dmg:fuego
 				var parts = String(args.effect).split(":")
@@ -85,13 +124,19 @@ func _ready() -> void:
 				Run.ItemDB.equip(Run.player, {"base": "prueba", "slot": "accesorio", "rarity": "epico",
 					"name": "Talismán de prueba", "stats": {}, "effect": fx})  # notr (solo pruebas)
 				print("Efecto de prueba: " + Run.ItemDB.effect_text(Run.player.equipment.accesorio))
+			_debug_skills()
 			_show_combat()
 		"reward":
 			Run.new_run()
-			Run.debug_jump(0)
+			Run.debug_jump(int(args.get("floor", "0")))
+			_debug_skills()
+			if args.has("ultimate"):   # --ultimate=ID: la recompensa ofrece ese definitivo
+				_debug_reward = String(args.ultimate)
 			_show_reward()
 		"map":
 			Run.new_run()
+			if args.has("zone"):
+				Run.debug_zone(int(args.zone))
 			for i in int(args.get("floor", "0")):
 				Run.enter(Run.reachable()[0])
 			if args.has("equipped"):
@@ -130,6 +175,11 @@ func _ready() -> void:
 				Run.seen_events.append(Run.EventDB.EVENTS.keys()[i % Run.EventDB.EVENTS.size()])
 			if args.has("won"):
 				Run.trophy = Run.ItemDB.generate(8, Run.rng, "", "legendario")
+			if args.has("record"):   # --record: cuenta como una incursión real (recursos, skins, logros)
+				_counts = true
+				Run.bosses = int(args.get("bosses", "1" if args.has("won") else "0"))
+				if args.has("seal"):
+					Run.mods = VillageDB.SealDB.mods(int(args.seal))
 			_show_end(args.has("won"))
 		"equipment":
 			Run.new_run()
@@ -146,10 +196,19 @@ func _ready() -> void:
 			for r in String(args.get("rarities", "raro")).split(","):
 				Run.loot.append(Run.ItemDB.generate(row, Run.rng, "arma" if args.has("equipped") else "", r))
 			_show_loot_or_map()
+		"crossroads":   # tras Kurogane: volver o seguir al bosque
+			Run.new_run()
+			Run.debug_jump(8)
+			Run.bosses = 1
+			Run.roll_combat_loot()
+			_show_crossroads()
 		"dojo":
 			_start_dojo()
 		"codex":   # --section=enemies | skills | items | events
 			_show_codex(_show_title, String(args.get("section", "")))
+		"characters":   # elegir personaje (como al pulsar «Nueva incursión»)
+			_show_title()
+			_new_run_from_menu()
 		"village":
 			_show_village()
 			if args.has("tab"):   # --tab=trophies | academy
@@ -270,6 +329,8 @@ func _continue_run() -> void:
 		_show_title()
 		return
 	_counts = bool(d.get("counts", true))
+	_chars_before = Save.unlocked_characters()
+	_comps_before = Save.owned_companions()
 	_saving = true
 	var extra: Dictionary = d.extra
 	match String(d.phase):
@@ -289,19 +350,31 @@ func _continue_run() -> void:
 			_show_reward()
 		"loot":
 			_show_loot_or_map()
+		"crossroads":
+			_show_crossroads()
 		_:
 			_show_map()
 
 
+## Nueva incursión desde el título o la aldea: primero se elige personaje.
+func _new_run_from_menu() -> void:
+	var from_village = current is VillageScreen
+	var s = CharacterSelect.new()
+	s.auto_pick = autoplay
+	s.chosen.connect(func(_id): _abandon_saved_and_start())
+	s.back.connect(func(): _show_village() if from_village else _show_title())
+	_swap(s)
+
+
 ## Empezar otra incursión con una guardada: la guardada cuenta como abandonada (derrota,
 ## mitad de los recursos), igual que rendirse desde la pausa.
-func _new_run_from_menu() -> void:
+func _abandon_saved_and_start() -> void:
 	var d = Save.load_run()
 	Save.clear_run()
 	if not d.is_empty() and bool(d.get("counts", true)) and Run.restore(d):
 		var rewards = VillageDB.run_rewards(Run.run_summary(false), false, Save.loss_streak())
 		Save.add_codex(Run.codex_new, Run.codex_kills)
-		Save.record_run(false, Run.floor_idx + 1, Run.kills, true)
+		Save.record_run(false, Run.floor_num(), Run.kills, true, Run.player.character, int(Run.mods.get("seal", 0)))
 		Save.add_resources(rewards.total)
 	_start_run()
 
@@ -330,7 +403,8 @@ func _start_dojo(count := 0) -> void:
 		cfg.count = count
 		Save.set_dojo_config(cfg)
 	Run.new_run()
-	Run.player = VillageDB.dojo_player(cfg, Save.forge_levels())
+	Run.player = VillageDB.dojo_player(cfg, Save.forge_levels(), Save.selected_character())
+	Run.player.skin = Save.selected_skin(Run.player.character)
 	var dummies: Array = []
 	for i in int(cfg.count):
 		dummies.append(Run.EnemyDB.DUMMY)
@@ -369,7 +443,14 @@ func _show_village(tab := "") -> void:
 
 func _start_run() -> void:
 	var carry = Save.carried_trophy()
-	Run.new_run(VillageDB.run_mods(carry), Save.owned_trophies(), Save.unlocked_skills(), Save.codex_seen())
+	var ch = String(args.get("character", Save.selected_character()))
+	var seal = int(args.get("seal", str(Save.selected_seal(ch))))   # --seal=N para probar
+	Run.new_run(VillageDB.SealDB.merge(VillageDB.run_mods(carry), VillageDB.SealDB.mods(seal)), Save.owned_trophies(),
+		Save.unlocked_skills(), Save.codex_seen(), ch, String(args.get("companion", Save.selected_companion())), String(args.get("skin", "")))
+	if not args.has("skin"):
+		Run.player.skin = Save.selected_skin(Run.player.character)
+	_chars_before = Save.unlocked_characters()
+	_comps_before = Save.owned_companions()
 	VillageDB.equip_forge(Run.player, Save.forge_levels())   # equipo de la herrería
 	if carry != "":
 		# El trofeo va a su ranura; la pieza de la herrería pasa a la bolsa.
@@ -399,7 +480,7 @@ func _show_equipment() -> void:
 
 func _on_node_chosen(id: int) -> void:
 	var n = Run.enter(id)
-	_trace("Mapa: piso %d → %s" % [n.row + 1, n.kind])
+	_trace("Mapa: piso %d → %s" % [Run.floor_num(), n.kind])
 	match n.kind:
 		"rest":
 			_show_rest()
@@ -450,11 +531,12 @@ func _show_rest() -> void:
 
 
 func _show_combat() -> void:
-	_trace("Combate piso %d (%s): %s" % [Run.floor_idx + 1, Run.encounter.kind, str(Run.encounter.enemies)])
+	_trace("Combate piso %d (%s): %s" % [Run.floor_num(), Run.encounter.kind, str(Run.encounter.enemies)])
 	_autosave("combat")
 	var s = CombatScreen.new()
 	s.encounter = Run.current_encounter()
 	s.autoplay = autoplay
+	s.debug_phase = int(args.get("phase", "0"))
 	s.combat_finished.connect(_on_combat_finished)
 	_swap(s)
 
@@ -462,6 +544,8 @@ func _show_combat() -> void:
 func _on_combat_finished(won: bool, kills: int) -> void:
 	_trace("Fin de combate: %s, vida %d" % ["victoria" if won else "derrota", Run.player.hp])
 	Run.kills += kills
+	if current is CombatScreen and current.manager and current.manager.sayo_poison:
+		Run.sayo_poison = true
 	if current is CombatScreen and current.manager:   # enciclopedia: vencidos e invocados
 		for e in current.manager.enemies:
 			if e.alive():
@@ -473,8 +557,12 @@ func _on_combat_finished(won: bool, kills: int) -> void:
 	if not won:
 		_show_end(false)
 	elif Run.is_last_floor():
-		Run.roll_combat_loot()   # trofeo legendario del jefe
-		_show_end(true)
+		Run.bosses += 1
+		Run.roll_combat_loot()   # trofeo legendario de Kurogane (los demás jefes dan recursos)
+		if ZoneDB.is_last(Run.zone):
+			_show_end(true)
+		else:
+			_show_crossroads()
 	else:
 		_last_heal = Run.victory_heal()
 		_last_gold = Run.earn_combat_gold()
@@ -490,6 +578,8 @@ func _show_reward() -> void:
 	s.healed = _last_heal
 	s.gold = _last_gold
 	s.auto_pick = autoplay
+	s.forced = _debug_reward
+	_debug_reward = ""
 	s.finished.connect(_on_reward_done)
 	_swap(s)
 
@@ -512,6 +602,30 @@ func _show_loot_or_map() -> void:
 	_swap(s)
 
 
+## Tras vencer al jefe de una zona: volver a la aldea (victoria) o seguir a la siguiente.
+func _show_crossroads() -> void:
+	_trace("Cruce tras el jefe de la zona %d" % Run.zone)
+	_autosave("crossroads")
+	var s = CrossroadsScreen.new()
+	s.auto_pick = autoplay
+	s.retreat.connect(func(): _show_end(true))
+	s.advance.connect(_enter_next_zone)
+	_swap(s)
+
+
+## Seguir a la zona siguiente: el trofeo de Kurogane ya se guarda en la sala (aunque caigas
+## después) y pasa al botín para equiparlo; luego, el mapa nuevo.
+func _enter_next_zone() -> void:
+	if not Run.trophy.is_empty() and not Run.trophy_saved:
+		if _counts:
+			_trophy_new = Save.add_trophy(Run.trophy)
+		Run.trophy_saved = true
+		Run.loot.append(Run.trophy.duplicate(true))
+	Run.enter_next_zone()
+	_trace("Entra en la zona %d con %d de vida" % [Run.zone, Run.player.hp])
+	_show_loot_or_map()
+
+
 func _show_end(won: bool, abandoned := false) -> void:
 	_trace("Fin de incursión: %s" % ("victoria" if won else "derrota"))
 	if _saving:
@@ -525,12 +639,24 @@ func _show_end(won: bool, abandoned := false) -> void:
 	if _counts:
 		_counts = false
 		s.codex_new = Save.add_codex(Run.codex_new, Run.codex_kills)
-		if won and not Run.trophy.is_empty():
+		if won and not Run.trophy.is_empty() and not Run.trophy_saved:
 			s.new_trophy = Save.add_trophy(Run.trophy)
-		s.record = Save.record_run(won, Run.floor_idx + 1, Run.kills, abandoned)
+		elif Run.trophy_saved:
+			s.new_trophy = _trophy_new
+		var seal = int(Run.mods.get("seal", 0))
+		var open_before = Save.seal_open(Run.player.character)
+		s.record = Save.record_run(won, Run.floor_num(), Run.kills, abandoned, Run.player.character, seal)
+		if Save.seal_open(Run.player.character) > open_before:
+			s.new_seal = Save.seal_open(Run.player.character)
+		if won and Run.bosses >= 2:
+			Save.record_boss2()
+		s.new_characters = Save.unlocked_characters().filter(func(id): return not id in _chars_before)
+		s.new_companions = Save.owned_companions().filter(func(id): return not id in _comps_before)
+		s.new_skins = Save.add_skins(Run.SkinDB.earned_by({"character": Run.player.character, "won": won,
+			"sayo": Run.bosses >= 2, "bought": Run.bought, "rested": Run.rested, "sayo_poison": Run.sayo_poison}))
 		Save.add_resources(s.rewards.total)
 		s.counted = true
-	s.retry_pressed.connect(_start_run)
+	s.retry_pressed.connect(_new_run_from_menu)
 	s.menu_pressed.connect(_show_title)
 	s.village_pressed.connect(_show_village)
 	_swap(s)

@@ -13,11 +13,13 @@ const ArenaBG = preload("res://scripts/ui/arena_bg.gd")
 var healed := 0
 var gold := 0
 var auto_pick := false
+var forced := ""   # prueba (--ultimate=ID): este jutsu sale como última opción
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg = ArenaBG.new()
+	bg.zone = Run.zone
 	add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var dim = ColorRect.new()
@@ -37,7 +39,7 @@ func _ready() -> void:
 	vb.add_child(title)
 	var p = Run.player
 	var sub = tr("Vida %d / %d (+%d de respiro)  ·  Jutsus %d / %d  ·  Piso %d de %d superado") % [
-		p.hp, p.max_hp, healed, p.skills.size(), SkillDB.MAX_SKILLS, Run.floor_idx + 1, Run.total_floors()]
+		p.hp, p.max_hp, healed, p.skills.size(), SkillDB.MAX_SKILLS, Run.floor_num(), Run.total_floors()]
 	var subl = UITheme.label(sub, 15, UITheme.MUTED)
 	subl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(subl)
@@ -52,6 +54,11 @@ func _ready() -> void:
 	cards.add_theme_constant_override("separation", 16)
 	vb.add_child(cards)
 	var options = Run.reward_options()
+	if forced != "" and SkillDB.SKILLS.has(forced) and not forced in options:
+		if options.is_empty():
+			options.append(forced)
+		else:
+			options[options.size() - 1] = forced
 	for id in options:
 		cards.add_child(_card(id))
 	if options.is_empty():
@@ -81,13 +88,17 @@ func _card(id: String) -> Control:
 
 	var panel = PanelContainer.new()
 	panel.custom_minimum_size = Vector2(250, 300)
-	panel.add_theme_stylebox_override("panel", UITheme.box(UITheme.PANEL, col.darkened(0.2), 12, 2, 16))
+	var ult = SkillDB.is_ultimate(id)
+	panel.add_theme_stylebox_override("panel", UITheme.box(UITheme.PANEL, UITheme.GOLD if ult else col.darkened(0.2), 12, 4 if ult else 2, 16))
 	var vb = VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
 	panel.add_child(vb)
 
 	var tag = UITheme.label(tr("MEJORA → Nv %d") % next_lvl if owned else tr("NUEVO JUTSU"), 12,
 		UITheme.GOOD if owned else UITheme.GOLD, true)
+	if ult:
+		tag.text = tr("✦ Jutsu definitivo ✦")
+		tag.add_theme_font_size_override("font_size", 14)
 	vb.add_child(tag)
 	var name_l = UITheme.label(tr(s.name), 22, col.lightened(0.15), true)
 	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

@@ -1,7 +1,8 @@
 extends Control
 ## La aldea: aquí se gastan los recursos que se conservan entre incursiones.
 ## Edificios (pestañas): herrería (mejorar el equipo inicial), sala de trofeos (llevar un trofeo)
-## academia (desbloquear jutsus nuevos con tinta) y dojo (practicar contra muñecos).
+## academia (desbloquear jutsus nuevos con tinta), dojo (practicar contra muñecos) y espíritus
+## (elegir o comprar el espíritu acompañante).
 
 signal back_pressed
 signal start_pressed
@@ -18,6 +19,8 @@ const SkillDB = preload("res://scripts/data/skill_db.gd")
 const TagDB = preload("res://scripts/data/tag_db.gd")
 const TagView = preload("res://scripts/ui/tag_view.gd")
 const VillageView = preload("res://scripts/ui/village_view.gd")
+const CompanionSprite = preload("res://scripts/ui/companion_sprite.gd")
+const CompanionDB = preload("res://scripts/data/companion_db.gd")
 
 const COL_W := 300.0
 const PANO_H := 196.0          # alto del panorama de la aldea
@@ -26,7 +29,7 @@ var _root: VBoxContainer
 var _view: Control            # panorama (village_view.gd)
 var _head: HBoxContainer      # título y recursos, encima del panorama
 var _confirm_reset := ""   # pieza ("arma"…) o "academy" esperando el segundo clic de Reiniciar
-var tab := "forge"            # "forge" | "trophies" | "academy" | "dojo"
+var tab := "forge"            # "forge" | "trophies" | "academy" | "dojo" | "spirits"
 var _sel_trophy := ""         # trofeo seleccionado en la sala
 
 
@@ -73,7 +76,7 @@ func _build() -> void:
 		c.queue_free()
 	var lv = Save.forge_levels()
 	_view.set_state(int(lv.arma) + int(lv.armadura) + int(lv.accesorio) - 3, Save.owned_trophies(),
-		Save.carried_trophy(), Save.unlocked_skills(), tab)
+		Save.carried_trophy(), Save.unlocked_skills(), tab, Save.owned_companions().size(), Save.selected_companion())
 
 	# Cabecera (sobre el cielo del panorama): título y recursos
 	var head = _head
@@ -107,18 +110,20 @@ func _build() -> void:
 	_root.add_child(tabs)
 	for t in [["forge", tr("Herrería")], ["trophies", tr("Sala de trofeos  (%d / %d)") % [Save.owned_trophies().size(), ItemDB.LEGENDARIES.size()]],
 			["academy", tr("Academia  (%d / %d)") % [Save.unlocked_skills().size(), SkillDB.academy_skills().size()]],
-			["dojo", tr("Dojo")]]:
+			["dojo", tr("Dojo")], ["spirits", tr("Espíritus  (%d / %d)") % [Save.owned_companions().size(), CompanionDB.ids().size()]]]:
 		var b = Button.new()
 		b.text = t[1]
 		b.toggle_mode = true
 		b.button_pressed = tab == t[0]
-		b.custom_minimum_size = Vector2(220, 38)
+		b.custom_minimum_size = Vector2(196, 38)
 		b.pressed.connect(func(): tab = t[0]; _confirm_reset = ""; _build())
 		tabs.add_child(b)
 	if tab == "trophies":
 		_trophy_room()
 	elif tab == "academy":
 		_academy()
+	elif tab == "spirits":
+		_spirits()
 	elif tab == "dojo":
 		_dojo()   # tiene su propia fila de botones
 		return
@@ -346,11 +351,16 @@ func _academy() -> void:
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.custom_minimum_size = Vector2(COL_W * 3 + 48, 0)
 	_root.add_child(desc)
+	# Con 10 jutsus no caben todos: la lista se desplaza
+	var scroll = ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(COL_W * 3 + 64, 380)
+	_root.add_child(scroll)
 	var grid = GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 24)
 	grid.add_theme_constant_override("v_separation", 12)
-	_root.add_child(grid)
+	scroll.add_child(grid)
 	for id in SkillDB.academy_skills():
 		grid.add_child(_academy_card(id, id in unlocked, cost, have))
 	if not unlocked.is_empty():
@@ -402,6 +412,88 @@ func _academy_card(id: String, done: bool, cost: int, have: int) -> Control:
 				Sfx.play("coin", 0.03)
 				_build())
 		vb.add_child(b)
+	return panel
+
+
+# --- Espíritus ---------------------------------------------------------------------------
+
+const SPIRIT_W := 200.0
+
+func _spirits() -> void:
+	var desc = UITheme.label(tr("Un espíritu te acompaña en cada incursión con un bono pequeño. Llevas uno a la vez; unos se ganan con logros y otros se compran."), 14, UITheme.MUTED)
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.custom_minimum_size = Vector2(COL_W * 3 + 48, 0)
+	_root.add_child(desc)
+	var row = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	_root.add_child(row)
+	var progress = Save.companion_progress()
+	var current = Save.selected_companion()
+	for id in CompanionDB.ids():
+		row.add_child(_spirit_card(id, progress, current))
+	var none = Button.new()
+	none.text = tr("Ir sin espíritu") if current != "" else tr("Vas sin espíritu")
+	none.disabled = current == "" or Save.read_only
+	none.custom_minimum_size = Vector2(200, 36)
+	none.size_flags_horizontal = Control.SIZE_SHRINK_END
+	none.pressed.connect(func():
+		Save.set_companion("")
+		_build())
+	_root.add_child(none)
+
+
+func _spirit_card(id: String, progress: Dictionary, current: String) -> Control:
+	var c = CompanionDB.info(id)
+	var owned = Save.companion_owned(id)
+	var on = id == current
+	var panel = PanelContainer.new()
+	panel.custom_minimum_size = Vector2(SPIRIT_W, 0)
+	panel.add_theme_stylebox_override("panel", UITheme.box(UITheme.PANEL, UITheme.GOLD if on else (UITheme.BORDER if owned else UITheme.BORDER.darkened(0.4)), 10, 3 if on else 2, 10))
+	var vb = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 4)
+	panel.add_child(vb)
+	var spr = CompanionSprite.new()
+	spr.kind = id
+	spr.dim = not owned
+	spr.zoom = 1.35
+	spr.custom_minimum_size = Vector2(0, 104)
+	vb.add_child(spr)
+	vb.add_child(UITheme.label(tr(c.name), 16, (UITheme.GOLD if on else UITheme.TEXT) if owned else UITheme.MUTED, true))
+	vb.add_child(UITheme.label(CompanionDB.bonus_text(id), 13, UITheme.GOOD if owned else UITheme.MUTED, true))
+	var d = UITheme.label(tr(c.desc), 12, UITheme.MUTED)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.custom_minimum_size = Vector2(SPIRIT_W - 20, 34)
+	d.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(d)
+	var b = Button.new()
+	b.custom_minimum_size = Vector2(0, 34)
+	b.add_theme_font_size_override("font_size", 13)
+	var u: Dictionary = c.unlock
+	if owned:
+		b.text = tr("Lo llevas") if on else tr("Llevar")
+		b.disabled = on or Save.read_only
+		b.pressed.connect(func():
+			Save.set_companion(id)
+			Sfx.play("click", 0.05)
+			_build())
+	elif String(u.kind) == "buy":
+		var have = int(Save.resources().get(String(u.resource), 0))
+		var res_name = VillageDB.resource_name(String(u.resource)).to_lower()
+		b.text = tr("Comprar · %d de %s") % [int(u.value), res_name] if have >= int(u.value) else tr("Te falta %s (%d de %d)") % [res_name, have, int(u.value)]
+		b.disabled = have < int(u.value) or Save.read_only
+		b.pressed.connect(func():
+			if Save.buy_companion(id):
+				Save.set_companion(id)
+				Sfx.play("coin", 0.03)
+				_build())
+	else:
+		var cond = UITheme.label("🔒 " + tr(u.text) + "  (%d / %d)" % [mini(int(progress.get(String(u.kind), 0)), int(u.value)), int(u.value)], 12, UITheme.TEXT)
+		cond.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cond.custom_minimum_size = Vector2(SPIRIT_W - 20, 0)
+		vb.add_child(cond)
+		b.free()   # de logro: sin botón (si no, se queda huérfano y Godot avisa al cerrar)
+		return panel
+	vb.add_child(b)
 	return panel
 
 

@@ -2,12 +2,15 @@ extends SceneTree
 ## Galería de personajes: dibuja todos los looks en reposo y en cada pose, y guarda una captura.
 ## Uso (con ventana, no headless):
 ##   godot --path . -s res://tests/gallery.gd -- --shot=C:/ruta/galeria.png
+##   --zone=1   los 9 del bosque de bambú, sobre su fondo
 
 const SpriteScript = preload("res://scripts/ui/ninja_sprite.gd")
 const ArenaBg = preload("res://scripts/ui/arena_bg.gd")
 
-const LOOKS := [["hero", "2f3c5c"], ["ninja", "4b5a7a"], ["ronin", "8a6b4e"], ["monk", "a3473f"],
+const LOOKS := [["hero", "2f3c5c"], ["kunoichi", "4a2a4f"], ["stone_monk", "6b5a3a"], ["ninja", "4b5a7a"], ["ronin", "8a6b4e"], ["monk", "a3473f"],
 	["samurai", "6e7480"], ["oni", "8c2f39"], ["wolf", "3d3a52"]]
+const FOREST_LOOKS := [["fox", "d98a4a"], ["tengu", "2e2a3a"], ["spider", "5a4a6a"], ["frog", "5f8a4a"],
+	["lantern", "f2a03a"], ["bamboo", "7fb86a"], ["treant", "6b5a3a"], ["spider_queen", "7a3a6a"], ["priestess", "b9c3e6"]]
 const POSES := ["idle", "attack", "cast", "hurt"]
 
 
@@ -24,7 +27,9 @@ func _initialize() -> void:
 			zoom = float(a.substr(7))
 		if a.begins_with("--only="):
 			only = Array(a.substr(7).split(","))
-	var looks: Array = LOOKS.filter(func(l): return only.is_empty() or only.has(l[0]))
+	var forest = OS.get_cmdline_user_args().has("--zone=1")
+	bg.zone = 1 if forest else 0
+	var looks: Array = (FOREST_LOOKS if forest else LOOKS).filter(func(l): return only.is_empty() or only.has(l[0]))
 	var poses: Array = POSES if zoom < 1.0 else ["idle", "attack"]
 	var cw = 1280.0 / looks.size()
 	for row in poses.size():

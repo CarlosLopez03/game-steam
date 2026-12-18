@@ -48,7 +48,7 @@ func _ready() -> void:
 	var saved = Save.load_run() if Save.has_run() else {}
 	if not saved.is_empty():
 		var cont = Button.new()
-		cont.text = tr("Continuar  ·  Piso %d") % (int(saved.get("floor_idx", 0)) + 1)
+		cont.text = tr("Continuar  ·  Piso %d") % (int(saved.get("zone", 0)) * Run.ZoneDB.FLOORS + int(saved.get("floor_idx", 0)) + 1)
 		cont.custom_minimum_size = Vector2(300, 54)
 		cont.add_theme_font_size_override("font_size", 20)
 		cont.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -95,7 +95,7 @@ func _ready() -> void:
 	quit.pressed.connect(func(): get_tree().quit())
 	vb.add_child(quit)
 
-	var help = UITheme.label(tr("Elige tu camino por 9 pisos y derrota a Kurogane, el Oni. Combate, arriesga en los eventos y compra en la tienda.\nCombina elementos: el fuego quema, el viento propaga las llamas, el rayo castiga el sangrado…"), 14, UITheme.MUTED)
+	var help = UITheme.label(tr("Elige tu camino por 9 pisos y derrota a Kurogane, el Oni; después, si te atreves, el Bosque de bambú. Combate, arriesga en los eventos y compra en la tienda.\nCombina elementos: el fuego quema, el viento propaga las llamas, el rayo castiga el sangrado…"), 14, UITheme.MUTED)
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(help)
 

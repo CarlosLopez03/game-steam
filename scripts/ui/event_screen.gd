@@ -47,7 +47,7 @@ func _ready() -> void:
 	vb.custom_minimum_size = Vector2(520, 480)
 	vb.add_theme_constant_override("separation", 12)
 	hb.add_child(vb)
-	vb.add_child(UITheme.label((tr("Evento  ·  Piso %d") % (Run.floor_idx + 1)).to_upper(), 13, UITheme.MUTED, true))
+	vb.add_child(UITheme.label((tr("Evento  ·  Piso %d") % Run.floor_num()).to_upper(), 13, UITheme.MUTED, true))
 	vb.add_child(UITheme.label(tr(String(_ev.title)), 32, UITheme.GOLD, true))
 	_text = RichTextLabel.new()
 	_text.bbcode_enabled = true
@@ -106,7 +106,7 @@ func _choose(idx: int) -> void:
 		if String(opt.outcomes[i].text) == String(outcome.text):
 			Run.discover(Run.CodexDB.outcome_key(event_id, idx, i))
 	var effects: Dictionary = outcome.effects
-	var lines = EventDB.apply(effects, Run.player, Run.rng, Run.floor_idx, Run.loot)
+	var lines = EventDB.apply(effects, Run.player, Run.rng, Run.depth(), Run.loot)
 	_fight = effects.get("fight", {})
 	chosen.emit(_fight)
 	for c in _options_box.get_children():

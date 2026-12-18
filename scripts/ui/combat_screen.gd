@@ -18,6 +18,7 @@ const KIND_NAMES = {"combat": "Combate", "elite": "Élite", "boss": "Jefe", "doj
 
 var encounter: Dictionary = {}
 var autoplay := false
+var debug_phase := 0   # prueba: --phase=N (1 = normal, 2 = segunda fase…; los enemigos con fases empiezan en ella)
 ## Dojo: contra muñecos que no atacan; el registro se cambia por un medidor de daño.
 var training := false
 var _dojo_label: RichTextLabel
@@ -54,14 +55,25 @@ func _ready() -> void:
 	manager = CombatManager.new()
 	if not training and Run.room_seed > 0:
 		manager.fixed_seed = Run.room_seed
-	manager.setup(Run.player, encounter.enemies, Run.floor_idx, Run.mods)
+	manager.setup(Run.player, encounter.enemies, Run.depth(), Run.mods, bool(encounter.get("awakened", false)))
 	manager.training = training
+	# Prueba (--phase=N): empiezan ya en la fase N (1 = la normal), sin el aviso
+	var skip = debug_phase - 1
+	if skip > 0:
+		for e in manager.enemies:
+			if e.phases.size() >= skip:
+				e.hp = int(floor(e.max_hp * float(e.phases[skip - 1].at)))
+				manager._check_phase(e)
+		manager._flush()
 	_build_ui()
+	if skip > 0 and String(encounter.get("kind", "")) == "boss":
+		arena.phase = skip
+		arena.mood = skip
 	_create_views()
 	resized.connect(_layout)
 	_layout()
 	if not training:
-		_log_line("[color=#e8b04a]— %s —[/color]" % (tr("Piso %d: %s") % [Run.floor_idx + 1, tr(KIND_NAMES.get(encounter.kind, ""))]))
+		_log_line("[color=#e8b04a]— %s —[/color]" % (tr("Piso %d: %s") % [Run.floor_num(), tr(KIND_NAMES.get(encounter.kind, ""))]))
 	await _wait(0.5)
 	_start_player_turn()
 
@@ -70,6 +82,7 @@ func _ready() -> void:
 
 func _build_ui() -> void:
 	arena = ArenaBG.new()
+	arena.zone = 0 if training else Run.zone
 	add_child(arena)
 	arena.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
@@ -88,7 +101,8 @@ func _build_ui() -> void:
 	top.offset_bottom = 46
 	var kind = String(encounter.get("kind", "combat"))
 	var kind_col = UITheme.ACCENT if kind == "boss" else (UITheme.GOLD if kind == "elite" else UITheme.TEXT)
-	floor_label = UITheme.label(tr("Piso %d / %d · %s") % [Run.floor_idx + 1, Run.total_floors(), tr(KIND_NAMES.get(kind, ""))], 20, kind_col, true)
+	var kind_name = tr("Élite despertado") if encounter.get("awakened", false) else tr(KIND_NAMES.get(kind, ""))
+	floor_label = UITheme.label(tr("Piso %d / %d · %s") % [Run.floor_num(), Run.total_floors(), kind_name], 20, kind_col, true)
 	top.add_child(floor_label)
 	if training:
 		floor_label.text = tr("Dojo  ·  Muñeco de entrenamiento")
@@ -199,11 +213,36 @@ func _build_skill_buttons() -> void:
 		cd.offset_right = -10
 		cd.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
+		# Aviso de combo: este jutsu, ahora, dispara un combo con el anterior
+		var combo = UITheme.label("", 12, Color("ffd84a"), true)
+		combo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		combo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		b.add_child(combo)
+		combo.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		combo.offset_left = -170
+		combo.offset_right = -44
+		combo.offset_top = 28
+		combo.offset_bottom = 46
+
+		if SkillDB.is_ultimate(id):
+			# Definitivo: nombre en dorado y marco
+			title.add_theme_color_override("font_color", UITheme.GOLD)
+			var frame = Panel.new()
+			frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var sb = StyleBoxFlat.new()
+			sb.bg_color = Color(0, 0, 0, 0)
+			sb.border_color = Color(UITheme.GOLD, 0.8)
+			sb.set_border_width_all(2)
+			sb.set_corner_radius_all(6)
+			frame.add_theme_stylebox_override("panel", sb)
+			b.add_child(frame)
+			frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
 		b.pressed.connect(_on_skill.bind(id))
 		b.mouse_entered.connect(_show_desc.bind(id))
 		b.mouse_exited.connect(_show_default_desc)
 		skills_grid.add_child(b)
-		skill_buttons[id] = {"button": b, "cd": cd, "info": info, "element": tr(SkillDB.ELEMENTS[s.element].name)}
+		skill_buttons[id] = {"button": b, "cd": cd, "info": info, "combo": combo, "element": tr(SkillDB.ELEMENTS[s.element].name)}
 
 
 func _create_views() -> void:
@@ -300,6 +339,45 @@ func _enemy_phase() -> void:
 	_start_player_turn()
 
 
+## Cambio de fase: el jefe muestra un rótulo a lo ancho y cambia el escenario;
+## el élite despertado, un aviso sobre la cabeza.
+func _phase_change(v, ev: Dictionary) -> void:
+	Sfx.play("enrage", 0.0)
+	v.cast(UITheme.ACCENT)
+	_burst(v.center_global(), UITheme.ACCENT, 120.0)
+	if not ev.boss:
+		_float_text(v.head_global() + Vector2(0, -20), "¡%s!" % tr(ev.name), UITheme.ACCENT, 28)
+		_shake(7.0)
+		await _wait(0.7)
+		return
+	_shake(14.0)
+	arena.set_phase(int(ev.phase))
+	var band = ColorRect.new()
+	band.color = Color(0, 0, 0, 0.0)
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fx_layer.add_child(band)
+	band.set_anchors_and_offsets_preset(Control.PRESET_HCENTER_WIDE)
+	band.offset_top = -60
+	band.offset_bottom = 60
+	var title = UITheme.label(tr(ev.name), 48, UITheme.ACCENT, true)
+	title.add_theme_constant_override("outline_size", 10)
+	title.add_theme_color_override("font_outline_color", Color.BLACK)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	band.add_child(title)
+	title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	title.modulate.a = 0.0
+	var tw = create_tween().set_parallel()
+	tw.tween_property(band, "color:a", 0.6, 0.3)
+	tw.tween_property(title, "modulate:a", 1.0, 0.3)
+	await _wait(1.3)
+	var out = create_tween().set_parallel()
+	out.tween_property(band, "color:a", 0.0, 0.35)
+	out.tween_property(title, "modulate:a", 0.0, 0.35)
+	await _wait(0.35)
+	band.queue_free()
+
+
 func _finish() -> void:
 	busy = true
 	_refresh_skills()
@@ -347,8 +425,8 @@ func _play(evs: Array) -> void:
 				match ev.kind:
 					"burn":
 						col = SkillDB.status_color("burn")
-					"bleed":
-						col = SkillDB.status_color("bleed")
+					"bleed", "poison":
+						col = SkillDB.status_color(String(ev.kind))
 				if ev.crit:
 					txt = "¡%d!" % ev.amount
 					col = UITheme.GOLD
@@ -394,11 +472,13 @@ func _play(evs: Array) -> void:
 				_burst(nv.center_global(), Color("b38cff"), 80.0)
 				Sfx.play("summon", 0.0)
 				await _wait(0.45)
-			"enrage":
-				_float_text(v.head_global(), "¡FURIA!", UITheme.ACCENT, 40)
-				Sfx.play("enrage", 0.0)
-				_shake(12.0)
-				await _wait(0.6)
+			"phase":
+				await _phase_change(v, ev)
+			"combo":
+				Sfx.play("crit", 0.0)
+				_float_text(v.head_global() + Vector2(0, -60), tr("¡Combo! %s") % tr(ev.name), Color("ffd84a"), 30)
+				_shake(5.0)
+				await _wait(0.35)
 	for vv in view_of.values():
 		if not vv.is_dead:
 			vv.sync_all(true)
@@ -455,7 +535,7 @@ func _melee_sound(who, element: String) -> void:
 			Sfx.play("heavy")
 		"wolf":
 			Sfx.play("bite")
-		"hero", "ninja":
+		"hero", "ninja", "kunoichi":
 			Sfx.play("slash", 0.1, -6.0)
 	if element != "neutral":
 		_element_sound(element)
@@ -652,6 +732,8 @@ func _refresh_skills() -> void:
 		var usable = manager.can_use(id) == ""
 		entry.button.disabled = busy or not usable
 		entry.button.modulate = Color(1, 1, 1, 1.0 if usable else 0.45)
+		var combo = manager.combo_preview(id)
+		entry.combo.text = ("¡%s!" % tr(combo.name)) if not combo.is_empty() and not manager.finished else ""
 
 
 func _show_desc(id: String) -> void:
@@ -659,19 +741,31 @@ func _show_desc(id: String) -> void:
 	var lvl = int(Run.player.skill_levels.get(id, 1))
 	var col = SkillDB.element_color(s.element).to_html(false)
 	var meta = tr("Coste %s · Recarga %d · Nv %d") % [tr("gratis") if s.cost == 0 else str(s.cost), s.cd, lvl]
-	var text = "[b][color=#%s]%s[/color][/b]   [color=#9a98b0]%s[/color]\n%s" % [col, tr(s.name), meta, tr(s.desc)]
-	if lvl > 1:
-		text += " [color=#6fd39a]%s[/color]" % (tr("(+%d%% por nivel)") % ((lvl - 1) * 30))
+	# Solo caben dos líneas: arriba nombre, coste y etiquetas; abajo qué hace, combo y si no se puede usar
+	var line1 = "[b][color=#%s]%s[/color][/b]   [color=#9a98b0]%s[/color]" % [col, tr(s.name), meta]
 	var tags = TagDB.skill_tags(id)
 	if not tags.is_empty():
-		text += "\n" + TagView.tags_bbcode(tags, TagDB.player_item_tags(Run.player))
+		line1 += "   " + TagView.tags_bbcode(tags, TagDB.player_item_tags(Run.player))
 		var syn = TagDB.skill_synergies(id, Run.player)
 		if not syn.is_empty():
-			text += "   [color=#7fe0a0]%s[/color]" % (tr("Combina con: %s") % ", ".join(syn))
+			line1 += "   [color=#7fe0a0]%s[/color]" % (tr("Combina con: %s") % ", ".join(syn))
+	var line2 = tr(s.desc)
+	if lvl > 1:
+		line2 += " [color=#6fd39a]%s[/color]" % (tr("(+%d%% por nivel)") % ((lvl - 1) * 30))
+	var combo = manager.combo_preview(id) if manager else {}
+	if not combo.is_empty():
+		line2 += "  [color=#ffd84a]%s[/color]" % (tr("¡Combo ahora! %s: %s") % [tr(combo.name), tr(combo.desc)])
+	else:
+		var after: Array = []
+		for c in SkillDB.COMBOS:
+			if c.to == s.element and String(s.target) in ["enemy", "all_enemies"]:
+				after.append(tr("tras %s → %s") % [tr(SkillDB.ELEMENTS[c.from].name).to_lower(), tr(c.name)])
+		if not after.is_empty():
+			line2 += "  [color=#b8a060]%s[/color]" % (tr("Combo: %s") % ", ".join(after))
 	var reason = manager.can_use(id) if manager else ""
 	if reason != "":
-		text += "  [color=#ff8a8a]%s[/color]" % reason
-	desc_label.text = text
+		line2 += "  [color=#ff8a8a]%s[/color]" % reason
+	desc_label.text = line1 + "\n" + line2
 
 
 func _show_default_desc() -> void:

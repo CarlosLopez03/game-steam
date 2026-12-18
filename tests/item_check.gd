@@ -129,7 +129,7 @@ func _init() -> void:
 		cm.cost_of("bola_fuego") == 0 and _use(cm, "bola_fuego") and cm.cost_of("bola_fuego") == 20)
 	cm = _fight({"id": "start_guard", "param": "", "value": 1})
 	cm.begin_player_turn()
-	_check("guardia al empezar", cm.player.get_status("guard") == 1)
+	_check("guardia al empezar: dura 2 turnos", cm.player.get_status("guard") == 2)
 	cm = _fight({"id": "extra_status", "param": "burn", "value": 2})
 	cm.player.crit_chance = 0.0
 	cm.enemies[0].dodge = 0.0
@@ -217,6 +217,7 @@ func _fight(effect: Dictionary):
 		ItemDB.equip(p, it)
 	var cm = CombatManager.new()
 	cm.setup(p, ["monje"], 0)
+	cm.passive = ""   # sin la pasiva del personaje: se prueba solo el efecto
 	return cm
 
 

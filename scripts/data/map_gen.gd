@@ -5,7 +5,8 @@ extends RefCounted
 ## desviándose una columna como mucho en cada paso y sin cruzarse entre sí.
 ## Cada nodo es un diccionario:
 ##   id, row, col, kind (combat | elite | rest | event | shop | boss), next (ids de la fila siguiente),
-##   ox, oy (desplazamiento visual para que no parezca una cuadrícula)
+##   ox, oy (desplazamiento visual para que no parezca una cuadrícula),
+##   awakened (solo en un élite por mapa: élite despertado, con segunda fase)
 
 const ROWS := 8          # filas normales; encima va el jefe
 const COLS := 5
@@ -19,7 +20,8 @@ const SHOP_FROM := 2
 
 
 ## elite_weight multiplica la probabilidad de élites (llevar un trofeo la sube).
-static func generate(rng: RandomNumberGenerator, elite_weight := 1.0) -> Dictionary:
+## zone: 0 = valle de Kurogane; 1+ = zonas siguientes (empiezan con un respiro en la fila 1).
+static func generate(rng: RandomNumberGenerator, elite_weight := 1.0, zone := 0, awakened := 1) -> Dictionary:
 	var cell_id: Dictionary = {}   # Vector2i(row, col) -> id
 	var nodes: Array = []
 	var edges: Dictionary = {}     # Vector4i(r, c, r2, c2) -> true
@@ -63,11 +65,11 @@ static func generate(rng: RandomNumberGenerator, elite_weight := 1.0) -> Diction
 		if n.row == ROWS - 1:
 			n.next.append(boss_id)
 
-	_assign_kinds(nodes, rng, elite_weight)
-	return {"nodes": nodes, "boss": boss_id, "rows": ROWS + 1}
+	_assign_kinds(nodes, rng, elite_weight, zone, awakened)
+	return {"nodes": nodes, "boss": boss_id, "rows": ROWS + 1, "zone": zone}
 
 
-static func _assign_kinds(nodes: Array, rng: RandomNumberGenerator, elite_weight := 1.0) -> void:
+static func _assign_kinds(nodes: Array, rng: RandomNumberGenerator, elite_weight := 1.0, zone := 0, awakened := 1) -> void:
 	var parents: Dictionary = {}
 	for n in nodes:
 		for b in n.next:
@@ -84,6 +86,10 @@ static func _assign_kinds(nodes: Array, rng: RandomNumberGenerator, elite_weight
 			continue
 		if n.row == ROWS - 1:
 			n.kind = "rest"   # santuario justo antes del jefe
+			continue
+		if zone > 0 and n.row == 1:
+			# Zonas siguientes: tras el primer combate, un respiro (santuario o tienda)
+			n.kind = "rest" if rng.randf() < 0.5 else "shop"
 			continue
 		var parent_kinds: Array = []
 		for pid in parents.get(n.id, []):
@@ -102,6 +108,12 @@ static func _assign_kinds(nodes: Array, rng: RandomNumberGenerator, elite_weight
 	# Garantizar al menos un élite y una tienda en el mapa.
 	_ensure(nodes, "elite", ELITE_FROM, ROWS - 1, rng)
 	_ensure(nodes, "shop", 3, 6, rng)
+	# Un élite al azar está despertado: tiene segunda fase y da más ryō (se ve en el mapa)
+	var elites = nodes.filter(func(n): return n.kind == "elite")
+	for i in mini(awakened, elites.size()):   # el Sello 8 despierta dos
+		var k = rng.randi_range(0, elites.size() - 1)
+		elites[k]["awakened"] = true
+		elites.remove_at(k)
 
 
 static func _ensure(nodes: Array, kind: String, row_from: int, row_to: int, rng: RandomNumberGenerator) -> void:

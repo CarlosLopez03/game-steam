@@ -5,26 +5,31 @@ extends Control
 ##   sala de trofeos un pedestal por trofeo de Kurogane; faroles y adornos dorados al llenarla
 ##   academia        un pergamino por jutsu aprendido; faroles, cerezo y torii al completarla
 ##   dojo            siempre igual: sala de entrenamiento con su muñeco y el sensei
+##   espíritus       santuario pequeño: una llama por espíritu que tienes y el que llevas a su lado
 ## Cada edificio tiene su NPC (herrero, guardián, maestra) cuando ya tiene algo de progreso.
 
 signal building_pressed(tab: String)
 
 const NinjaSprite = preload("res://scripts/ui/ninja_sprite.gd")
+const CompanionSprite = preload("res://scripts/ui/companion_sprite.gd")
 const ItemDB = preload("res://scripts/data/item_db.gd")
 const SkillDB = preload("res://scripts/data/skill_db.gd")
 const VillageDB = preload("res://scripts/data/village_db.gd")
 
 const OUT := Color("15111d")
 const OW := 2.0
-const TABS := ["forge", "trophies", "academy", "dojo"]
-const NAMES := {"forge": "Herrería", "trophies": "Sala de trofeos", "academy": "Academia", "dojo": "Dojo"}  # i18n
-const X := {"forge": 0.13, "trophies": 0.375, "academy": 0.625, "dojo": 0.865}   # centro de cada edificio (fracción del ancho)
+const TABS := ["forge", "trophies", "academy", "dojo", "spirits"]
+const NAMES := {"forge": "Herrería", "trophies": "Sala de trofeos", "academy": "Academia", "dojo": "Dojo", "spirits": "Espíritus"}  # i18n
+const X := {"forge": 0.11, "trophies": 0.32, "academy": 0.53, "dojo": 0.735, "spirits": 0.915}   # centro de cada edificio (fracción del ancho)
 const NPC_SCALE := 0.42
 
 var forge_stage := 0          # niveles subidos en la herrería (0 … 12)
 var trophies: Array = []      # ids de los trofeos que tienes
 var carry := ""               # trofeo que llevarás (su pedestal queda vacío)
 var academy: Array = []       # jutsus aprendidos en la academia
+var spirits := 0              # espíritus que tienes
+var companion := ""           # el que llevas (aparece junto al santuario)
+var _comp: Control = null
 var selected := "forge"
 var t := 0.0
 var _hover := ""
@@ -37,7 +42,19 @@ func _ready() -> void:
 
 
 ## Actualiza el progreso que se dibuja y quién está en la aldea.
-func set_state(p_forge_stage: int, p_trophies: Array, p_carry: String, p_academy: Array, p_selected: String) -> void:
+func set_state(p_forge_stage: int, p_trophies: Array, p_carry: String, p_academy: Array, p_selected: String,
+		p_spirits := 0, p_companion := "") -> void:
+	spirits = p_spirits
+	if p_companion != companion and _comp != null:
+		_comp.queue_free()
+		_comp = null
+	companion = p_companion
+	if companion != "" and _comp == null:
+		_comp = CompanionSprite.new()
+		_comp.kind = companion
+		_comp.size = Vector2(70, 90)
+		_comp.scale = Vector2(0.8, 0.8)
+		add_child(_comp)
 	forge_stage = p_forge_stage
 	trophies = p_trophies
 	carry = p_carry
@@ -46,7 +63,7 @@ func set_state(p_forge_stage: int, p_trophies: Array, p_carry: String, p_academy
 	_npc("forge", forge_stage > 0, "ronin", Color("8a5a3c"), -1.0, -0.085)
 	_npc("trophies", not trophies.is_empty(), "samurai", Color("7a2b35"), 1.0, -0.14)
 	_npc("academy", not academy.is_empty(), "monk", Color("5b4a8a"), 1.0, -0.035)
-	_npc("dojo", true, "ninja", Color("3d4a5c"), -1.0, 0.09)
+	_npc("dojo", true, "ninja", Color("3d4a5c"), -1.0, 0.07)
 	queue_redraw()
 
 
@@ -71,6 +88,8 @@ func _npc(tab: String, show: bool, look: String, col: Color, facing: float, dx: 
 
 
 func _place_npcs() -> void:
+	if _comp != null:
+		_comp.position = Vector2(size.x * X.spirits - 84, _ground() - 90 * 0.8)
 	for tab in _npcs:
 		var s = _npcs[tab]
 		var x = size.x * (X[tab] + float(s.get_meta("dx")))
@@ -98,7 +117,7 @@ func _ground() -> float:
 
 func _tab_at(pos: Vector2) -> String:
 	for tab in TABS:
-		if absf(pos.x - size.x * X[tab]) < size.x * 0.115 and pos.y > 20.0:
+		if absf(pos.x - size.x * X[tab]) < size.x * 0.1 and pos.y > 20.0:
 			return tab
 	return ""
 
@@ -138,11 +157,12 @@ func _draw() -> void:
 		if tab == selected or tab == _hover:
 			var cx = w * X[tab]
 			var a = 0.16 if tab == selected else 0.08
-			draw_colored_polygon(_ellipse(Vector2(cx, gy + 2), 120, 12), Color(1.0, 0.82, 0.45, a))
+			draw_colored_polygon(_ellipse(Vector2(cx, gy + 2), 100, 12), Color(1.0, 0.82, 0.45, a))
 	_forge(w * X.forge, gy)
 	_hall(w * X.trophies, gy)
 	_academy(w * X.academy, gy)
 	_dojo(w * X.dojo, gy)
+	_shrine(w * X.spirits, gy)
 	# Nombres
 	var font = get_theme_default_font()
 	for tab in TABS:
@@ -348,3 +368,30 @@ func _dojo(cx: float, gy: float) -> void:
 	draw_circle(head, 7.0, OUT)
 	draw_circle(head, 5.5, Color("d8c39a"))
 	draw_circle(head, 2.5, Color("c23b3b"))
+
+
+# --- Santuario de los espíritus ----------------------------------------------------------
+
+func _shrine(cx: float, gy: float) -> void:
+	# Torii pequeño delante
+	var red = Color("c23b3b")
+	var ox = cx + 58
+	_box(Rect2(ox - 18, gy - 46, 5, 46), red)
+	_box(Rect2(ox + 13, gy - 46, 5, 46), red)
+	_shape([Vector2(ox - 26, gy - 52), Vector2(ox + 26, gy - 52), Vector2(ox + 22, gy - 45), Vector2(ox - 22, gy - 45)], red)
+	_box(Rect2(ox - 18, gy - 38, 36, 4), red)
+	# Base de piedra y capilla de madera
+	_box(Rect2(cx - 34, gy - 14, 68, 14), Color("7a7470"))
+	var top = _house(cx, gy - 14, 50, 34, 18, Color("8a6a4a"), Color("3a2f45"), Color("d4af37") if spirits >= 5 else Color(0, 0, 0, 0))
+	_box(Rect2(cx - 10, gy - 40, 20, 24), Color("1b1424").lerp(Color("9fd8ff"), 0.15 + 0.1 * sin(t * 2.0)))
+	# Cuerda sagrada con papeles
+	draw_line(Vector2(cx - 26, top + 4), Vector2(cx + 26, top + 4), Color("e8dcc0"), 3.0)
+	for i in 3:
+		var x = cx - 14 + i * 14
+		_shape([Vector2(x - 2, top + 5), Vector2(x + 2, top + 5), Vector2(x + 3, top + 14), Vector2(x - 3, top + 12)], Color("f7f3ea"))
+	# Una llama espiritual flotando por cada espíritu que tienes
+	for i in spirits:
+		var a = t * 0.8 + TAU * i / maxf(1.0, spirits)
+		var p = Vector2(cx + cos(a) * 44.0, top - 18 + sin(a) * 10.0 + sin(t * 3.0 + i) * 3.0)
+		draw_circle(p, 7.0, Color(0.62, 0.85, 1.0, 0.18))
+		draw_circle(p, 3.2, Color(0.8, 0.94, 1.0, 0.85))

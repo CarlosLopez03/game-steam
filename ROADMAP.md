@@ -37,13 +37,13 @@ Del prototipo (0.1) a la primera versión publicable (1.0). Cada versión se pue
 - [x] Primeras pruebas con 3 o 4 jugadores externos: dónde se atascan, qué no entienden, en qué piso abandonan. Se hicieron simuladas (60 jugadores de 10 perfiles, ver `PLAYTEST.md`), y con ellas se ajustaron la dificultad, el Apoyo de la aldea y el premio por llevar trofeo. Las pruebas con personas reales quedan para la 0.5.
 
 ## 0.5 – Contenido
-- [ ] Segunda zona con enemigos y jefe nuevos.
-- [ ] Jefes con fases distintas (cambian patrones de ataque o escenario al bajar de vida).
-- [ ] Más jutsus y sinergias.
-- [ ] Varios personajes jugables con estilos distintos.
-- [ ] Mascotas o espíritus acompañantes (cosméticos o con bonos mínimos en la aldea).
-- [ ] Skins o cosméticos desbloqueables por mérito (completando retos difíciles).
-- [ ] Sistema de dificultad escalable (modificadores voluntarios tras ganar una incursión).
+- [x] Segunda zona con enemigos y jefe nuevos: Bosque de bambú encantado (pisos 10–18) tras un cruce opcional después de Kurogane; 6 comunes, 2 élites y Sayo, la Dama de la Niebla; estados nuevos Veneno y Niebla.
+- [x] Jefes con fases distintas (cambian patrones de ataque o escenario al bajar de vida): Kurogane 2 fases y Sayo 3, con ataques y escenario nuevos; además, un élite despertado al azar por mapa.
+- [x] Más jutsus y sinergias: 8 jutsus nuevos (4 en el sorteo y 4 en la academia), veneno y niebla para el jugador, 5 combos entre elementos y 6 jutsus definitivos (uno por elemento, desde el piso 6).
+- [x] Varios personajes jugables con estilos distintos: Kaito, Akane (kunoichi del veneno, al vencer a Kurogane) y Daigo (monje de piedra, al llegar al piso 13), cada uno con estadísticas, jutsus iniciales, pasiva y 2 exclusivos. Pendientes para más adelante: invocadora de rayo y espadachín ronin.
+- [x] Mascotas o espíritus acompañantes: 5 espíritus con un bono pequeño (esquiva, ryō, crítico, vida o chakra), uno a la vez, elegidos en la pestaña «Espíritus» de la aldea y visibles junto al ninja en combate; 3 por logro (vencer a Sayo, 60 entradas de la enciclopedia, 100 enemigos) y 2 de compra (150 de acero o de tinta).
+- [x] Skins por mérito: 2 por personaje (paleta y adorno propios), elegidas al escoger ninja. Una por ganar con él y otra por vencer a Sayo con una condición: Kaito sin comprar en la tienda, Akane rematándola con veneno y Daigo sin descansar en santuarios.
+- [x] Dificultad escalable: 10 Sellos por personaje (ganar en uno abre el siguiente), con reglas acumuladas y +10% de recursos por nivel. Se elige al escoger personaje y se combina con llevar un trofeo.
 - [ ] Semillas (Seeds): jugar o compartir una incursión concreta.
 - [ ] Tablón de logros y misiones de la aldea con recompensas extra o cosméticos.
 - [ ] Integración con Steam (GodotSteam) probada: logros y guardado en la nube.
@@ -51,7 +51,7 @@ Del prototipo (0.1) a la primera versión publicable (1.0). Cada versión se pue
 - [ ] Ajustes pendientes de la prueba simulada de la 0.4 (ver `PLAYTEST.md`):
   - H-4: gastos de final de partida; la academia se completa hacia la incursión 6–8 y luego sobran tinta y acero.
   - H-5: que el camino, la tienda y los eventos importen más; élites con mejor premio, tienda más valiosa o ryō más escaso (se acaba con ~100 ryō sin gastar).
-  - H-7: reforzar Prisión de agua, Kunai explosivo y Torrente, y los efectos "Empiezas con Guardia" y "Chakra al derrotar".
+  - ~~H-7: reforzar Prisión de agua, Kunai explosivo y Torrente, y los efectos "Empiezas con Guardia" y "Chakra al derrotar".~~ Hecho con los jutsus nuevos.
 
 ## 0.6 – Arte, sonido y pulido (Game Feel)
 - [ ] Sprites y animaciones finales.

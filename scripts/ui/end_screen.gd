@@ -18,11 +18,18 @@ var new_trophy := false   # primera vez que consigues este legendario
 var abandoned := false   # el jugador abandonó desde la pausa
 var codex_new := 0   # entradas nuevas en la enciclopedia
 var rewards: Dictionary = {}   # recursos de la aldea ganados (VillageDB.run_rewards)
+var new_characters: Array = []   # personajes desbloqueados en esta incursión
+var new_companions: Array = []   # espíritus conseguidos en esta incursión
+var new_skins: Array = []        # skins ganadas en esta incursión
+const BUTTONS_H := 78   # alto de la fila de botones del pie
+
+var new_seal := 0                # sello que se acaba de abrir para el personaje (0 = ninguno)
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg = ArenaBG.new()
+	bg.zone = Run.zone
 	add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var dim = ColorRect.new()
@@ -30,17 +37,27 @@ func _ready() -> void:
 	add_child(dim)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
+	# Contenido con desplazamiento (por si hay muchos avisos) y botones fijos abajo, siempre visibles.
+	var scroll = ScrollContainer.new()
+	add_child(scroll)
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.offset_top = 12
+	scroll.offset_bottom = -BUTTONS_H
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var center = CenterContainer.new()
-	add_child(center)
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.add_child(center)
 	var vb = VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 12)
+	vb.add_theme_constant_override("separation", 10)
 	center.add_child(vb)
 
-	var title_text = tr("¡Has derrotado a Kurogane!") if won else tr("Has caído en el piso %d") % (Run.floor_idx + 1)
+	var title_text = tr("Has caído en el piso %d") % Run.floor_num()
+	if won:
+		title_text = tr("¡Has derrotado a Sayo, la Dama de la Niebla!") if Run.bosses >= 2 else tr("¡Has derrotado a Kurogane!")
 	if abandoned:
-		title_text = tr("Abandonaste en el piso %d") % (Run.floor_idx + 1)
-	var title = UITheme.label(title_text, 48, UITheme.GOLD if won else UITheme.ACCENT, true)
+		title_text = tr("Abandonaste en el piso %d") % Run.floor_num()
+	var title = UITheme.label(title_text, 42, UITheme.GOLD if won else UITheme.ACCENT, true)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(title)
 	var floors = Run.floors_cleared(won)
@@ -56,6 +73,32 @@ func _ready() -> void:
 		var tot = UITheme.label(tr("Total: %d incursiones · %d victorias · mejor piso %d") % [int(s.runs), int(s.wins), int(s.best_floor)], 14, UITheme.MUTED)
 		tot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		vb.add_child(tot)
+	# Novedades desbloqueadas, juntas y en letra algo menor
+	var news = VBoxContainer.new()
+	news.add_theme_constant_override("separation", 2)
+	vb.add_child(news)
+	for cid in new_characters:
+		var c = VillageDB.PlayerDB.info(cid)
+		var nc = UITheme.label(tr("¡Nuevo personaje: %s, %s! Elígelo al empezar la próxima incursión.") % [tr(c.name), tr(c.title).to_lower()], 16, Color("7fe0a0"), true)
+		nc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		news.add_child(nc)
+	if new_seal > 0:
+		var who = tr(VillageDB.PlayerDB.info(Run.player.character).name)
+		var txt = tr("¡Se abre el Sello %d para %s! Elígelo al escoger personaje.") % [new_seal, who]
+		if new_seal == 1:
+			txt = tr("¡Se abren los Sellos para %s! Más dificultad y más recursos: elige el Sello 1 al escoger personaje.") % who
+		var ns = UITheme.label(txt, 16, Color("ff8a8a"), true)
+		ns.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		news.add_child(ns)
+	for sid in new_skins:
+		var sk = VillageDB.SkinDB.info(sid)
+		var sl = UITheme.label(tr("¡Nueva skin para %s: %s! Elígela al escoger personaje.") % [tr(VillageDB.PlayerDB.info(sk.owner).name), tr(sk.name)], 16, Color("f0c674"), true)
+		sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		news.add_child(sl)
+	for cid in new_companions:
+		var nl = UITheme.label(tr("¡Nuevo espíritu acompañante: %s! Llévalo desde la aldea.") % tr(VillageDB.CompanionDB.info(cid).name), 16, Color("9fd8ff"), true)
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		news.add_child(nl)
 
 	var names: Array = []
 	for id in Run.player.skills:
@@ -72,7 +115,7 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 24)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_child(row)
-	if won and not Run.trophy.is_empty():
+	if (won or Run.trophy_saved) and not Run.trophy.is_empty():
 		var tv = VBoxContainer.new()
 		tv.add_theme_constant_override("separation", 6)
 		row.add_child(tv)
@@ -83,28 +126,30 @@ func _ready() -> void:
 	if not rewards.is_empty():
 		row.add_child(_resources_panel())
 
-	var gap = Control.new()
-	gap.custom_minimum_size = Vector2(0, 16)
-	vb.add_child(gap)
-	var retry = Button.new()
-	retry.text = tr("Nueva incursión")
-	retry.custom_minimum_size = Vector2(300, 50)
-	retry.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	retry.pressed.connect(func(): retry_pressed.emit())
-	vb.add_child(retry)
-	var village = Button.new()
-	village.text = tr("Ir a la aldea")
-	village.custom_minimum_size = Vector2(300, 42)
-	village.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	village.pressed.connect(func(): village_pressed.emit())
-	vb.add_child(village)
+	# Botones en una fila fija al pie de la pantalla
+	var bar = HBoxContainer.new()
+	add_child(bar)
+	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bar.offset_top = -BUTTONS_H + 8
+	bar.offset_bottom = -16
+	bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	bar.add_theme_constant_override("separation", 16)
 	var menu = Button.new()
 	menu.text = tr("Menú principal")
-	menu.custom_minimum_size = Vector2(300, 42)
-	menu.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	menu.custom_minimum_size = Vector2(220, 46)
 	menu.pressed.connect(func(): menu_pressed.emit())
-	vb.add_child(menu)
-
+	bar.add_child(menu)
+	var village = Button.new()
+	village.text = tr("Ir a la aldea")
+	village.custom_minimum_size = Vector2(220, 46)
+	village.pressed.connect(func(): village_pressed.emit())
+	bar.add_child(village)
+	var retry = Button.new()
+	retry.text = tr("Nueva incursión")
+	retry.custom_minimum_size = Vector2(280, 46)
+	retry.pressed.connect(func(): retry_pressed.emit())
+	bar.add_child(retry)
+	retry.grab_focus.call_deferred()
 
 ## Tabla con lo ganado para la aldea: cada logro, lo que se pierde al caer y el total.
 func _resources_panel() -> Control:

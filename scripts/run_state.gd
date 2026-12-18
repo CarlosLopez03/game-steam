@@ -10,9 +10,13 @@ const ShopDB = preload("res://scripts/data/shop_db.gd")
 const ItemDB = preload("res://scripts/data/item_db.gd")
 const VillageDB = preload("res://scripts/data/village_db.gd")
 const CodexDB = preload("res://scripts/data/codex_db.gd")
+const ZoneDB = preload("res://scripts/data/zone_db.gd")
+const CompanionDB = preload("res://scripts/data/companion_db.gd")
+const SkinDB = preload("res://scripts/data/skin_db.gd")
 
 ## Probabilidad de botín al ganar un combate (los élites siempre dan, como mínimo raro).
 const LOOT_CHANCE := {"combat": 0.25, "event": 0.4, "elite": 1.0}
+const AWAKENED_GOLD := 1.5   # el élite despertado (segunda fase) da más ryō
 
 const REST_HEAL := 0.35
 const VICTORY_HEAL := 0.2
@@ -21,7 +25,10 @@ var player
 var map: Dictionary = {}
 var current := -1            # id del nodo actual (-1 = aún en la entrada)
 var visited: Array = []      # ids recorridos, en orden
-var floor_idx := 0           # fila del nodo actual
+var floor_idx := 0           # fila del nodo actual dentro de su zona (0-8); el piso real es depth()
+var zone := 0                # 0 = valle de Kurogane, 1 = bosque de bambú (ver ZoneDB)
+var bosses := 0              # jefes vencidos en esta incursión
+var trophy_saved := false    # el trofeo de Kurogane ya está en la sala (al seguir al bosque)
 var encounter: Dictionary = {}
 var event_id := ""
 var seen_events: Array = []
@@ -40,19 +47,39 @@ var codex_known: Dictionary = {}   # enciclopedia al empezar (claves vistas)
 var codex_new: Array = []          # claves descubiertas en esta incursión
 var codex_kills: Dictionary = {}   # enemigo -> vencidos en esta incursión
 var room_seed := 0           # azar fijo de la sala actual (al continuar, todo sale igual)
+# Para los retos de las skins (ver skin_db.gd)
+var bought := 0              # compras en la tienda
+var rested := 0              # descansos en santuarios
+var sayo_poison := false     # Sayo cayó por el daño del veneno
 var rng := RandomNumberGenerator.new()
 
 
-func new_run(p_mods := {}, p_owned := [], p_unlocked := [], p_known := {}) -> void:
+## Personaje si new_run no recibe uno (pantallas de prueba: --character=ID).
+var default_character := PlayerDB.DEFAULT
+var default_companion := ""   # ídem para el espíritu (--companion=ID)
+var default_skin := ""        # ídem para la skin (--skin=ID)
+
+
+func new_run(p_mods := {}, p_owned := [], p_unlocked := [], p_known := {}, p_character := "", p_companion := "", p_skin := "") -> void:
 	rng.randomize()
 	SkillDB.unlocked = p_unlocked   # jutsus de la academia que pueden salir
 	mods = p_mods
 	owned_trophies = p_owned
-	player = PlayerDB.create_player()
-	map = MapGen.generate(rng, float(mods.get("elite_weight", 1.0)))
+	player = PlayerDB.create_player(p_character if p_character != "" else default_character)
+	SkillDB.character = player.character   # sus exclusivos pueden salir
+	CompanionDB.apply(player, p_companion if p_companion != "" else default_companion)   # espíritu acompañante y su bono
+	if mods.has("start_hp"):   # Sello 9
+		player.max_hp = int(round(player.max_hp * float(mods.start_hp)))
+		player.hp = player.max_hp
+	var sk = p_skin if p_skin != "" else default_skin
+	player.skin = sk if String(SkinDB.info(sk).get("owner", "")) == player.character else ""
+	map = MapGen.generate(rng, float(mods.get("elite_weight", 1.0)), 0, int(mods.get("awakened", 1)))
 	current = -1
 	visited = []
 	floor_idx = 0
+	zone = 0
+	bosses = 0
+	trophy_saved = false
 	encounter = {}
 	event_id = ""
 	seen_events = []
@@ -66,13 +93,44 @@ func new_run(p_mods := {}, p_owned := [], p_unlocked := [], p_known := {}) -> vo
 	salvage = 0
 	node_cleared = false
 	room_seed = 0
+	bought = 0
+	rested = 0
+	sayo_poison = false
 	codex_known = p_known
 	codex_new = []
 	codex_kills = {}
 
 
+## Pisos de la incursión hasta el final de la zona actual (9 en el valle, 18 en el bosque).
 func total_floors() -> int:
-	return int(map.rows)
+	return ZoneDB.FLOORS * (zone + 1)
+
+
+## Piso real contando las zonas anteriores (0 = el primero). Para dificultad, botín y textos.
+func depth() -> int:
+	return zone * ZoneDB.FLOORS + floor_idx
+
+
+## Número de piso para mostrar (1-18).
+func floor_num() -> int:
+	return depth() + 1
+
+
+## Tras vencer al jefe de una zona: pasa a la siguiente, con su mapa y un respiro
+## (ZoneDB.ENTER_HEAL de la vida y todo el chakra).
+func enter_next_zone() -> void:
+	zone += 1
+	map = MapGen.generate(rng, float(mods.get("elite_weight", 1.0)), zone, int(mods.get("awakened", 1)))
+	current = -1
+	visited = []
+	floor_idx = 0
+	encounter = {}
+	event_id = ""
+	shop = []
+	from_event = false
+	node_cleared = false
+	player.heal(int(player.max_hp * ZoneDB.ENTER_HEAL))
+	player.chakra = player.max_chakra
 
 
 func node(id: int) -> Dictionary:
@@ -97,12 +155,18 @@ func enter(id: int) -> Dictionary:
 	encounter = {}
 	from_event = false
 	if n.kind in ["combat", "elite", "boss"]:
-		encounter = EnemyDB.encounter_for(n.kind, n.row, rng)
+		encounter = EnemyDB.encounter_for(n.kind, n.row, rng, zone)
+		if n.get("awakened", false):
+			encounter["awakened"] = true
 	elif n.kind == "event":
 		event_id = EventDB.pick(seen_events, rng)
 		seen_events.append(event_id)
 	elif n.kind == "shop":
-		shop = ShopDB.generate(player, n.row, rng)
+		shop = ShopDB.generate(player, depth(), rng)
+		var pk = float(mods.get("shop_price", 1.0))   # Sello 5
+		if pk != 1.0:
+			for it in shop:
+				it.price = int(ceil(int(it.price) * pk))
 	return n
 
 
@@ -115,7 +179,12 @@ func start_event_fight(fight: Dictionary) -> void:
 ## Ryō por ganar el combate actual. Lo suma y devuelve cuánto fue.
 func earn_combat_gold() -> int:
 	var kind = "event" if from_event else String(encounter.get("kind", "combat"))
-	var g = ShopDB.gold_for(kind, floor_idx, rng)
+	var g = ShopDB.gold_for(kind, depth(), rng)
+	if encounter.get("awakened", false) and not from_event:
+		g = int(round(g * AWAKENED_GOLD))
+	var cb = CompanionDB.bonus(player.companion, "gold")
+	if cb > 0.0:
+		g = int(ceil(g * (1.0 + cb)))
 	player.gold += g
 	return g
 
@@ -124,13 +193,15 @@ func earn_combat_gold() -> int:
 func roll_combat_loot() -> Dictionary:
 	var kind = "event" if from_event else String(encounter.get("kind", "combat"))
 	if kind == "boss":
+		if zone > 0:
+			return {}   # los jefes de las zonas siguientes dan recursos (ver VillageDB.REWARDS)
 		var drop = VillageDB.boss_trophy(owned_trophies, rng)
 		trophy = drop.item
 		trophy_repeat = drop.repeat
 		return trophy
 	if rng.randf() >= float(LOOT_CHANCE.get(kind, 0.0)):
 		return {}
-	var item = ItemDB.generate(floor_idx, rng, "", "", "raro" if kind == "elite" else "comun")
+	var item = ItemDB.generate(depth(), rng, "", "", "raro" if kind == "elite" else "comun")
 	loot.append(item)
 	return item
 
@@ -139,6 +210,7 @@ func roll_combat_loot() -> Dictionary:
 func buy(item: Dictionary, skill_id := "") -> void:
 	player.gold -= int(item.price)
 	item.sold = true
+	bought += 1
 	match String(item.type):
 		"skill":
 			apply_reward(String(item.id))
@@ -156,7 +228,7 @@ func buy(item: Dictionary, skill_id := "") -> void:
 
 ## Pisos superados: el actual cuenta si ganaste o si ya volviste al mapa tras superarlo.
 func floors_cleared(won := false) -> int:
-	return floor_idx + (1 if won or node_cleared else 0)
+	return depth() + (1 if won or node_cleared else 0)
 
 
 ## Resumen de logros para los recursos de la aldea (ver village_db.gd).
@@ -166,11 +238,13 @@ func run_summary(won: bool) -> Dictionary:
 		"kills": kills,
 		"elites": elites,
 		"events": seen_events.size(),
-		"boss": 1 if won else 0,
-		"repeat": 1 if won and trophy_repeat else 0,
+		"boss": 1 if bosses >= 1 else 0,
+		"boss2": 1 if bosses >= 2 else 0,
+		"repeat": 1 if bosses >= 1 and trophy_repeat else 0,
 		"salvage": salvage,
 		"codex": codex_new.filter(func(k): return CodexDB.is_entry(k)).size(),
 		"carried": 1 if mods.has("trophy") else 0,
+		"seal": int(mods.get("seal", 0)),
 	}
 
 
@@ -193,16 +267,20 @@ const PLAYER_FIELDS := ["id", "display_name", "is_player", "look", "color", "max
 const RUN_FIELDS := ["map", "current", "visited", "floor_idx", "encounter", "event_id", "seen_events", "shop",
 	"from_event", "loot", "trophy", "trophy_repeat", "owned_trophies", "mods", "kills", "elites", "salvage",
 	"node_cleared", "codex_known", "codex_new", "codex_kills"]
+## Campos del jugador añadidos después (0.5): si faltan, valen esto.
+const PLAYER_FIELDS_OPT := {"character": "kaito", "companion": "", "skin": ""}
+## Campos añadidos después (0.5): si faltan en un guardado antiguo, valen esto.
+const RUN_FIELDS_OPT := {"zone": 0, "bosses": 0, "trophy_saved": false, "bought": 0, "rested": 0, "sayo_poison": false}
 
 
 ## Estado completo para guardar. phase = pantalla a la que se vuelve; extra = datos de esa pantalla.
 func snapshot(phase: String, extra := {}) -> Dictionary:
 	var p := {}
-	for k in PLAYER_FIELDS:
+	for k in PLAYER_FIELDS + PLAYER_FIELDS_OPT.keys():
 		p[k] = player.get(k)
 	var d := {"format": RUN_FORMAT, "phase": phase, "extra": extra, "player": p,
 		"rng_seed": rng.seed, "rng_state": rng.state, "unlocked": SkillDB.unlocked.duplicate()}
-	for k in RUN_FIELDS:
+	for k in RUN_FIELDS + RUN_FIELDS_OPT.keys():
 		d[k] = get(k)
 	return d.duplicate(true)
 
@@ -213,11 +291,16 @@ func restore(d: Dictionary) -> bool:
 	if not _valid_snapshot(d):
 		return false
 	d = d.duplicate(true)
-	player = PlayerDB.create_player()
+	player = PlayerDB.create_player(String(d.player.get("character", PlayerDB.DEFAULT)))
 	for k in PLAYER_FIELDS:
 		player.set(k, d.player[k])
+	player.companion = String(d.player.get("companion", ""))   # sus bonos ya están en las estadísticas guardadas
+	player.skin = String(d.player.get("skin", ""))
+	SkillDB.character = player.character
 	for k in RUN_FIELDS:
 		set(k, d[k])
+	for k in RUN_FIELDS_OPT:
+		set(k, d.get(k, RUN_FIELDS_OPT[k]))
 	SkillDB.unlocked = Array(d.unlocked)
 	rng.seed = int(d.rng_seed)
 	rng.state = int(d.rng_state)
@@ -284,6 +367,15 @@ func add_codex_kill(id: String) -> void:
 	codex_kills[id] = int(codex_kills.get(id, 0)) + 1
 
 
+## Para pruebas: empieza directamente en la zona z (con su mapa).
+func debug_zone(z: int) -> void:
+	zone = clampi(z, 0, ZoneDB.count() - 1)
+	bosses = zone
+	map = MapGen.generate(rng, float(mods.get("elite_weight", 1.0)), zone, int(mods.get("awakened", 1)))
+	current = -1
+	floor_idx = 0
+
+
 ## Para pruebas: salta directamente a un nodo de combate de la fila indicada.
 func debug_jump(row: int) -> void:
 	var cands = map.nodes.filter(func(n): return n.row == row)
@@ -304,7 +396,7 @@ func is_last_floor() -> bool:
 
 func reward_options() -> Array:
 	var count = 4 if encounter.get("kind", "") == "elite" else 3
-	var opts = SkillDB.reward_options(player, count)
+	var opts = SkillDB.reward_options(player, count, depth())
 	for id in opts:
 		discover("skill:" + String(id))
 	return opts
@@ -325,8 +417,9 @@ func trainable_skills() -> Array:
 
 ## Respiro tras ganar un combate.
 func victory_heal() -> int:
-	return player.heal(int(player.max_hp * VICTORY_HEAL))
+	return player.heal(int(player.max_hp * VICTORY_HEAL * float(mods.get("victory_heal", 1.0))))
 
 
 func rest() -> int:
-	return player.heal(int(player.max_hp * REST_HEAL))
+	rested += 1
+	return player.heal(int(player.max_hp * REST_HEAL * float(mods.get("rest_heal", 1.0))))

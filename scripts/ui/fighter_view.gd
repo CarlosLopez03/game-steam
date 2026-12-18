@@ -9,6 +9,8 @@ const SkillDB = preload("res://scripts/data/skill_db.gd")
 const EnemyDB = preload("res://scripts/data/enemy_db.gd")
 const UITheme = preload("res://scripts/ui/ui_theme.gd")
 const SpriteScript = preload("res://scripts/ui/ninja_sprite.gd")
+const CompanionSprite = preload("res://scripts/ui/companion_sprite.gd")
+const SkinDB = preload("res://scripts/data/skin_db.gd")
 
 const W := 180.0
 const FEET_Y := 250.0
@@ -33,7 +35,16 @@ func setup(m) -> void:
 	sprite.look = m.look
 	sprite.base_color = m.color
 	sprite.facing = 1.0 if m.is_player else -1.0
+	if m.is_player and String(m.skin) != "":
+		SkinDB.apply(sprite, m.skin, m.color)
 	sprite.size = Vector2(W, FEET_Y)
+	if m.is_player and String(m.companion) != "":
+		# Espíritu acompañante, detrás del ninja (a su espalda)
+		var comp = CompanionSprite.new()
+		comp.kind = m.companion
+		comp.size = Vector2(70, 90)
+		comp.position = Vector2(-28, FEET_Y - 90)
+		add_child(comp)
 	add_child(sprite)
 	shown_hp = m.hp
 	shown_hp_f = m.hp

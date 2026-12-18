@@ -10,10 +10,11 @@ extends RefCounted
 
 const SkillDB = preload("res://scripts/data/skill_db.gd")
 const EnemyDB = preload("res://scripts/data/enemy_db.gd")
+const PlayerDB = preload("res://scripts/data/player_db.gd")
+const CompanionDB = preload("res://scripts/data/companion_db.gd")
 
 const MAX_ENEMIES := 3
-const ENRAGE_AT := 0.4       # el jefe entra en furia con esta fracción de vida
-const ENRAGE_POWER := 1.2    # multiplicador de daño en furia
+const FOG_DODGE := 0.4       # esquiva extra con Niebla (los ataques en área la ignoran)
 
 var player
 var enemies: Array = []
@@ -34,10 +35,18 @@ var _opening_done := false
 var enemy_mods: Dictionary = {}
 ## Modo entrenamiento (dojo): los muñecos no actúan, no caen y recuperan la vida cada turno.
 var training := false
+## Combos: elemento del último jutsu del jugador ("" al empezar) y el combo del jutsu en curso.
+var last_element := ""
+var _combo: Dictionary = {}
+## Pasiva del personaje (PlayerDB.PASSIVES) y si Llama viva ya dio chakra este turno.
+var sayo_poison := false   # Sayo cayó por el veneno en este combate
+var passive := ""
+var _llama_used := false
 
 
-## mods: dificultad extra de la incursión (VillageDB.run_mods): enemy_hp, enemy_power.
-func setup(p, enemy_ids: Array, p_floor: int, mods := {}) -> void:
+## mods: dificultad extra de la incursión (trofeo y sello, ver seal_db.gd): enemy_hp, enemy_power, boss_hp.
+## awakened: es el élite despertado del mapa (los élites del grupo tienen segunda fase).
+func setup(p, enemy_ids: Array, p_floor: int, mods := {}, awakened := false) -> void:
 	if fixed_seed >= 0:
 		rng.seed = fixed_seed
 	else:
@@ -46,6 +55,8 @@ func setup(p, enemy_ids: Array, p_floor: int, mods := {}) -> void:
 	player = p
 	floor_idx = p_floor
 	player.reset_for_combat()
+	player.chakra = mini(player.max_chakra, player.chakra + int(CompanionDB.bonus(player.companion, "start_chakra")))
+	passive = PlayerDB.passive_of(player.character) if player.character != "" else ""
 	for slot in player.equipment:
 		var it: Dictionary = player.equipment[slot]
 		if it.has("effect"):
@@ -54,15 +65,17 @@ func setup(p, enemy_ids: Array, p_floor: int, mods := {}) -> void:
 			_fx.append(fx)
 	_free_jutsu = fx_total("first_free") > 0
 	for id in enemy_ids:
-		enemies.append(_spawn(id))
+		enemies.append(_spawn(id, awakened))
 	for e in enemies:
 		_choose_intent(e)
 
 
 ## Crea un enemigo aplicando la dificultad extra de la incursión.
-func _spawn(id: String):
-	var e = EnemyDB.create(id, floor_idx)
+func _spawn(id: String, awakened := false):
+	var e = EnemyDB.create(id, floor_idx, awakened)
 	var hp_k = float(enemy_mods.get("enemy_hp", 0.0))
+	if e.is_boss:   # Sello 7
+		hp_k += float(enemy_mods.get("boss_hp", 0.0))
 	if hp_k != 0.0:
 		e.max_hp = maxi(1, int(round(e.max_hp * (1.0 + hp_k))))
 		e.hp = e.max_hp
@@ -108,18 +121,30 @@ func begin_player_turn() -> Array:
 	if training:
 		for e in enemies:
 			e.hp = e.max_hp
+	_llama_used = false
 	player_can_act = _start_turn(player)
 	if not _opening_done:
 		_opening_done = true
+		if passive == "cuerpo_roca" and player.alive():
+			_log(tr("Cuerpo de roca: empiezas con Guardia."))
+			_apply(player, "guard", 1)
 		if fx_total("start_guard") > 0 and player.alive():
 			_log(tr("%s te protege.") % _fx_item("start_guard"))
-			_apply(player, "guard", 1)
+			_apply(player, "guard", 2)
 		if _free_jutsu:
 			_log(tr("%s: tu primer jutsu no cuesta chakra.") % _fx_item("first_free"))
 	if not player_can_act and player.alive():
 		_end_turn(player)
 	_check_end()
 	return _flush()
+
+
+## Combo que dispararía el jutsu ahora (solo los de ataque, tras otro elemento): {} si ninguno.
+func combo_preview(skill_id: String) -> Dictionary:
+	var s = SkillDB.SKILLS[skill_id]
+	if not (String(s.get("target", "enemy")) in ["enemy", "all_enemies"]):
+		return {}
+	return SkillDB.combo_for(last_element, String(s.element))
 
 
 ## Devuelve "" si el jutsu se puede usar, o el motivo por el que no.
@@ -148,7 +173,10 @@ func player_use(skill_id: String, target) -> Array:
 	player.chakra -= cost
 	if s.cd > 0:
 		player.cooldowns[skill_id] = s.cd + 1
+	_combo = combo_preview(skill_id)
+	last_element = String(s.element)
 	_execute(player, s, lvl, target)
+	_combo = {}
 	var elem_gain = int(fx_total("element_chakra", String(s.element)))
 	if elem_gain > 0 and player.alive():
 		_gain_chakra(player, elem_gain)
@@ -189,7 +217,9 @@ func _enemy_act(e) -> void:
 	if m.has("then"):
 		e.next_forced = m.then
 	if m.has("summon"):
-		if alive_enemies().size() < MAX_ENEMIES:
+		for i in int(m.get("summon_count", 1)):
+			if alive_enemies().size() >= MAX_ENEMIES:
+				break
 			var s = _spawn(m.summon)
 			_choose_intent(s)
 			enemies.append(s)
@@ -255,8 +285,18 @@ func _start_turn(c) -> bool:
 	if bleed > 0 and c.alive():
 		_dot(c, bleed * (1 + bleed_bonus), "bleed")
 		c.add_status("bleed", -1)
+	var poison = c.get_status("poison")   # no baja solo (ver STATUSES)
+	if poison > 0 and c.alive():
+		_dot(c, poison * (1 + (0 if c.is_player else int(fx_total("dot_bonus", "poison")))), "poison")
 	if c.get_status("guard") > 0:
 		c.add_status("guard", -1)
+	c.fog_start = c.get_status("fog") > 0
+	c.statuses.erase("fog")   # la niebla dura hasta su turno
+	if c.regen > 0 and c.alive():
+		var healed = c.heal(c.regen)
+		if healed > 0:
+			_events.append({"type": "heal", "who": c, "amount": healed})
+			_log(tr("%s se regenera: [color=#7fe0a0]+%d[/color].") % [_name(c), healed])
 	if not c.alive():
 		return false
 	if c.get_status("stun") > 0:
@@ -303,6 +343,15 @@ func _execute(user, s: Dictionary, lvl: int, target) -> void:
 			gear_mult += fx_total("melee_dmg")
 		if target_kind == "all_enemies":
 			gear_mult += fx_total("aoe_dmg")
+	var combo := "" if not user.is_player else String(_combo.get("id", ""))
+	if combo != "":
+		_events.append({"type": "combo", "who": user, "name": _combo.name})
+		_log("[color=#ffd84a]%s[/color]" % (tr("¡Combo! %s: %s") % [tr(_combo.name), tr(_combo.desc)]))
+		if combo == "shock":
+			gear_mult += 0.5
+	if special == "from_fog" and user.fog_start:
+		gear_mult *= 2.0
+		_log(tr("¡Atacas desde la niebla!"))
 	_log(tr("%s usa [b]%s[/b].") % [_name(user), tr(s.name)])
 	_events.append({
 		"type": "action", "who": user, "skill": s.name,
@@ -316,7 +365,7 @@ func _execute(user, s: Dictionary, lvl: int, target) -> void:
 			if s.get("power", 0) > 0:
 				var base = float(s.power) * mult * gear_mult
 				if user.is_player:
-					for st in ["burn", "bleed"]:
+					for st in ["burn", "bleed", "poison"]:
 						if t.get_status(st) > 0:
 							base *= 1.0 + fx_total("vs_status", st)
 				if special == "bonus_vs_bleed" and t.get_status("bleed") > 0:
@@ -329,21 +378,45 @@ func _execute(user, s: Dictionary, lvl: int, target) -> void:
 					base *= 2.5
 					_log(tr("¡Ejecución!"))
 				if special == "detonate_burn" and t.get_status("burn") > 0:
-					base += t.get_status("burn") * 6
+					base += t.get_status("burn") * 8
 					t.statuses.erase("burn")
 					_log(tr("¡Las quemaduras detonan!"))
-				landed = _hit(user, t, base)
+				if special == "detonate_poison" and t.get_status("poison") > 0:
+					base += t.get_status("poison") * SkillDB.POISON_DETONATE
+					_log(tr("¡El veneno arde!"))
+				if combo == "lava" and t.get_status("burn") > 0:
+					base *= 1.5
+				if special == "missing_hp":
+					base += (user.max_hp - user.hp) / 4.0
+				# hits: golpes seguidos (Cuervo tengu); basta con que acierte uno
+				landed = false
+				for i in int(s.get("hits", 1)):
+					if t.alive():
+						landed = _hit(user, t, base, target_kind == "all_enemies", combo == "phantom") or landed
 			if landed and t.alive():
 				var apply = s.get("apply", {})
 				for k in apply:
 					var amount = int(apply[k])
-					if k in ["burn", "bleed"]:
+					if k in ["burn", "bleed", "poison"]:
 						amount += lvl - 1
 						if user.is_player:
 							amount += int(fx_total("extra_status", k))
 					_apply(t, k, amount)
 				if s.has("stun_chance") and rng.randf() < float(s.stun_chance):
 					_apply(t, "stun", 1)
+				if special == "double_poison" and t.get_status("poison") > 0:
+					_log(tr("¡El veneno se duplica!"))
+					_apply(t, "poison", t.get_status("poison"))
+				if special == "stun_if_guard" and user.get_status("guard") > 0:
+					_apply(t, "stun", 1)
+				match combo:
+					"shock":
+						if t == targets[0]:
+							_apply(t, "stun", 1)
+					"firestorm":
+						_apply(t, "burn", 2)
+					"mud":
+						_apply(t, "weak", 1)
 			if landed and s.has("heal"):
 				# Jutsu de ataque que además cura a quien lo usa (Llama devoradora)
 				var heal_mult = 1.0 + (fx_total("heal_bonus") if user.is_player else 0.0)
@@ -351,12 +424,19 @@ func _execute(user, s: Dictionary, lvl: int, target) -> void:
 				if drained > 0:
 					_events.append({"type": "heal", "who": user, "amount": drained})
 					_log(tr("%s recupera [color=#7fe0a0]%d[/color] de vida.") % [_name(user), drained])
+				_cure_poison(user)
 		elif s.has("heal"):
 			var heal_mult = 1.0 + (fx_total("heal_bonus") if user.is_player else 0.0)
 			var healed = t.heal(int(round(float(s.heal) * mult * heal_mult)))
 			if healed > 0:
 				_events.append({"type": "heal", "who": t, "amount": healed})
 				_log(tr("%s recupera [color=#7fe0a0]%d[/color] de vida.") % [_name(t), healed])
+			_cure_poison(t)
+		if not hostile and target_kind == "allies":
+			# Apoyo a los aliados: estados sobre todos (Niebla del santuario, Muro de bambú)
+			var ally_apply = s.get("apply", {})
+			for k in ally_apply:
+				_apply(t, k, int(ally_apply[k]))
 
 	# Efectos sobre quien lo usa
 	if s.has("chakra_gain") and user.max_chakra > 0:
@@ -366,7 +446,7 @@ func _execute(user, s: Dictionary, lvl: int, target) -> void:
 	for k in self_apply:
 		_apply(user, k, int(self_apply[k]))
 	if special == "cleanse":
-		for k in ["burn", "bleed", "weak", "seal"]:
+		for k in ["burn", "bleed", "weak", "seal", "poison"]:
 			user.statuses.erase(k)
 		_log(tr("%s se purifica.") % _name(user))
 	if special == "spread_burn":
@@ -380,8 +460,21 @@ func _execute(user, s: Dictionary, lvl: int, target) -> void:
 				_apply(o, "burn", int(ceil(max_burn / 2.0)))
 
 
-func _hit(attacker, t, base: float) -> bool:
-	if rng.randf() < t.dodge:
+## Curarse quita el veneno.
+func _cure_poison(c) -> void:
+	if c.get_status("poison") > 0:
+		c.statuses.erase("poison")
+		_log(tr("%s se libra del veneno.") % _name(c))
+
+
+## area: ataque a todos (no falla contra la Niebla). sure: no puede fallar (Corte fantasma).
+func _hit(attacker, t, base: float, area := false, sure := false) -> bool:
+	var dodge = t.dodge
+	if t.get_status("fog") > 0 and not area:
+		dodge += FOG_DODGE
+	if sure:
+		dodge = 0.0
+	if rng.randf() < dodge:
 		_events.append({"type": "miss", "who": t})
 		_log(tr("%s esquiva el ataque.") % _name(t))
 		return false
@@ -392,6 +485,10 @@ func _hit(attacker, t, base: float) -> bool:
 	if marked:
 		dmg *= 1.6
 		t.statuses.erase("mark")
+	if attacker.is_player and passive == "toxina" and t.get_status("poison") > 0:
+		dmg *= 1.0 + PlayerDB.TOXINA_BONUS
+	if t.is_player and passive == "cuerpo_roca":
+		dmg *= 1.0 - PlayerDB.CUERPO_ROCA_REDUCTION
 	var crit = rng.randf() < attacker.crit_chance
 	if crit:
 		dmg *= 1.5
@@ -417,6 +514,8 @@ func _gain_chakra(c, amount: int) -> void:
 
 func _dot(c, amount: int, kind: String) -> void:
 	c.take_damage(amount)
+	if kind == "poison" and c.id == "sayo" and not c.alive():
+		sayo_poison = true   # reto de la skin «Víbora de jade»
 	_events.append({"type": "damage", "who": c, "amount": amount, "crit": false, "kind": kind})
 	_log(tr("%s sufre %d por %s.") % [_name(c), amount, tr(SkillDB.STATUSES[kind].name)])
 	_after_damage(c)
@@ -432,12 +531,41 @@ func _after_damage(c) -> void:
 		if not c.is_player:
 			kills += 1
 			_on_kill()
+			if not c.death_burst.is_empty() and player.alive():
+				_death_burst(c)
 		return
-	if c.can_enrage and not c.enraged and c.hp <= c.max_hp * ENRAGE_AT:
-		c.enraged = true
-		c.power *= ENRAGE_POWER
-		_events.append({"type": "enrage", "who": c})
-		_log("[color=#ff5050]%s[/color]" % (tr("¡%s entra en furia! Su daño aumenta.") % tr(c.display_name)))
+	_check_phase(c)
+
+
+## Cambio de fase (jefes y élite despertado): al bajar del umbral cambia de movimientos.
+## Un golpe grande puede saltarse una fase: se queda con la última que corresponda.
+func _check_phase(c) -> void:
+	var reached = c.phase
+	while reached < c.phases.size() and c.hp <= c.max_hp * float(c.phases[reached].at):
+		reached += 1
+	if reached == c.phase:
+		return
+	c.phase = reached
+	var ph: Dictionary = c.phases[reached - 1]
+	c.moves = ph.moves
+	c.last_move = ""
+	# Lo que tenía anunciado cambia, salvo un golpe que ya está cargando
+	var charging = c.next_forced != "" or String(c.intent.get("intent", "")) == "charge"
+	if not charging and not c.intent.is_empty():
+		_choose_intent(c)
+	_events.append({"type": "phase", "who": c, "phase": reached, "name": ph.name, "boss": c.is_boss})
+	_log("[color=#ff5050]%s[/color]" % (tr("¡%s cambia! %s.") % [tr(c.display_name), tr(ph.name)]))
+
+
+## Un enemigo que explota al morir (Farol errante): golpea al jugador y le aplica estados.
+func _death_burst(c) -> void:
+	var b: Dictionary = c.death_burst
+	_log(tr("¡%s estalla!") % _name(c))
+	_events.append({"type": "action", "who": c, "skill": "Estallido", "element": "fuego",
+		"targets": [player], "melee": false, "support": false})
+	if _hit(c, player, float(b.get("power", 0))) and player.alive():
+		for k in b.get("apply", {}):
+			_apply(player, k, int(b.apply[k]))
 
 
 ## Efectos de equipo al derrotar a un enemigo.
@@ -465,13 +593,18 @@ func _apply(t, key: String, amount: int) -> void:
 	match key:
 		"stun", "mark":
 			t.statuses[key] = 1
-		"guard":
+		"guard", "fog":
 			t.statuses[key] = maxi(t.get_status(key), amount)
 		_:
 			t.add_status(key, amount)
 	_events.append({"type": "status", "who": t, "status": key, "amount": amount})
 	var info = SkillDB.STATUSES[key]
 	_log("%s: [color=#%s]%s[/color] x%d." % [_name(t), info.color, tr(info.name), amount])
+	# Llama viva (Kaito): quemar a un enemigo devuelve chakra, una vez por turno
+	if key == "burn" and not t.is_player and passive == "llama_viva" and not _llama_used and player.alive():
+		_llama_used = true
+		_log(tr("Llama viva: +%d de chakra.") % PlayerDB.LLAMA_VIVA_CHAKRA)
+		_gain_chakra(player, PlayerDB.LLAMA_VIVA_CHAKRA)
 
 
 func _check_end() -> void:

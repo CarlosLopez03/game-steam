@@ -7,6 +7,7 @@ extends SceneTree
 ## Uso:  godot --headless --path . -s res://tests/playtest_sim.gd [-- --players=6 --runs=10 --seed=1]
 ##   --only=Táctica,Novata      solo esos perfiles
 ##   --set=village:nada,carry:nunca   cambia decisiones de todos los perfiles (experimentos)
+##   --character=ID             todos juegan con ese personaje (kaito, akane, daigo; sin mirar si está desbloqueado)
 ##   --maxed                    empiezan con la aldea al máximo (herrería 5/5/5 y academia completa)
 ## No toca tus datos: los perfiles van a user://playtest_sim/ y se borran al terminar.
 
@@ -31,36 +32,37 @@ const CodexDB = preload("res://scripts/data/codex_db.gd")
 ##   shop    nada | azar | normal | cauta
 ##   village nada | azar | herreria | academia | equilibrada
 ##   carry   nunca | siempre | tras_ganar
+##   forest  tras vencer a Kurogane: siempre | nunca | sano (sigue si le queda ≥ 50% de vida)
 const PERSONAS := {
 	"Novata": {"fight": "novata", "path": "azar", "reward": "azar", "event": "azar", "rest": "azar",
-		"loot": "novata", "shop": "azar", "village": "azar", "carry": "nunca",
+		"loot": "novata", "shop": "azar", "village": "azar", "carry": "nunca", "forest": "siempre",
 		"desc": "Primera vez: pulsa jutsus y caminos casi al azar"},
 	"Táctica": {"fight": "tactica", "path": "segura", "reward": "potente", "event": "azar", "rest": "normal",
-		"loot": "puntuacion", "shop": "normal", "village": "equilibrada", "carry": "tras_ganar",
+		"loot": "puntuacion", "shop": "normal", "village": "equilibrada", "carry": "tras_ganar", "forest": "sano",
 		"desc": "Juega con cabeza y usa toda la aldea"},
 	"Agresiva": {"fight": "agresiva", "path": "elites", "reward": "potente", "event": "arriesgada", "rest": "entrenar",
-		"loot": "puntuacion", "shop": "normal", "village": "herreria", "carry": "siempre",
+		"loot": "puntuacion", "shop": "normal", "village": "herreria", "carry": "siempre", "forest": "siempre",
 		"desc": "Busca élites, siempre el golpe más fuerte, lleva trofeo"},
 	"Cauta": {"fight": "cauta", "path": "segura", "reward": "mejorar", "event": "segura", "rest": "curar",
-		"loot": "puntuacion", "shop": "cauta", "village": "herreria", "carry": "nunca",
+		"loot": "puntuacion", "shop": "cauta", "village": "herreria", "carry": "nunca", "forest": "nunca",
 		"desc": "Evita riesgos, cura pronto, nunca lleva trofeo"},
 	"Coleccionista": {"fight": "tactica", "path": "eventos", "reward": "nuevos", "event": "arriesgada", "rest": "normal",
-		"loot": "puntuacion", "shop": "normal", "village": "academia", "carry": "nunca",
+		"loot": "puntuacion", "shop": "normal", "village": "academia", "carry": "nunca", "forest": "siempre",
 		"desc": "Quiere verlo todo: muchos jutsus, eventos, academia"},
 	"Pirómana": {"fight": "tactica", "path": "azar", "reward": "fuego", "event": "azar", "rest": "entrenar",
-		"loot": "puntuacion", "shop": "normal", "village": "equilibrada", "carry": "tras_ganar",
+		"loot": "puntuacion", "shop": "normal", "village": "equilibrada", "carry": "tras_ganar", "forest": "sano",
 		"desc": "Mazo de fuego y quemaduras"},
 	"Tormenta": {"fight": "tactica", "path": "azar", "reward": "viento", "event": "azar", "rest": "normal",
-		"loot": "puntuacion", "shop": "normal", "village": "equilibrada", "carry": "tras_ganar",
+		"loot": "puntuacion", "shop": "normal", "village": "equilibrada", "carry": "tras_ganar", "forest": "sano",
 		"desc": "Viento, rayo y sangrado"},
 	"Mercader": {"fight": "tactica", "path": "tiendas", "reward": "potente", "event": "segura", "rest": "normal",
-		"loot": "desmantelar", "shop": "normal", "village": "herreria", "carry": "tras_ganar",
+		"loot": "desmantelar", "shop": "normal", "village": "herreria", "carry": "tras_ganar", "forest": "sano",
 		"desc": "Vive de la tienda y desmantela todo lo que sobra"},
 	"Prisas": {"fight": "agresiva", "path": "izquierda", "reward": "saltar", "event": "segura", "rest": "curar",
-		"loot": "dejar", "shop": "nada", "village": "nada", "carry": "nunca",
+		"loot": "dejar", "shop": "nada", "village": "nada", "carry": "nunca", "forest": "nunca",
 		"desc": "Pasa de todo: no aprende, no equipa, no usa la aldea"},
 	"Apostadora": {"fight": "tactica", "path": "eventos", "reward": "azar", "event": "arriesgada", "rest": "azar",
-		"loot": "puntuacion", "shop": "azar", "village": "azar", "carry": "siempre",
+		"loot": "puntuacion", "shop": "azar", "village": "azar", "carry": "siempre", "forest": "siempre",
 		"desc": "Siempre la opción arriesgada y siempre con trofeo"},
 }
 
@@ -75,6 +77,8 @@ var rng := RandomNumberGenerator.new()
 var run: Node
 var overrides := {}
 var maxed := false
+var character := "kaito"
+var seal := 0
 var S: Dictionary = {}        # estadísticas por perfil
 
 
@@ -89,6 +93,8 @@ func _init() -> void:
 	seed(int(args.get("seed", 1)))
 	run = RunState.new()
 	maxed = args.has("maxed")
+	character = String(args.get("character", "kaito"))
+	seal = int(args.get("seal", 0))   # --seal=N: todas las incursiones con el Sello N
 	if args.has("set"):
 		for pair in String(args.set).split(","):
 			overrides[pair.get_slice(":", 0)] = pair.get_slice(":", 1)
@@ -113,7 +119,8 @@ func _new_stats() -> Dictionary:
 		"codex_end": 0.0, "gold_left": 0, "bought": 0, "salvage": 0, "elites": 0, "stuck": 0, "secs": 0.0,
 		"loss_streak3": 0, "skills_end": {}, "skills_win": {}, "effects_end": {}, "effects_win": {},
 		"event_picks": {}, "carry_runs": 0, "carry_wins": 0, "skills_count": 0, "hp_lost_events": 0,
-		"killers": {}, "resources_end": {"acero": 0, "tinta": 0}}
+		"killers": {}, "resources_end": {"acero": 0, "tinta": 0},
+		"forest": 0, "wins2": 0, "boss2_reached": 0, "boss2_hp": 0.0, "forest_hp": 0.0}
 
 
 # --- Carrera de un jugador -------------------------------------------------------------
@@ -172,7 +179,7 @@ func _career(pname: String, idx: int) -> void:
 ## Una incursión completa. Devuelve {won, floor}.
 func _play_run(P: Dictionary, st: Dictionary, save) -> Dictionary:
 	var carry = save.carried_trophy()
-	run.new_run(VillageDB.run_mods(carry), save.owned_trophies(), save.unlocked_skills(), save.codex_seen())
+	run.new_run(VillageDB.SealDB.merge(VillageDB.run_mods(carry), VillageDB.SealDB.mods(seal)), save.owned_trophies(), save.unlocked_skills(), save.codex_seen(), character)
 	VillageDB.equip_forge(run.player, save.forge_levels())
 	if carry != "":
 		ItemDB.equip_keep_old(run.player, VillageDB.weakened_trophy(carry))
@@ -212,16 +219,29 @@ func _play_run(P: Dictionary, st: Dictionary, save) -> Dictionary:
 		secs += res.turns * SEC_PER_TURN
 		if not res.won:
 			dead = true
-			var key = "Piso %d · %s" % [run.floor_idx + 1, "evento" if run.from_event else String(run.encounter.kind)]
+			var key = "Piso %d · %s" % [run.floor_num(), "evento" if run.from_event else String(run.encounter.kind)]
 			st.deaths[key] = int(st.deaths.get(key, 0)) + 1
-			st.death_floor[run.floor_idx + 1] = int(st.death_floor.get(run.floor_idx + 1, 0)) + 1
+			st.death_floor[run.floor_num()] = int(st.death_floor.get(run.floor_num(), 0)) + 1
 			var group = ", ".join(Array(run.encounter.enemies).map(func(e): return EnemyDB.ENEMIES[e].name))
 			st.killers[group] = int(st.killers.get(group, 0)) + 1
 			break
 		if run.is_last_floor():
+			run.bosses += 1
 			run.roll_combat_loot()
-			won = true
-			break
+			if run.ZoneDB.is_last(run.zone) or not _go_forest(P, p):
+				won = true
+				break
+			# Al bosque, como main._enter_next_zone: el trofeo ya se guarda y pasa al botín
+			if not run.trophy.is_empty():
+				save.add_trophy(run.trophy)
+				run.trophy_saved = true
+				run.loot.append(run.trophy.duplicate(true))
+			run.enter_next_zone()
+			st.forest += 1
+			st.forest_hp += float(p.hp) / p.max_hp
+			_invariants(p, "bosque")
+			_loot(P, st)
+			continue
 		run.victory_heal()
 		run.earn_combat_gold()
 		run.roll_combat_loot()
@@ -230,10 +250,12 @@ func _play_run(P: Dictionary, st: Dictionary, save) -> Dictionary:
 	run.scan_codex()
 	# Fin de la incursión, como _show_end
 	var rewards = VillageDB.run_rewards(run.run_summary(won), won, save.loss_streak())
-	if won and not run.trophy.is_empty():
+	if won and not run.trophy.is_empty() and not run.trophy_saved:
 		save.add_trophy(run.trophy)
+	if won and run.bosses >= 2:
+		st.wins2 += 1
 	save.add_codex(run.codex_new, run.codex_kills)
-	save.record_run(won, run.floor_idx + 1, run.kills)
+	save.record_run(won, run.floor_num(), run.kills)
 	save.add_resources(rewards.total)
 	st.acero += int(rewards.total.acero)
 	st.tinta += int(rewards.total.tinta)
@@ -254,17 +276,27 @@ func _play_run(P: Dictionary, st: Dictionary, save) -> Dictionary:
 			st.effects_end[eid] = int(st.effects_end.get(eid, 0)) + 1
 			if won:
 				st.effects_win[eid] = int(st.effects_win.get(eid, 0)) + 1
-	return {"won": won, "floor": run.floor_idx + 1, "dead": dead}
+	return {"won": won, "floor": run.floor_num(), "dead": dead}
+
+
+## ¿Sigue al bosque tras vencer a Kurogane?
+func _go_forest(P: Dictionary, p) -> bool:
+	match String(P.get("forest", "siempre")):
+		"nunca":
+			return false
+		"sano":
+			return p.hp >= p.max_hp * 0.5
+	return true
 
 
 # --- Combate ---------------------------------------------------------------------------
 
 func _combat(P: Dictionary, st: Dictionary, p) -> Dictionary:
 	var m = CombatManager.new()
-	m.setup(p, run.encounter.enemies, run.floor_idx, run.mods)
+	m.setup(p, run.encounter.enemies, run.depth(), run.mods, bool(run.encounter.get("awakened", false)))
 	if String(run.encounter.kind) == "boss":
-		st.boss_reached += 1
-		st.boss_hp += float(p.hp) / p.max_hp
+		st["boss_reached" if run.zone == 0 else "boss2_reached"] += 1
+		st["boss_hp" if run.zone == 0 else "boss2_hp"] += float(p.hp) / p.max_hp
 	var guard = 0
 	while not m.finished and guard < RUN_LIMIT_TURNS:
 		guard += 1
@@ -280,7 +312,7 @@ func _combat(P: Dictionary, st: Dictionary, p) -> Dictionary:
 		_invariants(p, "combate")
 	if guard >= RUN_LIMIT_TURNS:
 		st.stuck += 1
-		errors.append("Combate atascado: %s en el piso %d" % [str(run.encounter.enemies), run.floor_idx + 1])
+		errors.append("Combate atascado: %s en el piso %d" % [str(run.encounter.enemies), run.floor_num()])
 	st.combats += 1
 	st.turns += m.turn
 	st.max_turns = maxi(st.max_turns, m.turn)
@@ -311,7 +343,7 @@ func _pick(P: Dictionary, p, m) -> Array:
 			var attacks = usable.filter(func(id): return SkillDB.SKILLS[id].has("power"))
 			if attacks.is_empty():
 				return [usable[0], target]
-			attacks.sort_custom(func(a, b): return _dmg(a, p) > _dmg(b, p))
+			attacks.sort_custom(func(a, b): return _dmg(a, p, m, target) > _dmg(b, p, m, target))
 			return [attacks[0], target]
 		"cauta":
 			if p.hp < p.max_hp * 0.6:
@@ -330,15 +362,41 @@ func _pick(P: Dictionary, p, m) -> Array:
 			if h in usable:
 				return [h, target]
 	# Rayo conductor sobre un debilitado; ejecución sobre el más herido
-	usable.sort_custom(func(a, b): return _dmg(a, p) * (2 if a == "rayo_conductor" and target.get_status("weak") > 0 else 1) \
-		> _dmg(b, p) * (2 if b == "rayo_conductor" and target.get_status("weak") > 0 else 1))
+	usable.sort_custom(func(a, b): return _dmg(a, p, m, target) * (2 if a == "rayo_conductor" and target.get_status("weak") > 0 else 1) \
+		> _dmg(b, p, m, target) * (2 if b == "rayo_conductor" and target.get_status("weak") > 0 else 1))
 	return [usable[0], target]
 
 
 ## Daño aproximado de un jutsu (para ordenar): potencia + estados, área cuenta doble.
-func _dmg(id: String, p) -> float:
+## Con el combate (m) y el objetivo, cuenta también veneno, niebla y combos.
+func _dmg(id: String, p, m = null, target = null) -> float:
 	var s = SkillDB.SKILLS[id]
-	var v = float(s.get("power", 0)) + 2.0 * float(s.get("apply", {}).get("burn", 0)) + 1.5 * float(s.get("apply", {}).get("bleed", 0))
+	var apply: Dictionary = s.get("apply", {})
+	var v = float(s.get("power", 0)) * int(s.get("hits", 1)) + 2.0 * float(apply.get("burn", 0)) \
+		+ 1.5 * float(apply.get("bleed", 0)) + 2.5 * float(apply.get("poison", 0)) + 4.0 * float(apply.get("stun", 0))
+	if s.has("chakra_gain") and not s.has("power"):
+		v = 6.0   # Paso en la niebla: algo mejor que nada, peor que atacar
+	var special = String(s.get("special", ""))
+	if target != null:
+		if special == "detonate_poison":
+			v += SkillDB.POISON_DETONATE * target.get_status("poison")
+		if special == "detonate_burn":
+			v += 8.0 * target.get_status("burn")
+		if special == "double_poison":
+			v += 2.5 * target.get_status("poison")
+	if special == "stun_if_guard" and p.get_status("guard") > 0:
+		v += 6.0
+	if special == "missing_hp":
+		v += (p.max_hp - p.hp) / 4.0
+	if special == "from_fog" and p.fog_start:
+		v *= 2.0
+	if m != null:
+		match String(m.combo_preview(id).get("id", "")):
+			"shock": v = v * 1.5 + 6.0
+			"firestorm": v += 4.0
+			"mud": v += 3.0
+			"lava": v *= 1.5 if target != null and target.get_status("burn") > 0 else 1.0
+			"phantom": v += 2.0
 	if String(s.get("target", "")) == "all_enemies":
 		v *= 1.8
 	return v * (1.0 + 0.3 * (int(p.skill_levels.get(id, 1)) - 1))
@@ -437,7 +495,7 @@ func _event(P: Dictionary, st: Dictionary, p) -> Dictionary:
 	for j in opt.outcomes.size():
 		if String(opt.outcomes[j].text) == String(outcome.text):
 			run.discover(CodexDB.outcome_key(run.event_id, choice, j))
-	EventDB.apply(outcome.effects, p, run.rng, run.floor_idx, run.loot)
+	EventDB.apply(outcome.effects, p, run.rng, run.depth(), run.loot)
 	return outcome.effects.get("fight", {})
 
 
@@ -615,6 +673,14 @@ func _report(ms: int) -> void:
 			float(st.turns) / maxi(1, st.combats), _pct(st.long_combats, st.combats), _pct(st.boss_reached, st.runs),
 			_pct(st.boss_hp, st.boss_reached), float(st.elites) / st.runs, st.secs / 60.0 / st.runs, _pct(st.codex_end, players_per)])
 	print("\nTotal: %d incursiones, %s de victorias" % [total_runs, _pct(total_wins, total_runs)])
+
+	print("\n--- Bosque de bambú (tras vencer a Kurogane) ---")
+	print("%-14s %9s %8s %9s %8s %8s" % ["Perfil", "Kurogane", "Entra", "Vida ent.", "Sayo", "Vence"])
+	for pn in S:
+		var st = S[pn]
+		var beat = st.wins + st.forest - st.wins2   # victorias con vuelta + entradas al bosque
+		print("%-14s %9s %8s %9s %8s %8s" % [pn, _pct(beat, st.runs), _pct(st.forest, beat), _pct(st.forest_hp, st.forest),
+			_pct(st.boss2_reached, st.forest), _pct(st.wins2, st.forest)])
 
 	print("\n--- Victorias por número de incursión (efecto de la aldea) ---")
 	var line = "%-14s" % "Perfil"

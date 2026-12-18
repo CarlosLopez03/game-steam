@@ -9,6 +9,7 @@ signal closed
 const CodexDB = preload("res://scripts/data/codex_db.gd")
 const EnemyDB = preload("res://scripts/data/enemy_db.gd")
 const SkillDB = preload("res://scripts/data/skill_db.gd")
+const PlayerDB = preload("res://scripts/data/player_db.gd")
 const ItemDB = preload("res://scripts/data/item_db.gd")
 const EventDB = preload("res://scripts/data/event_db.gd")
 const TagDB = preload("res://scripts/data/tag_db.gd")
@@ -23,7 +24,7 @@ const DETAIL_W := 520.0
 const UNKNOWN_COL := Color("5c5a72")
 const PENDING_COL := Color("7fd0ff")
 const INTENT_NAMES := {"attack": "Ataque", "debuff": "Debilita", "defend": "Defensa", "buff": "Apoyo",  # i18n
-	"summon": "Invoca", "charge": "Carga", "wait": "Espera"}  # i18n
+	"summon": "Invoca", "charge": "Carga", "wait": "Espera", "fog": "Niebla"}  # i18n
 
 var section := "enemies"
 var selected := ""
@@ -296,8 +297,10 @@ func _enemy_detail(box: VBoxContainer, id: String) -> void:
 	var extras: Array = []
 	if e.get("stun_immune", false):
 		extras.append(tr("No se puede aturdir"))
-	if e.get("enrage", false):
-		extras.append(tr("Se enfurece con poca vida"))
+	if e.has("phases"):
+		extras.append(tr("%d fases") % (e.phases.size() + 1))
+	if e.has("awaken"):
+		extras.append(tr("Puede aparecer despertado"))
 	if not extras.is_empty():
 		info.add_child(UITheme.label("  ·  ".join(extras), 13, Color("ff9a6a")))
 	var vk = UITheme.label(tr("Vencidos: %d") % int(kills.get(id, 0)), 14, UITheme.GOLD, true)
@@ -307,7 +310,19 @@ func _enemy_detail(box: VBoxContainer, id: String) -> void:
 	info.add_child(vk)
 
 	box.add_child(UITheme.label(tr("Movimientos"), 16, UITheme.TEXT, true))
-	for m in e.moves:
+	_move_rows(box, e.moves)
+	# Fases: los movimientos cambian al bajar de vida (jefes) o si está despertado (élites)
+	var phases: Array = e.get("phases", []).duplicate()
+	if e.has("awaken"):
+		phases.append(e.awaken)
+	for ph in phases:
+		var head = tr("Despertado, al %d%% de vida: %s") if e.has("awaken") else tr("Fase al %d%% de vida: %s")
+		box.add_child(UITheme.label(head % [int(round(float(ph.at) * 100)), tr(ph.name)], 15, Color("ff9a6a"), true))
+		_move_rows(box, ph.moves)
+
+
+func _move_rows(box: Control, moves: Array) -> void:
+	for m in moves:
 		var row = HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		box.add_child(row)
@@ -326,7 +341,7 @@ func _move_text(m: Dictionary) -> String:
 	var parts: Array = []
 	if m.has("power"):
 		var who = tr("a todos") if String(m.get("target", "")) == "all_enemies" else ""
-		parts.append((tr("%d de daño") % int(m.power)) + ((" " + who) if who != "" else ""))
+		parts.append((tr("%d de daño") % int(m.power)) + ((" ×%d" % int(m.hits)) if int(m.get("hits", 1)) > 1 else "") + ((" " + who) if who != "" else ""))
 	for st in m.get("apply", {}):
 		parts.append("%s %d" % [tr(SkillDB.STATUSES[st].name), int(m.apply[st])])
 	for st in m.get("self_apply", {}):
@@ -336,7 +351,10 @@ func _move_text(m: Dictionary) -> String:
 	if m.has("stun_chance"):
 		parts.append(tr("%d%% de aturdir") % int(round(float(m.stun_chance) * 100)))
 	if m.has("summon"):
-		parts.append(tr("llama a: %s") % tr(EnemyDB.ENEMIES[m.summon].name))
+		var who_n = tr(EnemyDB.ENEMIES[m.summon].name)
+		if int(m.get("summon_count", 1)) > 1:
+			who_n = "%d × %s" % [int(m.summon_count), who_n]
+		parts.append(tr("llama a: %s") % who_n)
 	if m.has("then"):
 		parts.append(tr("el turno siguiente golpea fuerte"))
 	if int(m.get("weight", 1)) == 0:
@@ -361,8 +379,18 @@ func _skill_detail(box: VBoxContainer, id: String) -> void:
 	if not tags.is_empty():
 		box.add_child(TagView.chips(tags))
 	var where := ""
-	if not s.get("pool", true):
-		where = tr("Lo tienes desde el principio de cada incursión.")
+	var owner = SkillDB.owner_of(id)
+	var starters: Array = []
+	for cid in PlayerDB.ids():
+		if id in PlayerDB.info(cid).skills:
+			starters.append(tr(PlayerDB.info(cid).name))
+	if owner != "":
+		where = tr("Exclusivo de %s: solo le sale a este personaje, en recompensas, tienda y eventos.") % tr(PlayerDB.info(owner).name)
+	elif s.get("ultimate", false):
+		where = tr("Jutsu definitivo: puede salir en las recompensas desde el piso %d. Solo puedes llevar uno.") % (SkillDB.ULTIMATE_FROM_DEPTH + 1)
+	elif not s.get("pool", true):
+		where = tr("Lo tienes desde el principio de cada incursión.") if starters.size() == PlayerDB.ids().size() \
+			else tr("Jutsu inicial de %s.") % ", ".join(starters)
 	elif s.get("academy", false):
 		where = tr("Jutsu de la academia: sale en recompensas, tienda y eventos cuando lo desbloqueas con tinta.") + "  " + \
 			(tr("(Desbloqueado)") if id in Save.unlocked_skills() else tr("(Bloqueado)"))

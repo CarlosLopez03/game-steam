@@ -11,12 +11,33 @@ extends RefCounted
 ##   stun_chance  probabilidad de aturdir
 ##   heal         curación (sube 30% por nivel)
 ##   chakra_gain  chakra que recupera
-##   special      lógica única: detonate_burn, spread_burn, bonus_vs_bleed, execute, cleanse
+##   special      lógica única: detonate_burn, spread_burn, bonus_vs_bleed, bonus_vs_weak, execute, cleanse,
+##                detonate_poison (+4 por Veneno), from_fog (doble si empezaste el turno en la Niebla),
+##                double_poison (duplica el Veneno), stun_if_guard (aturde si tienes Guardia),
+##                missing_hp (+1 de daño por cada 4 de vida que te falte)
+##   owner        exclusivo de un personaje (player_db.gd): solo le sale a él
+##   hits         golpes seguidos (cada uno puede fallar; los estados se aplican una vez)
 ##   pool         false = no aparece como recompensa nueva
 ##   upgradable   false = no se puede mejorar
+##   ultimate     definitivo: muy caro, solo desde ULTIMATE_FROM_DEPTH y uno a la vez
 
 const MAX_SKILLS := 8
 const MAX_LEVEL := 3
+## Definitivos: salen en recompensas desde este piso real (0 = primero; 5 = piso 6) y con esta probabilidad.
+const ULTIMATE_FROM_DEPTH := 5
+const ULTIMATE_CHANCE := 0.35
+const POISON_DETONATE := 4   # Fuego tóxico: daño extra por cada Veneno
+
+## Combos: usar un jutsu de `to` justo después de uno de `from` (sin otro jutsu en medio).
+## Solo con jutsus de ataque. effect: shock (+50% y aturde), firestorm (+2 Quemadura),
+## mud (Debilita 1), lava (+50% si arde), phantom (no puede fallar).
+const COMBOS = [
+	{"from": "agua", "to": "rayo", "id": "shock", "name": "Electrocutar", "desc": "+50% de daño y aturde al objetivo."},
+	{"from": "viento", "to": "fuego", "id": "firestorm", "name": "Tormenta ígnea", "desc": "+2 de Quemadura a cada objetivo alcanzado."},
+	{"from": "tierra", "to": "agua", "id": "mud", "name": "Barro", "desc": "Debilita a cada objetivo alcanzado."},
+	{"from": "fuego", "to": "tierra", "id": "lava", "name": "Lava", "desc": "+50% de daño contra objetivos con Quemadura."},
+	{"from": "sombra", "to": "viento", "id": "phantom", "name": "Corte fantasma", "desc": "El ataque no puede fallar."},
+]
 
 const ELEMENTS = {
 	"neutral": {"name": "Neutral", "color": "c9c6d6"},
@@ -43,6 +64,10 @@ const STATUSES = {
 		"desc": "Recibe 50% menos de daño."},
 	"seal": {"name": "Chakra sellado", "short": "SEL", "color": "d16bd6",
 		"desc": "No puede usar jutsus que cuestan chakra."},
+	"poison": {"name": "Veneno", "short": "VEN", "color": "8fd14f",
+		"desc": "Recibe 1 de daño por acumulación al inicio de su turno. No baja solo: se quita al curarse o al acabar el combate."},
+	"fog": {"name": "Niebla", "short": "NIE", "color": "c9d6e3",
+		"desc": "+40% de esquiva hasta su próximo turno. Los ataques en área no fallan contra quien está en la niebla."},
 }
 
 const SKILLS = {
@@ -68,8 +93,8 @@ const SKILLS = {
 		"power": 11, "apply": {"burn": 2},
 		"desc": "Golpea a todos: 11 de daño y 2 de Quemadura."},
 	"kunai_explosivo": {"name": "Kunai explosivo", "element": "fuego", "cost": 20, "cd": 2, "target": "enemy",
-		"power": 12, "special": "detonate_burn",
-		"desc": "Inflige 12 de daño, +6 por cada Quemadura del objetivo. Consume sus Quemaduras."},
+		"power": 14, "special": "detonate_burn",
+		"desc": "Inflige 14 de daño, +8 por cada Quemadura del objetivo. Consume sus Quemaduras."},
 	"vendaval": {"name": "Vendaval cortante", "element": "viento", "cost": 25, "cd": 2, "target": "all_enemies",
 		"power": 9, "special": "spread_burn",
 		"desc": "Golpea a todos: 9 de daño. Si algún enemigo arde, todos reciben la mitad de su Quemadura."},
@@ -88,9 +113,9 @@ const SKILLS = {
 	"piel_piedra": {"name": "Piel de piedra", "element": "tierra", "cost": 20, "cd": 3, "target": "self",
 		"heal": 10, "self_apply": {"guard": 2},
 		"desc": "Te curas 10 y obtienes Guardia durante 2 turnos enemigos."},
-	"prision_agua": {"name": "Prisión de agua", "element": "agua", "cost": 30, "cd": 3, "target": "enemy",
-		"power": 8, "apply": {"stun": 1},
-		"desc": "Inflige 8 de daño y aturde al objetivo."},
+	"prision_agua": {"name": "Prisión de agua", "element": "agua", "cost": 25, "cd": 3, "target": "enemy",
+		"power": 13, "apply": {"stun": 1},
+		"desc": "Inflige 13 de daño y aturde al objetivo."},
 	"ola_curativa": {"name": "Ola curativa", "element": "agua", "cost": 30, "cd": 3, "target": "self",
 		"heal": 25, "special": "cleanse",
 		"desc": "Te curas 25 y eliminas Quemadura, Sangrado, Debilidad y Sello."},
@@ -114,22 +139,135 @@ const SKILLS = {
 	"estacas_piedra": {"name": "Estacas de piedra", "element": "tierra", "cost": 25, "cd": 2, "target": "enemy",
 		"power": 14, "apply": {"bleed": 3}, "academy": true,
 		"desc": "Inflige 14 de daño y aplica 3 de Sangrado."},
-	"torrente": {"name": "Torrente", "element": "agua", "cost": 30, "cd": 3, "target": "all_enemies",
-		"power": 9, "apply": {"weak": 2}, "academy": true,
-		"desc": "Golpea a todos: 9 de daño y los Debilita durante 2 turnos (hacen menos daño)."},
+	"torrente": {"name": "Torrente", "element": "agua", "cost": 25, "cd": 2, "target": "all_enemies",
+		"power": 11, "apply": {"weak": 2}, "academy": true,
+		"desc": "Golpea a todos: 11 de daño y los Debilita durante 2 turnos (hacen menos daño)."},
 	"sello_maldito": {"name": "Sello maldito", "element": "sombra", "cost": 20, "cd": 2, "target": "enemy",
 		"power": 8, "apply": {"mark": 1, "weak": 1}, "academy": true,
 		"desc": "Inflige 8 de daño, marca al objetivo y lo Debilita."},
+
+	# --- 0.5: veneno y niebla para el jugador ---
+	"senbon": {"name": "Senbon venenoso", "element": "sombra", "cost": 15, "cd": 1, "target": "enemy",
+		"power": 10, "apply": {"poison": 3},
+		"desc": "Inflige 10 de daño y aplica 3 de Veneno (no baja solo)."},
+	"paso_niebla": {"name": "Paso en la niebla", "element": "agua", "cost": 0, "cd": 3, "target": "self",
+		"chakra_gain": 15, "self_apply": {"fog": 1},
+		"desc": "Te envuelves en Niebla (+40% de esquiva hasta tu turno) y recuperas 15 de chakra."},
+	"golpe_relampago": {"name": "Golpe relámpago", "element": "rayo", "cost": 20, "cd": 1, "target": "enemy",
+		"power": 8, "hits": 2, "melee": true,
+		"desc": "Dos golpes rápidos de 8 de daño."},
+	"temblor": {"name": "Temblor", "element": "tierra", "cost": 30, "cd": 2, "target": "all_enemies",
+		"power": 10, "stun_chance": 0.2,
+		"desc": "Golpea a todos: 10 de daño con 20% de aturdir a cada uno."},
+	"fuego_toxico": {"name": "Fuego tóxico", "element": "fuego", "cost": 25, "cd": 2, "target": "enemy",
+		"power": 12, "special": "detonate_poison", "academy": true,
+		"desc": "Inflige 12 de daño, +4 por cada Veneno del objetivo (el veneno se queda)."},
+	"emboscada": {"name": "Emboscada", "element": "viento", "cost": 20, "cd": 1, "target": "enemy",
+		"power": 16, "melee": true, "special": "from_fog", "academy": true,
+		"desc": "Inflige 16 de daño. Daño doble si empezaste el turno en la Niebla."},
+	"lluvia_acida": {"name": "Lluvia ácida", "element": "agua", "cost": 30, "cd": 2, "target": "all_enemies",
+		"power": 6, "apply": {"poison": 2}, "academy": true,
+		"desc": "Golpea a todos: 6 de daño y 2 de Veneno."},
+	"sombra_niebla": {"name": "Sombra en la niebla", "element": "sombra", "cost": 15, "cd": 2, "target": "enemy",
+		"power": 6, "apply": {"mark": 1}, "self_apply": {"fog": 1}, "academy": true,
+		"desc": "Inflige 6 de daño, marca al objetivo y te envuelves en Niebla."},
+
+	# --- Exclusivos de cada personaje (owner): solo le salen a él ---
+	"puno_igneo": {"name": "Puño ígneo", "element": "fuego", "cost": 15, "cd": 1, "target": "enemy",
+		"power": 12, "melee": true, "apply": {"burn": 2}, "owner": "kaito",
+		"desc": "Exclusivo de Kaito. Inflige 12 de daño y aplica 2 de Quemadura."},
+	"espiral_brasas": {"name": "Espiral de brasas", "element": "fuego", "cost": 30, "cd": 3, "target": "all_enemies",
+		"power": 5, "apply": {"burn": 3}, "owner": "kaito",
+		"desc": "Exclusivo de Kaito. Golpea a todos: 5 de daño y 3 de Quemadura."},
+	"beso_vibora": {"name": "Beso de víbora", "element": "sombra", "cost": 20, "cd": 2, "target": "enemy",
+		"power": 8, "melee": true, "special": "double_poison", "owner": "akane",
+		"desc": "Exclusivo de Akane. Inflige 8 de daño y duplica el Veneno del objetivo."},
+	"velo_humo": {"name": "Velo de humo", "element": "agua", "cost": 15, "cd": 3, "target": "all_enemies",
+		"power": 3, "apply": {"weak": 1}, "self_apply": {"fog": 1}, "owner": "akane",
+		"desc": "Exclusivo de Akane. Golpea a todos: 3 de daño y los Debilita; te envuelves en Niebla."},
+	"golpe_sismico": {"name": "Golpe sísmico", "element": "tierra", "cost": 20, "cd": 2, "target": "enemy",
+		"power": 14, "melee": true, "special": "stun_if_guard", "owner": "daigo",
+		"desc": "Exclusivo de Daigo. Inflige 14 de daño; si tienes Guardia, aturde seguro."},
+	"palma_montana": {"name": "Palma de montaña", "element": "tierra", "cost": 25, "cd": 2, "target": "enemy",
+		"power": 12, "melee": true, "special": "missing_hp", "owner": "daigo",
+		"desc": "Exclusivo de Daigo. Inflige 12 de daño, +1 por cada 4 de vida que te falte."},
+
+	# --- Definitivos: desde el piso 6, uno a la vez ---
+	"fenix": {"name": "Fénix carmesí", "element": "fuego", "cost": 70, "cd": 5, "target": "all_enemies",
+		"power": 22, "apply": {"burn": 4}, "ultimate": true, "upgradable": false,
+		"desc": "Definitivo. Golpea a todos: 22 de daño y 4 de Quemadura."},
+	"tifon": {"name": "Tifón de cuchillas", "element": "viento", "cost": 65, "cd": 5, "target": "all_enemies",
+		"power": 8, "hits": 3, "apply": {"bleed": 2}, "ultimate": true, "upgradable": false,
+		"desc": "Definitivo. Tres golpes de 8 a todos y 2 de Sangrado."},
+	"juicio_trueno": {"name": "Juicio del trueno", "element": "rayo", "cost": 65, "cd": 5, "target": "enemy",
+		"power": 45, "stun_chance": 1.0, "ultimate": true, "upgradable": false,
+		"desc": "Definitivo. Inflige 45 de daño y aturde al objetivo."},
+	"caida_montana": {"name": "Caída de la montaña", "element": "tierra", "cost": 70, "cd": 5, "target": "all_enemies",
+		"power": 18, "stun_chance": 0.5, "self_apply": {"guard": 2}, "ultimate": true, "upgradable": false,
+		"desc": "Definitivo. Golpea a todos: 18 de daño con 50% de aturdir, y obtienes Guardia durante 2 turnos."},
+	"diluvio": {"name": "Diluvio", "element": "agua", "cost": 65, "cd": 5, "target": "all_enemies",
+		"power": 12, "apply": {"weak": 2}, "heal": 12, "special": "cleanse", "ultimate": true, "upgradable": false,
+		"desc": "Definitivo. Golpea a todos: 12 de daño y Debilita. Te curas 12 por enemigo alcanzado y te purificas."},
+	"noche_eterna": {"name": "Noche eterna", "element": "sombra", "cost": 60, "cd": 5, "target": "all_enemies",
+		"power": 14, "apply": {"mark": 1, "weak": 2}, "self_apply": {"fog": 1}, "ultimate": true, "upgradable": false,
+		"desc": "Definitivo. Golpea a todos: 14 de daño, los marca y Debilita, y te envuelves en Niebla."},
 }
 
 ## Jutsus de la academia desbloqueados para la incursión actual (lo pone Run.new_run).
 static var unlocked: Array = []
+## Personaje de la incursión actual: sus exclusivos pueden salir (lo pone Run.new_run).
+static var character := "kaito"
 
 
 ## ¿Puede salir este jutsu en recompensas, tiendas y eventos?
+## Los definitivos no: solo salen en las recompensas (ver reward_options).
 static func in_pool(id: String) -> bool:
 	var s = SKILLS[id]
-	return s.get("pool", true) and (not s.get("academy", false) or id in unlocked)
+	return s.get("pool", true) and not s.get("ultimate", false) and (not s.get("academy", false) or id in unlocked) \
+		and String(s.get("owner", character)) == character
+
+
+## Personaje dueño de un jutsu exclusivo ("" si es de todos).
+static func owner_of(id: String) -> String:
+	return String(SKILLS[id].get("owner", ""))
+
+
+## Exclusivos de un personaje.
+static func exclusive_skills(character_id: String) -> Array:
+	return SKILLS.keys().filter(func(id): return owner_of(id) == character_id)
+
+
+static func is_ultimate(id: String) -> bool:
+	return SKILLS[id].get("ultimate", false)
+
+
+static func ultimate_skills() -> Array:
+	return SKILLS.keys().filter(func(id): return is_ultimate(id))
+
+
+## Combos que permiten los jutsus del jugador: [{"combo", "from": [nombres], "to": [nombres]}].
+static func player_combos(player) -> Array:
+	var out: Array = []
+	for c in COMBOS:
+		var from: Array = []
+		var to: Array = []
+		for id in player.skills:
+			var s = SKILLS[id]
+			if s.element == c.from:
+				from.append(TranslationServer.translate(s.name))
+			if s.element == c.to and String(s.get("target", "")) in ["enemy", "all_enemies"]:
+				to.append(TranslationServer.translate(s.name))
+		if not from.is_empty() and not to.is_empty():
+			out.append({"combo": c, "from": from, "to": to})
+	return out
+
+
+## El combo que dispara usar `to_element` justo después de `from_element` ({} si ninguno).
+static func combo_for(from_element: String, to_element: String) -> Dictionary:
+	for c in COMBOS:
+		if c.from == from_element and c.to == to_element:
+			return c
+	return {}
 
 
 ## Ids de los jutsus de la academia, en orden.
@@ -163,7 +301,22 @@ static func learnable(player) -> Array:
 
 
 ## Opciones de recompensa: jutsus nuevos o mejoras de los que ya tienes.
-static func reward_options(player, count: int) -> Array:
+## depth: piso real (0 = primero). Desde ULTIMATE_FROM_DEPTH puede salir un definitivo
+## (si no llevas ya uno y tienes hueco), en lugar de una de las opciones.
+static func reward_options(player, count: int, depth := 0) -> Array:
+	var opts = _base_reward_options(player, count)
+	if depth >= ULTIMATE_FROM_DEPTH and player.skills.size() < MAX_SKILLS \
+			and not player.skills.any(func(id): return is_ultimate(id)) and randf() < ULTIMATE_CHANCE:
+		var ults = ultimate_skills()
+		var pick = ults[randi() % ults.size()]
+		if opts.size() >= count:
+			opts[opts.size() - 1] = pick
+		else:
+			opts.append(pick)
+	return opts
+
+
+static func _base_reward_options(player, count: int) -> Array:
 	var candidates: Array = []
 	for id in SKILLS:
 		var s = SKILLS[id]

@@ -25,6 +25,7 @@ const REWARDS := [
 	{"key": "elites", "text": "Élites vencidos", "acero": 10, "tinta": 5},
 	{"key": "events", "text": "Eventos", "acero": 0, "tinta": 4},
 	{"key": "boss", "text": "Kurogane vencido", "acero": 25, "tinta": 25},
+	{"key": "boss2", "text": "Sayo vencida", "acero": 40, "tinta": 40},
 	{"key": "repeat", "text": "Trofeo repetido", "acero": 25, "tinta": 25},
 	{"key": "salvage", "text": "Botín desmantelado", "acero": 1, "tinta": 0},   # la cuenta ya es el acero
 	{"key": "codex", "text": "Entradas nuevas en la enciclopedia", "acero": 0, "tinta": 3},   # = CodexDB.TINTA_PER_ENTRY
@@ -87,6 +88,9 @@ static func run_rewards(summary: Dictionary, won: bool, streak := 0) -> Dictiona
 	var extras: Array = []
 	if won and int(summary.get("carried", 0)) > 0:
 		extras.append({"key": "carried", "text": "Trofeo llevado", "count": 1, "bonus": TROPHY_REWARD})
+	var seal = int(summary.get("seal", 0))
+	if seal > 0:   # jugar con sello: +10% por nivel, ganes o no
+		extras.append({"key": "seal", "text": "Sello", "count": seal, "bonus": SealDB.reward(seal)})
 	var bonus = streak_bonus(streak)
 	if bonus > 0.0:
 		extras.append({"key": "streak", "text": "Apoyo de la aldea", "count": streak, "bonus": bonus})
@@ -270,6 +274,9 @@ static func academy_refund(unlocked_count: int) -> int:
 ## talismán de prueba con el efecto que elijas.
 
 const PlayerDB = preload("res://scripts/data/player_db.gd")
+const CompanionDB = preload("res://scripts/data/companion_db.gd")
+const SkinDB = preload("res://scripts/data/skin_db.gd")
+const SealDB = preload("res://scripts/data/seal_db.gd")
 const CodexDB = preload("res://scripts/data/codex_db.gd")
 
 
@@ -301,8 +308,9 @@ static func test_item(effect_id: String, param: String, avoid_slot := "") -> Dic
 
 
 ## El ninja del dojo según la configuración (ver Save.dojo_config()).
-static func dojo_player(cfg: Dictionary, forge_levels: Dictionary):
-	var p = PlayerDB.create_player()
+## character: el personaje elegido (sus estadísticas y su pasiva).
+static func dojo_player(cfg: Dictionary, forge_levels: Dictionary, character := PlayerDB.DEFAULT):
+	var p = PlayerDB.create_player(character)
 	p.skills = []
 	p.skill_levels = {}
 	for e in cfg.skills:

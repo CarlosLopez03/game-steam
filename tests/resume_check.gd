@@ -76,6 +76,9 @@ func _ready() -> void:
 	var expect = VillageDB.run_rewards(Run.run_summary(false), false).total.acero
 	main._new_run_from_menu()
 	await get_tree().process_frame
+	_check("nueva incursión: primero se elige personaje y la guardada sigue ahí", main.current is CharacterSelect and Save.has_run() and int(Save.stats().runs) == runs0)
+	main.current._confirm()
+	await get_tree().process_frame
 	_check("nueva incursión: la guardada cuenta como derrota", int(Save.stats().runs) == runs0 + 1)
 	_check("nueva incursión: mitad de sus recursos (" + str(expect) + " de acero)", int(Save.resources().acero) - acero0 == expect and expect > 0)
 	_check("nueva incursión: empieza otra y se guarda", Save.has_run() and Run.kills == 0 and Run.current == -1)
@@ -127,10 +130,57 @@ func _ready() -> void:
 	main._continue_run()
 	await get_tree().process_frame
 
-	# Fin de la incursión: se borra
+	# Bosque: cruce tras Kurogane, se guarda y se continúa en el cruce
+	Run.debug_jump(8)
+	Run.bosses = 1
+	Run.roll_combat_loot()
+	var trophy_name = String(Run.trophy.get("name", ""))
+	main._show_crossroads()
+	await get_tree().process_frame
+	_check("cruce: se guarda la fase cruce", Save.load_run().phase == "crossroads" and trophy_name != "")
+	main._show_title()
+	await get_tree().process_frame
+	main._continue_run()
+	await get_tree().process_frame
+	_check("cruce: continuar vuelve al cruce con el mismo trofeo", main.current.get_script() == CrossroadsScreen and Run.trophy.get("name", "") == trophy_name)
+	# Seguir al bosque: el trofeo se guarda ya y pasa al botín; vida +50% y chakra lleno
+	var trophies0 = Save.owned_trophies().size()
+	Run.player.hp = 10
+	Run.player.chakra = 0
+	main.current.advance.emit()
+	await get_tree().process_frame
+	_check("bosque: el trofeo ya está en la sala", Save.owned_trophies().size() == trophies0 + 1 or Run.trophy_repeat)
+	_check("bosque: el trofeo pasa al botín", Run.loot.any(func(it): return it.get("name", "") == trophy_name))
+	_check("bosque: zona 1, mapa nuevo y piso 10", Run.zone == 1 and Run.current == -1 and Run.floor_num() == 10 and int(Run.map.get("zone", 0)) == 1)
+	_check("bosque: +50% de vida y todo el chakra", Run.player.hp == 10 + int(Run.player.max_hp * 0.5) and Run.player.chakra == Run.player.max_chakra)
+	var fr = Run.map.nodes.filter(func(n): return n.row == 1)
+	_check("bosque: respiro (santuario o tienda) en la fila 1", not fr.is_empty() and fr.all(func(n): return n.kind in ["rest", "shop"]))
+	Run.loot.clear()
+	main._show_map()
+	await get_tree().process_frame
+	_check("bosque: se guarda la zona", int(Save.load_run().get("zone", 0)) == 1 and bool(Save.load_run().get("trophy_saved", false)))
+	main._show_title()
+	await get_tree().process_frame
+	_check("bosque: el título ofrece continuar en el piso 10", main.current.find_children("*", "Button", true, false).any(func(b): return b.text.begins_with("Continuar") and b.text.ends_with("10")))
+	main._continue_run()
+	await get_tree().process_frame
+	_check("bosque: continuar sigue en el bosque", Run.zone == 1 and Run.trophy_saved)
+	var fight = Run.map.nodes.filter(func(n): return n.row == 0)[0]
+	Run.enter(fight.id)
+	_check("bosque: los combates son con enemigos del bosque", Array(Run.encounter.enemies).all(func(e): return int(Run.EnemyDB.ENEMIES[e].get("zone", 0)) == 1))
+	# Guardado de la 0.4 (sin zona): se carga en el valle
+	var old = Run.snapshot("map")
+	for k in ["zone", "bosses", "trophy_saved"]:
+		old.erase(k)
+	_check("guardado de la 0.4 sin zona: se restaura en el valle", Run.restore(old) and Run.zone == 0 and Run.bosses == 0 and not Run.trophy_saved)
+	Run.restore(Save.load_run())
+
+	# Fin de la incursión (caes en el bosque): se borra y el trofeo no se cuenta dos veces
+	var trophies1 = Save.owned_trophies().size()
 	main._show_end(false)
 	await get_tree().process_frame
 	_check("al terminar la incursión se borra el guardado", not Save.has_run())
+	_check("caer en el bosque: el trofeo sigue en la sala, sin duplicar", Save.owned_trophies().size() == trophies1)
 	_check("enciclopedia: al terminar, lo pendiente pasa al perfil", Save.codex_seen().has("enemy:samurai") and int(Save.codex_kills().get("samurai", 0)) >= 2)
 
 	# Archivo dañado o de otra versión: no se carga y se avisa
@@ -159,6 +209,8 @@ func _ready() -> void:
 
 const VillageDB = preload("res://scripts/data/village_db.gd")
 const CombatScreen = preload("res://scripts/ui/combat_screen.gd")
+const CrossroadsScreen = preload("res://scripts/ui/crossroads_screen.gd")
+const CharacterSelect = preload("res://scripts/ui/character_select_screen.gd")
 
 
 ## Juega 6 acciones fijas en el combate actual y devuelve lo que pasó.

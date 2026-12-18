@@ -45,11 +45,14 @@ static func _defaults() -> Dictionary:
 		"stats": {
 			"runs": 0,          # incursiones terminadas
 			"wins": 0,
-			"best_floor": 0,    # piso más alto alcanzado (1-9)
+			"best_floor": 0,    # piso más alto alcanzado (1-18)
 			"kills": 0,
 			"deaths_by_floor": {},   # "piso" -> veces que caíste ahí
 			"loss_streak": 0,   # derrotas seguidas en combate (Apoyo de la aldea; abandonar no cuenta)
+			"by_character": {},   # personaje -> {runs, wins, best_floor}
+			"boss2": 0,   # veces que has vencido a Sayo (jefa del bosque)
 		},
+		"character": "kaito",   # personaje elegido para la próxima incursión (ver player_db.gd)
 		"trophies": [],   # legendarios obtenidos al vencer al jefe: {"base", "name", "date"}
 		"village": {
 			"resources": {"acero": 0, "tinta": 0},   # recursos permanentes (ver village_db.gd)
@@ -58,6 +61,11 @@ static func _defaults() -> Dictionary:
 			"academy": [],   # jutsus de la academia desbloqueados (ids de SkillDB)
 			"carry": "",   # trofeo que llevas al empezar la incursión (id de legendario, "" = ninguno)
 			"dojo": {"skills": [], "trophy": "", "effect": "", "param": "", "count": 1},   # lo elegido para el dojo
+			"companions": [],   # espíritus comprados (los de logro se calculan, ver companion_db.gd)
+			"companion": "",   # espíritu que llevas ("" = ninguno)
+			"skins": [],   # skins ganadas (ver skin_db.gd)
+			"skin": {},    # personaje -> skin elegida
+			"seal": {},    # personaje -> sello elegido (ver seal_db.gd)
 		},
 		"codex": {"seen": [], "kills": {}},
 		"hints": {},   # pistas de combate ya mostradas: id -> veces   # enciclopedia: claves vistas (ver codex_db.gd) y enemigos vencidos
@@ -102,10 +110,18 @@ func mark_hint(id: String) -> void:
 
 ## Registra el final de una incursión. Devuelve true si es un nuevo récord de piso.
 ## abandoned: no cuenta para las derrotas seguidas (ni las suma ni las reinicia).
-func record_run(won: bool, floor_reached: int, kills: int, abandoned := false) -> bool:
+func record_run(won: bool, floor_reached: int, kills: int, abandoned := false, character := "", seal := 0) -> bool:
 	var s = data.stats
 	s.runs += 1
 	s.kills += kills
+	if character != "":
+		var c: Dictionary = s.by_character.get(character, {"runs": 0, "wins": 0, "best_floor": 0})
+		c.runs = int(c.get("runs", 0)) + 1
+		c.wins = int(c.get("wins", 0)) + (1 if won else 0)
+		c.best_floor = maxi(int(c.get("best_floor", 0)), floor_reached)
+		if won:   # sello más alto ganado (-1 = ninguna victoria)
+			c["best_seal"] = maxi(_best_seal(c), seal)
+		s.by_character[character] = c
 	if won:
 		s.wins += 1
 		s.loss_streak = 0
@@ -119,6 +135,149 @@ func record_run(won: bool, floor_reached: int, kills: int, abandoned := false) -
 		s.best_floor = floor_reached
 	save_profile()
 	return record
+
+
+# --- Espíritus acompañantes (companion_db.gd) ----------------------------------------------
+
+## Progreso para los espíritus de logro: Sayo vencida, entradas de la enciclopedia y enemigos.
+func companion_progress() -> Dictionary:
+	var codex = codex_seen().keys().filter(func(k): return VillageDB.CodexDB.is_entry(k)).size()
+	return {"boss2": int(data.stats.get("boss2", 0)), "codex": codex, "kills": int(data.stats.kills)}
+
+
+func companion_owned(id: String) -> bool:
+	if not VillageDB.CompanionDB.COMPANIONS.has(id):
+		return false
+	return id in data.village.companions or VillageDB.CompanionDB.earned(id, companion_progress())
+
+
+func owned_companions() -> Array:
+	return VillageDB.CompanionDB.ids().filter(func(id): return companion_owned(id))
+
+
+## Compra un espíritu con recursos. Devuelve false si no se puede.
+func buy_companion(id: String) -> bool:
+	var c = VillageDB.CompanionDB.info(id)
+	if read_only or c.is_empty() or String(c.unlock.kind) != "buy" or companion_owned(id):
+		return false
+	var res = String(c.unlock.resource)
+	var cost = int(c.unlock.value)
+	if int(resources().get(res, 0)) < cost:
+		return false
+	data.village.resources[res] = int(resources()[res]) - cost
+	data.village.companions.append(id)
+	save_profile()
+	return true
+
+
+## El que llevas ("" si ninguno o si ya no es tuyo).
+func selected_companion() -> String:
+	var id = String(data.village.get("companion", ""))
+	return id if companion_owned(id) else ""
+
+
+## Elegir el espíritu que llevarás ("" para ninguno).
+func set_companion(id: String) -> bool:
+	if read_only or (id != "" and not companion_owned(id)):
+		return false
+	data.village.companion = id
+	save_profile()
+	return true
+
+
+## Vencer a Sayo (para el Zorro de niebla).
+func record_boss2() -> void:
+	data.stats.boss2 = int(data.stats.get("boss2", 0)) + 1
+	save_profile()
+
+
+# --- Skins por mérito (skin_db.gd) ---------------------------------------------------------
+
+func skin_owned(id: String) -> bool:
+	return id in data.village.get("skins", [])
+
+
+## Añade las skins ganadas. Devuelve solo las nuevas.
+func add_skins(ids: Array) -> Array:
+	var new: Array = []
+	for id in ids:
+		if VillageDB.SkinDB.SKINS.has(id) and not skin_owned(id):
+			data.village.skins.append(id)
+			new.append(id)
+	if not new.is_empty():
+		save_profile()
+	return new
+
+
+## Skin elegida para un personaje ("" = la de siempre, o si ya no es tuya).
+func selected_skin(character: String) -> String:
+	var id = String(data.village.get("skin", {}).get(character, ""))
+	return id if skin_owned(id) and String(VillageDB.SkinDB.info(id).owner) == character else ""
+
+
+func set_skin(character: String, id: String) -> bool:
+	if read_only or (id != "" and (not skin_owned(id) or String(VillageDB.SkinDB.info(id).owner) != character)):
+		return false
+	data.village.skin[character] = id
+	save_profile()
+	return true
+
+
+# --- Personajes (player_db.gd) ---------------------------------------------------------
+
+## ¿Está desbloqueado? Kurogane vencido = algún trofeo en la sala; piso = el más alto alcanzado.
+func character_unlocked(id: String) -> bool:
+	return VillageDB.PlayerDB.CHARACTERS.has(id) and VillageDB.PlayerDB.is_unlocked(id, data.trophies.size(), int(data.stats.best_floor))
+
+
+func unlocked_characters() -> Array:
+	return VillageDB.PlayerDB.ids().filter(func(id): return character_unlocked(id))
+
+
+## Personaje para la próxima incursión (si el guardado ya no vale, Kaito).
+func selected_character() -> String:
+	var id = String(data.get("character", VillageDB.PlayerDB.DEFAULT))
+	return id if character_unlocked(id) else VillageDB.PlayerDB.DEFAULT
+
+
+func set_character(id: String) -> bool:
+	if read_only or not character_unlocked(id):
+		return false
+	data.character = id
+	save_profile()
+	return true
+
+
+## Estadísticas de un personaje: {runs, wins, best_floor}.
+func character_stats(id: String) -> Dictionary:
+	var c: Dictionary = data.stats.by_character.get(id, {})
+	return {"runs": int(c.get("runs", 0)), "wins": int(c.get("wins", 0)), "best_floor": int(c.get("best_floor", 0)), "best_seal": _best_seal(c)}
+
+
+# --- Sellos (seal_db.gd) -----------------------------------------------------------------
+
+## Sello más alto ganado (-1 si nunca ha ganado; los perfiles de antes cuentan sus victorias como Sello 0).
+func _best_seal(c: Dictionary) -> int:
+	if c.has("best_seal"):
+		return int(c.best_seal)
+	return 0 if int(c.get("wins", 0)) > 0 else -1
+
+
+## Sello más alto que puede elegir un personaje.
+func seal_open(character: String) -> int:
+	return VillageDB.SealDB.max_open(_best_seal(data.stats.by_character.get(character, {})))
+
+
+func selected_seal(character: String) -> int:
+	return clampi(int(data.village.get("seal", {}).get(character, 0)), 0, seal_open(character))
+
+
+func set_seal(character: String, level: int) -> bool:
+	if read_only or level < 0 or level > seal_open(character):
+		return false
+	data.village.seal[character] = level
+	save_profile()
+	return true
 
 
 ## Guarda un trofeo. Devuelve true si es la primera vez que consigues ese legendario.

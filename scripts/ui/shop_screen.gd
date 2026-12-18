@@ -60,7 +60,7 @@ func _rebuild() -> void:
 	var tv = VBoxContainer.new()
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(tv)
-	tv.add_child(UITheme.label((tr("Tienda  ·  Piso %d") % (Run.floor_idx + 1)).to_upper(), 13, UITheme.MUTED, true))
+	tv.add_child(UITheme.label((tr("Tienda  ·  Piso %d") % Run.floor_num()).to_upper(), 13, UITheme.MUTED, true))
 	tv.add_child(UITheme.label(tr("El mercader ambulante"), 28, UITheme.GOLD, true))
 	var money = VBoxContainer.new()
 	head.add_child(money)

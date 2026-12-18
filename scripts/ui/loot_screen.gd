@@ -19,6 +19,7 @@ var _box: VBoxContainer
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg = ArenaBG.new()
+	bg.zone = Run.zone
 	add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var dim = ColorRect.new()

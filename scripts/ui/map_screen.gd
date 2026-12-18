@@ -24,7 +24,7 @@ const KIND_INFO := {
 	"event": {"name": "Evento", "desc": "Algo inesperado en el camino. Tendrás que decidir: a veces arriesgar trae recompensa.", "col": "3a5a8a"},
 	"shop": {"name": "Tienda", "desc": "Un mercader ambulante. Compra jutsus, entrenamiento o remedios con tus ryō.", "col": "2f6b4a"},
 	"rest": {"name": "Santuario", "desc": "Descansa (+35% de vida) o entrena un jutsu que ya tienes.", "col": "b8642a"},
-	"boss": {"name": "Jefe", "desc": "Kurogane, el Oni. Derrótalo para completar la incursión.", "col": "b8323f"},
+	"boss": {"name": "Jefe", "desc": "Kurogane, el Oni. Al vencerlo eliges: volver a la aldea con la victoria o adentrarte en el bosque.", "col": "b8323f"},
 }
 
 var auto_pick := false
@@ -83,8 +83,11 @@ func _build_side_panels() -> void:
 	bar.add_theme_stylebox_override("background", bg)
 	vb.add_child(bar)
 	vb.add_child(UITheme.label(tr("%d ryō") % p.gold, 16, UITheme.GOLD, true))
-	var fl = Run.floor_idx + (1 if Run.current >= 0 else 0)
-	vb.add_child(UITheme.label(tr("Pisos superados %d / %d  ·  Derrotados %d") % [fl, Run.total_floors(), Run.kills], 13, UITheme.MUTED))
+	var fl = Run.depth() + (1 if Run.current >= 0 else 0)
+	var info = tr("Pisos superados %d / %d  ·  Derrotados %d") % [fl, Run.total_floors(), Run.kills]
+	if int(Run.mods.get("seal", 0)) > 0:
+		info += "  ·  " + tr("Sello %d") % int(Run.mods.seal)
+	vb.add_child(UITheme.label(info, 13, UITheme.MUTED))
 	if Run.mods.has("trophy"):
 		var tw = UITheme.label(tr("Llevas un trofeo: %s. %s.") % [VillageDB.cost_text().to_lower(), VillageDB.reward_text()], 12, Color("ff8a8a"))
 		tw.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -142,20 +145,21 @@ func _build_side_panels() -> void:
 	_info_desc.custom_minimum_size = Vector2(240, 0)
 	rv.add_child(_info_desc)
 	rv.add_child(HSeparator.new())
-	for k in ["combat", "elite", "event", "shop", "rest", "boss"]:
+	for k in ["combat", "elite", "awakened", "event", "shop", "rest", "boss"]:
 		var row = HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
 		var icon = _LegendIcon.new()
-		icon.kind = k
+		icon.kind = "elite" if k == "awakened" else k
+		icon.awakened = k == "awakened"
 		icon.owner_map = self
 		icon.custom_minimum_size = Vector2(36, 36)
 		row.add_child(icon)
-		var txt = UITheme.label(KIND_INFO[k].name, 15)
+		var txt = UITheme.label(tr("Élite despertado") if k == "awakened" else KIND_INFO[k].name, 15)
 		txt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(txt)
 		rv.add_child(row)
 
-	var title = UITheme.label(tr("Senda de Sombras  ·  Mapa de la incursión"), 22, UITheme.TEXT, true)
+	var title = UITheme.label(tr("Senda de Sombras  ·  %s") % Run.ZoneDB.zone_name(Run.zone), 22, UITheme.TEXT, true)
 	add_child(title)
 	title.position = Vector2(24, 26)
 	var hint = UITheme.label(tr("Clic en un sello brillante para avanzar  ·  Esc: pausa"), 14, UITheme.MUTED)
@@ -168,10 +172,13 @@ func _build_side_panels() -> void:
 ## Icono pequeño de la leyenda (reutiliza el dibujo de los nodos).
 class _LegendIcon extends Control:
 	var kind := "combat"
+	var awakened := false
 	var owner_map
 
 	func _draw() -> void:
 		var c = size * 0.5
+		if awakened:
+			owner_map._draw_awakened_aura(self, c, 11.0, 1.0)
 		draw_circle(c, 17, Color("e9dcc0"))
 		owner_map._draw_icon(self, c, kind, 0.8, 1.0)
 
@@ -184,7 +191,7 @@ func _layout_scroll() -> void:
 
 
 func _node_pos(n: Dictionary) -> Vector2:
-	var rows = float(Run.total_floors() - 1)
+	var rows = float(int(Run.map.rows) - 1)
 	var top = _scroll.position.y + 52.0
 	var bottom = _scroll.end.y - 40.0
 	var y = bottom - (bottom - top) * float(n.row) / rows
@@ -228,13 +235,19 @@ func _update_info() -> void:
 		return
 	var n = Run.node(hovered)
 	var info = KIND_INFO[n.kind]
-	_info_title.text = tr("%s  ·  Piso %d") % [tr(info.name), n.row + 1]
+	var awake = n.get("awakened", false)
+	_info_title.text = tr("%s  ·  Piso %d") % [tr("Élite despertado") if awake else tr(info.name), n.row + 1]
 	var extra = ""
 	if hovered in Run.visited:
 		extra = "\n\n" + tr("Ya pasaste por aquí.")
 	elif not (hovered in _reach):
 		extra = "\n\n" + tr("Todavía no puedes llegar.")
-	_info_desc.text = tr(info.desc) + extra
+	var desc = tr(info.desc)
+	if n.kind == "boss" and Run.zone > 0:
+		desc = tr("Sayo, la Dama de la Niebla. Derrótala para completar la incursión.")
+	if awake:
+		desc += "\n\n" + tr("Está despertado: a mitad de vida cambia y saca ataques nuevos. Da un %d%% más de ryō.") % int(round((Run.AWAKENED_GOLD - 1.0) * 100))
+	_info_desc.text = desc + extra
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -279,9 +292,10 @@ func _auto_choice() -> int:
 
 func _draw() -> void:
 	_layout_scroll()
-	# Fondo nocturno
-	var sky_top = Color("0d0b1a")
-	var sky_bot = Color("2a1d3a")
+	# Fondo nocturno (en el bosque, verde azulado)
+	var forest = Run.zone >= 1
+	var sky_top = Color("08161a") if forest else Color("0d0b1a")
+	var sky_bot = Color("1f3d35") if forest else Color("2a1d3a")
 	for i in 24:
 		var y0 = size.y * i / 24.0
 		draw_rect(Rect2(0, y0, size.x, size.y / 24.0 + 1), sky_top.lerp(sky_bot, i / 23.0))
@@ -289,7 +303,8 @@ func _draw() -> void:
 	for p in _petals:
 		var x = fmod(p.x * size.x + t * 18.0 * p.z, size.x)
 		var y = fmod(p.y * size.y + t * 26.0 * p.z, size.y)
-		draw_circle(Vector2(x, y), 2.2 * p.z, Color(1.0, 0.72, 0.82, 0.35))
+		var col = Color(0.75, 1.0, 0.55, 0.45) if forest else Color(1.0, 0.72, 0.82, 0.35)
+		draw_circle(Vector2(x, y), 2.2 * p.z, col)
 
 	_draw_scroll()
 	_draw_edges()
@@ -311,6 +326,15 @@ func _draw_scroll() -> void:
 		var a = 0.05 * (10 - i) / 10.0
 		draw_rect(Rect2(r.position.x + i * 3, r.position.y, 3, r.size.y), Color(PAPER_DARK, a * 4))
 		draw_rect(Rect2(r.end.x - (i + 1) * 3, r.position.y, 3, r.size.y), Color(PAPER_DARK, a * 4))
+	# En el bosque: cañas de bambú en tinta suave a los lados del pergamino
+	if Run.zone >= 1:
+		for i in 6:
+			var x = r.position.x + 18.0 + i * 11.0 if i < 3 else r.end.x - 18.0 - (i - 3) * 11.0
+			draw_rect(Rect2(x - 3.0, r.position.y + 12.0, 6.0, r.size.y - 24.0), Color(INK, 0.07))
+			var y = r.end.y - 40.0
+			while y > r.position.y + 20.0:
+				draw_line(Vector2(x - 5, y), Vector2(x + 5, y), Color(INK, 0.1), 1.5)
+				y -= 46.0 + i * 4.0
 	# Montañas lejanas en tinta muy suave
 	var base_y = r.position.y + 150.0
 	var pts = PackedVector2Array([Vector2(r.position.x, base_y)])
@@ -379,6 +403,8 @@ func _draw_node(n: Dictionary) -> void:
 		if n.id == hovered:
 			sc = 1.15
 	r *= sc
+	if n.get("awakened", false) and not visited:
+		_draw_awakened_aura(self, c, r, alpha)
 	draw_circle(c, r + 2.0, Color(INK, 0.85 * alpha))
 	draw_circle(c, r - 1.0, Color(PAPER.lightened(0.15), alpha))
 	_draw_icon(self, c, n.kind, sc * (1.5 if n.kind == "boss" else 1.0), alpha)
@@ -387,6 +413,19 @@ func _draw_node(n: Dictionary) -> void:
 	if visited:
 		# Sello rojo de "visitado"
 		draw_arc(c, r + 4.0, -0.4, TAU - 0.9, 36, Color(SEAL, 0.9), 3.5, true)
+
+
+## Élite despertado: aura carmesí con llamas que laten (en el mapa y en la leyenda).
+func _draw_awakened_aura(ci: CanvasItem, c: Vector2, r: float, alpha: float) -> void:
+	var fl = 0.5 + 0.5 * sin(t * 5.0)
+	ci.draw_circle(c, r + 9.0 + fl * 3.0, Color(0.85, 0.12, 0.15, (0.22 + 0.15 * fl) * alpha))
+	for i in 10:
+		var a = i * TAU / 10.0 + t * 0.8
+		var reach_len = r + 10.0 + 6.0 * (0.5 + 0.5 * sin(t * 6.0 + i * 1.7))
+		var d = Vector2.from_angle(a)
+		var base = c + d * (r + 1.0)
+		ci.draw_colored_polygon(PackedVector2Array([base + d.orthogonal() * 4.0, c + d * reach_len, base - d.orthogonal() * 4.0]),
+			Color(0.9, 0.2, 0.18, 0.75 * alpha))
 
 
 ## Marcador del jugador: pequeño shuriken que gira sobre el nodo actual.

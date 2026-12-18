@@ -11,6 +11,8 @@ const TAGS := {
 	"area": {"name": "Área", "color": "8fd0e8"},
 	"burn": {"name": "Quemadura", "color": "ff7a3d"},
 	"bleed": {"name": "Sangrado", "color": "e0475b"},
+	"poison": {"name": "Veneno", "color": "8fd14f"},
+	"fog": {"name": "Niebla", "color": "c9d6e3"},
 	"mark": {"name": "Marca", "color": "b38cff"},
 	"weak": {"name": "Debilitar", "color": "9aa0b5"},
 	"finisher": {"name": "Remate", "color": "c9c3d9"},
@@ -44,6 +46,10 @@ static func skill_tags(id: String) -> Array:
 		out.append("burn")
 	if apply.has("bleed") or special == "bonus_vs_bleed":
 		out.append("bleed")
+	if apply.has("poison") or special == "detonate_poison":
+		out.append("poison")
+	if s.get("self_apply", {}).has("fog") or special == "from_fog":
+		out.append("fog")
 	if apply.has("mark"):
 		out.append("mark")
 	if apply.has("weak") or special == "bonus_vs_weak":
