@@ -3,6 +3,7 @@ extends Control
 ## Al terminar emite finished(fight): fight es {} o el encuentro que hay que luchar.
 
 signal finished(fight: Dictionary)
+signal chosen(fight: Dictionary)   # ya aplicado el resultado (se guarda: cerrar no deja elegir otra vez)
 
 const EventDB = preload("res://scripts/data/event_db.gd")
 const UITheme = preload("res://scripts/ui/ui_theme.gd")
@@ -101,9 +102,13 @@ func _choose(idx: int) -> void:
 	_chosen = true
 	var opt = _ev.options[idx]
 	var outcome = EventDB.roll_outcome(opt, Run.rng)
+	for i in opt.outcomes.size():   # enciclopedia: este resultado ya lo has visto
+		if String(opt.outcomes[i].text) == String(outcome.text):
+			Run.discover(Run.CodexDB.outcome_key(event_id, idx, i))
 	var effects: Dictionary = outcome.effects
 	var lines = EventDB.apply(effects, Run.player, Run.rng, Run.floor_idx, Run.loot)
 	_fight = effects.get("fight", {})
+	chosen.emit(_fight)
 	for c in _options_box.get_children():
 		c.queue_free()
 

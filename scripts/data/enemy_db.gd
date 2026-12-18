@@ -15,6 +15,15 @@ const SkillDB = preload("res://scripts/data/skill_db.gd")
 ## Cuánto crecen los enemigos comunes por cada fila del mapa (0 = primera).
 const HP_PER_FLOOR := 0.035
 const POWER_PER_FLOOR := 0.02
+## Desde la fila LATE_FROM crecen más deprisa: los primeros pisos sirven para aprender.
+const LATE_FROM := 3
+const LATE_HP := 0.11
+const LATE_POWER := 0.07
+## Multiplicadores del élite y del jefe sobre sus valores base.
+const ELITE_HP := 1.2
+const ELITE_POWER := 1.1
+const BOSS_HP := 1.25
+const BOSS_POWER := 1.15
 
 const ENEMIES = {
 	"bandido": {"name": "Bandido rōnin", "hp": 44, "dodge": 0.05, "crit": 0.08, "look": "ronin", "color": "8a6b4e",
@@ -65,7 +74,15 @@ const ENEMIES = {
 			{"id": "golpe_oni", "name": "Golpe del Oni", "intent": "attack", "weight": 0, "power": 28, "target": "enemy",
 				"melee": true, "element": "fuego", "apply": {"burn": 3}},
 		]},
+	"muneco": {"name": "Muñeco de entrenamiento", "dummy": true, "hp": 999, "dodge": 0.0, "crit": 0.0,
+		"look": "dummy", "color": "c9a46a",
+		"moves": [
+			{"id": "quieto", "name": "Quieto", "intent": "wait", "weight": 1, "target": "self"},
+		]},
 }
+
+## Muñeco del dojo (solo en el modo entrenamiento: no ataca y no cae; ver CombatManager.training).
+const DUMMY := "muneco"
 
 ## Grupos de enemigos según la dificultad. El mapa elige uno al azar al entrar en cada nodo.
 const POOLS = {
@@ -80,7 +97,7 @@ const POOLS = {
 
 const INTENT_COLORS = {
 	"attack": "e0525f", "debuff": "b36bd6", "defend": "4a8fd9",
-	"buff": "4ab38a", "summon": "d39a45", "charge": "ff5a2a",
+	"buff": "4ab38a", "summon": "d39a45", "charge": "ff5a2a", "wait": "8a8f9e",
 }
 
 
@@ -94,15 +111,23 @@ static func create(id: String, floor_idx: int):
 	# El jefe es fijo. Los comunes escalan con el piso; el élite, desde su primer piso posible.
 	var hp_k := 0.0
 	var pow_k := 0.0
+	var hp_m := 1.0
+	var pow_m := 1.0
+	var late = maxi(0, floor_idx - LATE_FROM + 1)
 	if d.get("elite", false):
 		hp_k = 0.06 * maxi(0, floor_idx - 3)
 		pow_k = 0.03 * maxi(0, floor_idx - 3)
-	elif not d.get("boss", false):
-		hp_k = HP_PER_FLOOR * floor_idx
-		pow_k = POWER_PER_FLOOR * floor_idx
-	c.max_hp = int(round(d.hp * (1.0 + hp_k)))
+		hp_m = ELITE_HP
+		pow_m = ELITE_POWER
+	elif d.get("boss", false):
+		hp_m = BOSS_HP
+		pow_m = BOSS_POWER
+	elif not d.get("dummy", false):
+		hp_k = HP_PER_FLOOR * floor_idx + LATE_HP * late
+		pow_k = POWER_PER_FLOOR * floor_idx + LATE_POWER * late
+	c.max_hp = int(round(d.hp * (1.0 + hp_k) * hp_m))
 	c.hp = c.max_hp
-	c.power = 1.0 + pow_k
+	c.power = (1.0 + pow_k) * pow_m
 	c.dodge = d.get("dodge", 0.05)
 	c.crit_chance = d.get("crit", 0.08)
 	c.is_boss = d.get("boss", false)
@@ -150,4 +175,6 @@ static func intent_info(e) -> Dictionary:
 			text = TranslationServer.translate("Invocación")
 		"charge":
 			text = TranslationServer.translate("¡Cargando golpe!")
+		"wait":
+			text = TranslationServer.translate("No ataca")
 	return {"text": text, "kind": kind, "color": INTENT_COLORS.get(kind, "ffffff"), "move": m.name}

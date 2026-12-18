@@ -1,0 +1,228 @@
+# Prueba de juego simulada – versión 0.4
+
+Fecha: 2026-12-17. Herramienta: `tests/playtest_sim.gd` (ver «Cómo repetirla» al final).
+
+En lugar de jugadores externos, **60 jugadores simulados** de 10 perfiles distintos jugaron **10 incursiones seguidas cada uno**. Cada uno tenía su propio perfil guardado y su progreso en la aldea. La simulación usa la lógica real del juego (`RunState`, guardado, herrería, academia, trofeos, enciclopedia, eventos, tienda, botín y desmantelar). Después se hicieron experimentos controlados para aislar causas.
+
+En total se jugaron **unas 6.000 incursiones simuladas**, comprobando tras cada paso que no se rompiera ninguna regla (vida, chakra, ryō, bolsa, jutsus y niveles dentro de sus límites). Resultado: **0 errores y 0 combates atascados**.
+
+> **Límites.** Son jugadores programados, no personas. Ven la intención del enemigo y la vida exacta, no se cansan ni se distraen, y no se pierden en la interfaz. Sirven para medir el equilibrio, el ritmo y la economía; no para saber si se entiende la interfaz o si el juego es divertido. Eso sigue necesitando personas reales.
+
+## Perfiles
+
+| Perfil | Cómo juega |
+|---|---|
+| Novata | Primera vez: jutsus, objetivos, caminos y recompensas casi al azar |
+| Táctica | Juega con cabeza: el golpe que más rinde, se protege ante una carga, usa toda la aldea |
+| Agresiva | Busca élites, siempre el golpe más fuerte, lleva siempre trofeo |
+| Cauta | Evita élites, se cura pronto, elige las opciones seguras, nunca lleva trofeo |
+| Coleccionista | Va a por eventos, aprende todo lo nuevo, gasta primero en la academia |
+| Pirómana / Tormenta | Construyen mazos de fuego, o de viento, rayo y sangrado |
+| Mercader | Va a las tiendas y desmantela todo lo que sobra |
+| Prisas | No aprende jutsus, no equipa nada y no usa la aldea |
+| Apostadora | Siempre la opción arriesgada y siempre con trofeo |
+
+## Resultados principales (60 jugadores × 10 incursiones, dos semillas)
+
+| Perfil | Victorias | 1.ª victoria (incursión) | Nunca ganó | Llega al jefe |
+|---|---|---|---|---|
+| Novata | 2–7 % | 2–4 | 2–5 de 6 | 10–13 % |
+| Táctica | 65–73 % | 1,3 | 0 | 83–85 % |
+| Agresiva | 67–68 % | 1–2 | 0 | 73–82 % |
+| Cauta | 72–78 % | 1–1,2 | 0 | 85–92 % |
+| Coleccionista | 70–73 % | 1–1,8 | 0 | 85–90 % |
+| Pirómana | 52–70 % | 1–1,5 | 0 | 78–87 % |
+| Tormenta | 48–57 % | 1,3–2,5 | 0 | 67–75 % |
+| Mercader | 68–77 % | 1–1,3 | 0 | 83–93 % |
+| Prisas | 18–23 % | 3 | 0–1 de 6 | 48–52 % |
+| Apostadora | 30–40 % | 1,5–1,8 | 0 | 60–63 % |
+
+Otros datos:
+
+- Combates: 5–7 turnos de media; el más largo, 19 turnos.
+- Duración estimada de una incursión: 4–5 minutos.
+- Enciclopedia tras 10 incursiones: alrededor del 85 % (55 % la Novata).
+
+## Hallazgos
+
+Ordenados por importancia. Cada uno indica la gravedad y una propuesta.
+
+**Decisión (2026-12-18):** H-1, H-2 y H-3 se ajustan en la 0.4. H-4, H-5 y H-7 quedan anotados en la hoja de ruta de la 0.5.
+
+### H-1 · Demasiado fácil para quien juega bien, casi imposible para quien empieza (Alta)
+
+- Un jugador que piensa sus turnos gana **más del 80 % desde la primera incursión, sin la aldea**. El perfil Táctica sin aldea y sin trofeo ganó el 81–84 %, y su primera victoria llegó de media en la incursión 1,2.
+- Un jugador que pulsa casi al azar gana el **5 %**, y 12 de 20 no ganaron ni una vez en 10 incursiones.
+- Un experimento lo confirma: a la Táctica solo se le cambió la forma de combatir, que pasó a ser al azar, y bajó del 84 % al 14 %. **El combate es lo que decide la partida.** Eso es bueno (es un juego de habilidad), pero la distancia entre saber y no saber es enorme.
+- En un roguelite, la primera victoria suele costar varias horas. Aquí llega en la primera o segunda incursión, unos 5–10 minutos.
+
+**Propuesta.** Subir la dificultad base (vida y daño de los enemigos, sobre todo en los pisos 5–9) hasta que la Táctica sin aldea gane alrededor del 30–40 %. Que la aldea sea lo que la lleve al 70–80 %. Para quien empieza, añadir ayudas que enseñen el combate: explicar la intención «Cargando golpe» y para qué sirve Meditar, y sugerir el objetivo.
+
+### H-2 · La aldea ayuda poco a quien ya juega bien y mucho a quien empieza, pero quien empieza apenas la mejora (Alta)
+
+Efecto medido sobre las mismas condiciones:
+
+| | Sin aldea | Aldea al máximo |
+|---|---|---|
+| Novata | 5 % | 30 % |
+| Táctica | 81 % | 99 % |
+| Cauta | 67 % | 80 % |
+
+- El problema: la Novata gana **unos 12 de acero y 12 de tinta por incursión** (cae pronto), frente a unos 60 de cada uno de la Táctica. Tras 10 incursiones solo tiene la herrería en 6/15 y la academia en 2/6. Quien más necesita la aldea es quien más tarda en tenerla.
+
+**Propuesta.** Un mínimo de recursos por incursión jugada, o premiar más los primeros pisos (por ejemplo, más acero por piso en los pisos 1–4) para que una derrota temprana también haga avanzar.
+
+### H-3 · Llevar un trofeo es una trampa (Alta)
+
+Ganas con trofeo frente a sin él, en el mismo perfil:
+
+| Perfil | Con trofeo | Sin trofeo |
+|---|---|---|
+| Táctica | 54–68 % | 80–82 % |
+| Mercader | 58–71 % | 86–89 % |
+| Apostadora | 24–37 % | 55–67 % |
+| Pirómana | 35–65 % | 65–78 % |
+| Aldea al máximo, Táctica | 80 % | 99 % |
+| Aldea al máximo, Cauta | 57 % | 80 % |
+
+- El trofeo (mitad de estadísticas y su efecto) no compensa los +15 % de vida y daño enemigos ni las élites extra.
+- **No da nada a cambio**: ni más recursos ni otra recompensa. Un jugador listo no lo llevará nunca.
+
+**Propuesta.** Que llevar trofeo multiplique lo que ganas (por ejemplo, +50 % de acero y tinta, o una recompensa propia al vencer al jefe con trofeo). Así sería un reto voluntario con premio. Encaja con los «modificadores voluntarios» de la 0.5.
+
+### H-4 · La tinta y el acero se acumulan sin uso (Media)
+
+- La academia se completa hacia la incursión 6–8 y la herrería llega a 11–12 de 15 tras 10 incursiones.
+- Después, la tinta se acumula sin nada en que gastarla: entre 75 y 169 de tinta sin usar al final, y 685 con la aldea al máximo. La enciclopedia añade más tinta justo cuando ya no hace falta.
+- Los 6 trofeos se completan en unas 6 victorias; para quien juega bien, eso es la incursión 7–8.
+
+**Propuesta.** Para la 0.5, pensar en gastos de final de partida: más jutsus en la academia, una segunda tanda de mejoras y cosméticos.
+
+### H-5 · El camino, la tienda y los eventos casi no cambian el resultado (Media)
+
+Experimento sobre la Táctica, cambiando una sola decisión cada vez (base: 84 %):
+
+| Cambio | Victorias |
+|---|---|
+| Combatir al azar | 14 % |
+| No aprender jutsus nunca | 35 % |
+| Recompensas al azar | 72 % |
+| No equipar nada | 73 % |
+| Camino al azar | 82 % |
+| No comprar nunca | 82 % |
+| Eventos siempre arriesgados | 85 % |
+
+- Las decisiones del mapa, la tienda y los eventos **apenas importan**. Al jugador le parecerán poco significativas.
+- Además, acaba las incursiones con **unos 100 ryō sin gastar**: sobra dinero.
+- Las élites dan poco premio por su riesgo: los perfiles que las buscan no ganan más.
+
+**Propuesta.** Que el camino importe más, por ejemplo con mejores premios en las élites (botín épico, más recursos) o salas con recompensas distintas. Hacer más valiosa la tienda (objetos únicos, quitar jutsus a mejor precio) o el ryō más escaso. Que los riesgos de los eventos se noten más.
+
+### H-6 · Kurogane y el Samurái de hierro son el muro (Informativo)
+
+- De todas las derrotas, el **33–40 % son contra Kurogane** (piso 9) y el **20 % contra el Samurái de hierro** (élite).
+- Al jefe se llega con un 75–85 % de vida (la Cauta, con un 96–99 %).
+- No hay muertes en el piso 8, la fila de descanso antes del jefe.
+- El jefe como reto final está bien. Si se sube la dificultad general (H-1), conviene vigilar que no se dispare aquí.
+
+### H-7 · Equilibrio de jutsus y efectos (Bajo)
+
+- **Jutsus.** Porcentaje de victorias cuando el jutsu está en tu mazo al final:
+
+  | | Jutsus | Victorias |
+  |---|---|---|
+  | Mejor | Llamarada del dragón | 76 % |
+  | Peores | Prisión de agua, Kunai explosivo, Torrente | 49–51 % |
+  | Media | El resto | 55–65 % |
+
+  La diferencia es razonable. Ningún jutsu queda sin elegir.
+- **Efectos de equipo.**
+  - Los más débiles: Empiezas con Guardia (`start_guard`, 48 %) y Chakra al derrotar (`kill_chakra`, 50 %).
+  - El mejor: Cuerpo a cuerpo (`melee_dmg`, 78 %). Ojo: es el efecto del Tantō de la herrería a nivel 4–5, así que va unido a tener la aldea avanzada.
+- **Prisas.** Sin aprender ni equipar nada, gana el 18–23 % y llega al jefe en la mitad de las incursiones. El equipo inicial (los 4 jutsus básicos y la herrería) es bastante fuerte por sí solo.
+
+**Propuesta.** Revisar Prisión de agua, Kunai explosivo y Torrente, y los efectos `start_guard` y `kill_chakra`, cuando se toque el equilibrio.
+
+### Sin problemas
+
+- **Errores:** ninguno, ni ningún valor fuera de rango, en unas 6.000 incursiones.
+- **Combates atascados:** ninguno. El más largo duró 19 turnos.
+- **Frustración por repetición:** «3 derrotas seguidas en el mismo piso» casi solo le pasa a la Novata, la Prisas y la Apostadora.
+- **Guardado:** probado aparte con la prueba de continuar y con 59 interrupciones aleatorias. Al continuar, todo sale igual.
+
+## Tras ajustar H-1 (2026-12-18)
+
+Prueba completa repetida con 3 semillas (60 jugadores × 10 incursiones cada una, 1.800 incursiones): **0 errores y 0 combates atascados**.
+
+| Perfil | Antes | Después |
+|---|---|---|
+| Táctica | 65–73 % | 32–53 % |
+| Mercader | 68–77 % | 30–38 % |
+| Coleccionista | 70–73 % | 20–38 % |
+| Cauta | 72–78 % | 8–30 % |
+| Pirómana / Tormenta | 48–70 % | 13–32 % |
+| Agresiva (siempre con trofeo) | 67–68 % | 15–27 % |
+| Apostadora (siempre con trofeo) | 30–40 % | 13–18 % |
+| Prisas | 18–23 % | 0–2 % |
+| Novata | 2–7 % | 0–2 % |
+| **Total** | 53 % | 21–23 % |
+
+- **Dónde se cae.** Kurogane causa el 30–34 % de las derrotas y el Samurái de hierro el 19–22 %. Las derrotas se reparten por los pisos 4–7 (ningún piso supera el 24 %).
+- **Lo que conviene vigilar con H-2 y H-3:**
+  - La Novata y la Prisas casi no progresan.
+  - Los perfiles que siempre llevan trofeo son los que más caen (H-3).
+  - En 10 incursiones la curva de victorias apenas sube: la aldea se gana despacio.
+- **Juego real** (con interfaz y modo automático): 4 incursiones con un perfil nuevo cayeron en los pisos 4–7. De 3 con la aldea al máximo, una venció a Kurogane (con trofeo y recursos correctos) y las otras cayeron en los pisos 7 y 9. No hubo errores en ninguna y el guardado se borró al terminar.
+- **Prueba de caos:** 45 interrupciones al azar, sin errores.
+- **Pistas:** su prueba pasó 8 veces seguidas.
+
+## Tras ajustar H-2 (2026-12-18)
+
+**Apoyo de la aldea:** +25% de recursos por cada derrota seguida en combate, hasta +100%. Mismas semillas que tras H-1 (1 y 2):
+
+| Perfil | Acero/incursión antes | Acero/incursión después | Herrería tras 10 incursiones |
+|---|---|---|---|
+| Novata | 8–9 | 15–18 | 5,0–5,7 → 6,5–6,8 de 15 |
+| Táctica | 33–45 | 44–51 | 8,8–10,2 → 9,8–10,7 |
+| Cauta | 20–30 | 36–40 | 7,3–8,7 → 9,0–9,8 |
+
+- Las victorias totales no cambian (21–23 %): el apoyo acelera la aldea, no regala partidas.
+- 0 errores.
+- **Prueba de caos:** con la nueva dificultad, cortar un combate cada segundo lo reiniciaba sin fin, porque un combate cortado vuelve a empezar, tal como está diseñado. La prueba ahora corta menos durante los combates. Con 3 semillas, 6 incursiones (una de ellas victoria), sin errores.
+
+## Tras ajustar H-3 (2026-12-18)
+
+**Premio por llevar trofeo:** +100% de acero y tinta, solo si vences a Kurogane con él. Medido con la aldea al máximo (20 jugadores por perfil):
+
+| | Sin trofeo | Con trofeo, premio +50% | Con trofeo, premio +100% |
+|---|---|---|---|
+| Táctica: victorias | 73 % | 41 % | 44 % |
+| Táctica: acero / tinta por incursión | 67 / 54 | 63 / 49 | 78 / 62 |
+| Cauta: acero / tinta por incursión | 53 / 40 | 46 / 36 | 51 / 40 |
+
+- Con +50 % llevar trofeo seguía sin compensar. Con +100 %, a quien juega bien le sale a cuenta (un 15 % más de recursos) y a quien juega con cautela, más o menos igual. Con +150 % no mejoraba más.
+- Simulación completa (semillas 1 y 2): 0 errores.
+- Pruebas de siempre, prueba de pistas y prueba de caos (2 incursiones, 7 interrupciones): sin errores.
+
+## Lo que la simulación no puede medir
+
+Queda para cuando juegue gente real:
+
+- Si se entiende la interfaz: qué significan las intenciones, las sinergias, la aldea.
+- Si es divertido y dónde se aburre la gente.
+- Cuánto tarda de verdad una incursión. Los 4–5 minutos son una estimación con 6 s por turno.
+- En qué piso abandonaría alguien por cansancio, no por derrota.
+
+## Cómo repetirla
+
+```
+godot --headless --path . -s res://tests/playtest_sim.gd
+godot --headless --path . -s res://tests/playtest_sim.gd -- --players=20 --runs=10 --seed=5
+godot --headless --path . -s res://tests/playtest_sim.gd -- --only=Táctica --set=village:nada,carry:nunca
+godot --headless --path . -s res://tests/playtest_sim.gd -- --only=Novata,Táctica --maxed
+```
+
+- `--only` elige perfiles.
+- `--set` cambia una decisión a todos (campos: `fight`, `path`, `reward`, `event`, `rest`, `loot`, `shop`, `village`, `carry`).
+- `--maxed` empieza con la aldea al máximo.
+- No toca tus datos: los perfiles se crean en `user://playtest_sim/` y se borran al terminar.

@@ -2,7 +2,8 @@ extends SceneTree
 ## Simulación sin interfaz: juega muchas incursiones con una IA sencilla
 ## para detectar errores de lógica, validar los mapas y ver el equilibrio.
 ##
-## Uso:  godot --headless --path . -s res://tests/sim_combat.gd
+## Uso:  godot --headless --path . -s res://tests/sim_combat.gd [-- --academia]
+##       --academia: con los 6 jutsus de la academia desbloqueados
 
 const CombatManager = preload("res://scripts/combat/combat_manager.gd")
 const PlayerDB = preload("res://scripts/data/player_db.gd")
@@ -27,6 +28,9 @@ var boss_gear := 0.0       # suma de puntuación del equipo al llegar al jefe
 
 
 func _init() -> void:
+	if "--academia" in OS.get_cmdline_user_args():
+		SkillDB.unlocked = SkillDB.academy_skills()
+		print("Con los jutsus de la academia desbloqueados")
 	var rng = RandomNumberGenerator.new()
 	rng.seed = 12345
 	var deaths: Dictionary = {}       # "fila tipo" -> muertes

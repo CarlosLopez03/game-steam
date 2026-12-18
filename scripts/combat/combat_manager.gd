@@ -24,15 +24,25 @@ var won := false
 var kills := 0
 var player_can_act := true
 var rng := RandomNumberGenerator.new()
+## Si es >= 0, el combate usa este azar fijo (la incursión guardada lo repite igual al continuar).
+var fixed_seed := -1
 var _events: Array = []
 ## Efectos del equipo del jugador: [{"id", "param", "value", "item"}]
 var _fx: Array = []
 var _free_jutsu := false   # efecto first_free aún sin gastar
 var _opening_done := false
+var enemy_mods: Dictionary = {}
+## Modo entrenamiento (dojo): los muñecos no actúan, no caen y recuperan la vida cada turno.
+var training := false
 
 
-func setup(p, enemy_ids: Array, p_floor: int) -> void:
-	rng.randomize()
+## mods: dificultad extra de la incursión (VillageDB.run_mods): enemy_hp, enemy_power.
+func setup(p, enemy_ids: Array, p_floor: int, mods := {}) -> void:
+	if fixed_seed >= 0:
+		rng.seed = fixed_seed
+	else:
+		rng.randomize()
+	enemy_mods = mods
 	player = p
 	floor_idx = p_floor
 	player.reset_for_combat()
@@ -44,9 +54,20 @@ func setup(p, enemy_ids: Array, p_floor: int) -> void:
 			_fx.append(fx)
 	_free_jutsu = fx_total("first_free") > 0
 	for id in enemy_ids:
-		enemies.append(EnemyDB.create(id, floor_idx))
+		enemies.append(_spawn(id))
 	for e in enemies:
 		_choose_intent(e)
+
+
+## Crea un enemigo aplicando la dificultad extra de la incursión.
+func _spawn(id: String):
+	var e = EnemyDB.create(id, floor_idx)
+	var hp_k = float(enemy_mods.get("enemy_hp", 0.0))
+	if hp_k != 0.0:
+		e.max_hp = maxi(1, int(round(e.max_hp * (1.0 + hp_k))))
+		e.hp = e.max_hp
+	e.power *= 1.0 + float(enemy_mods.get("enemy_power", 0.0))
+	return e
 
 
 func alive_enemies() -> Array:
@@ -84,6 +105,9 @@ func begin_player_turn() -> Array:
 	for k in player.cooldowns.keys():
 		player.cooldowns[k] = maxi(0, int(player.cooldowns[k]) - 1)
 	player.chakra = mini(player.max_chakra, player.chakra + player.chakra_regen)
+	if training:
+		for e in enemies:
+			e.hp = e.max_hp
 	player_can_act = _start_turn(player)
 	if not _opening_done:
 		_opening_done = true
@@ -143,7 +167,7 @@ func run_enemy_phase() -> Array:
 			break
 		if not e.alive():
 			continue
-		if _start_turn(e):
+		if _start_turn(e) and not training:
 			_enemy_act(e)
 		if e.alive():
 			_end_turn(e)
@@ -166,7 +190,7 @@ func _enemy_act(e) -> void:
 		e.next_forced = m.then
 	if m.has("summon"):
 		if alive_enemies().size() < MAX_ENEMIES:
-			var s = EnemyDB.create(m.summon, floor_idx)
+			var s = _spawn(m.summon)
 			_choose_intent(s)
 			enemies.append(s)
 			_events.append({"type": "summon", "who": s})
@@ -298,6 +322,9 @@ func _execute(user, s: Dictionary, lvl: int, target) -> void:
 				if special == "bonus_vs_bleed" and t.get_status("bleed") > 0:
 					base *= 2.0
 					_log(tr("¡El rayo aprovecha el sangrado!"))
+				if special == "bonus_vs_weak" and t.get_status("weak") > 0:
+					base *= 2.0
+					_log(tr("¡El rayo atraviesa al debilitado!"))
 				if special == "execute" and t.hp < t.max_hp * 0.3:
 					base *= 2.5
 					_log(tr("¡Ejecución!"))
@@ -317,6 +344,13 @@ func _execute(user, s: Dictionary, lvl: int, target) -> void:
 					_apply(t, k, amount)
 				if s.has("stun_chance") and rng.randf() < float(s.stun_chance):
 					_apply(t, "stun", 1)
+			if landed and s.has("heal"):
+				# Jutsu de ataque que además cura a quien lo usa (Llama devoradora)
+				var heal_mult = 1.0 + (fx_total("heal_bonus") if user.is_player else 0.0)
+				var drained = user.heal(int(round(float(s.heal) * mult * heal_mult)))
+				if drained > 0:
+					_events.append({"type": "heal", "who": user, "amount": drained})
+					_log(tr("%s recupera [color=#7fe0a0]%d[/color] de vida.") % [_name(user), drained])
 		elif s.has("heal"):
 			var heal_mult = 1.0 + (fx_total("heal_bonus") if user.is_player else 0.0)
 			var healed = t.heal(int(round(float(s.heal) * mult * heal_mult)))
@@ -389,6 +423,9 @@ func _dot(c, amount: int, kind: String) -> void:
 
 
 func _after_damage(c) -> void:
+	if training and not c.is_player:
+		c.hp = maxi(1, c.hp)   # el muñeco no cae
+		return
 	if not c.alive():
 		_events.append({"type": "death", "who": c})
 		_log("[color=#a0a0a0]%s[/color]" % (tr("%s cae.") % tr(c.display_name)))

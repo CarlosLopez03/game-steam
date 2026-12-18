@@ -2,12 +2,17 @@ extends Control
 ## Raíz del juego: cambia entre pantallas (título → combate → recompensa → … → final).
 ##
 ## Argumentos para pruebas (después de "--" en la línea de comandos):
-##   --screen=map|combat|reward|rest|event|shop|loot|equipment|end   abre directamente esa pantalla
+##   --screen=map|combat|reward|rest|event|shop|loot|equipment|end|village   abre directamente esa pantalla
+##                                (village usa tu perfil: combínalo con --save_dir para no tocarlo;
+##                                 --tab=trophies abre la sala de trofeos)
 ##   --event=ID                   con --screen=event: qué evento (ver event_db.gd)
 ##   --gold=N                     con --screen=shop: ryō con los que entras (120 por defecto)
 ##   --screen=loot --rarities=comun,epico [--equipped]   botín de prueba (con arma ya equipada)
-##   --screen=end --won           pantalla de victoria con trofeo
+##   --screen=end [--won]         pantalla final (con trofeo si --won) y recursos de la aldea
+##       [--floor=N --kills=N --elites=N --events=N]   logros de la incursión de prueba
 ##   --screen=combat --effect=ID[:param]   combate con un efecto de equipo (ids en item_db.gd)
+##   --screen=codex               la enciclopedia (--section=enemies|skills|items|events)
+##   --screen=dojo                el dojo con lo elegido en tu perfil (usa --save_dir para no tocarlo)
 ##   --fps                        contador de rendimiento (también con F3 en cualquier momento)
 ##   --lang=prueba                idioma de prueba: los textos preparados para traducir salen entre ‹ ›
 ##   --pause                      abre la pausa sobre la pantalla elegida (mapa o combate)
@@ -32,6 +37,9 @@ const LootScreen = preload("res://scripts/ui/loot_screen.gd")
 const EquipmentScreen = preload("res://scripts/ui/equipment_screen.gd")
 const PauseScreen = preload("res://scripts/ui/pause_screen.gd")
 const TestLocale = preload("res://scripts/i18n/test_locale.gd")
+const VillageDB = preload("res://scripts/data/village_db.gd")
+const CodexScreen = preload("res://scripts/ui/codex_screen.gd")
+const VillageScreen = preload("res://scripts/ui/village_screen.gd")
 
 var current: Control = null
 var args: Dictionary = {}
@@ -39,6 +47,7 @@ var autoplay := false
 var _last_heal := 0
 var _last_gold := 0
 var _counts := false   # esta incursión cuenta para las estadísticas guardadas
+var _saving := false         # la incursión actual se guarda (no en pruebas, autoplay sin --save_dir ni dojo)
 var _pause: Control = null
 
 
@@ -114,6 +123,11 @@ func _ready() -> void:
 			_show_event()
 		"end":
 			Run.new_run()
+			Run.floor_idx = int(args.get("floor", "8" if args.has("won") else "4"))
+			Run.kills = int(args.get("kills", str(Run.floor_idx * 2)))
+			Run.elites = int(args.get("elites", "1"))
+			for i in int(args.get("events", "2")):
+				Run.seen_events.append(Run.EventDB.EVENTS.keys()[i % Run.EventDB.EVENTS.size()])
 			if args.has("won"):
 				Run.trophy = Run.ItemDB.generate(8, Run.rng, "", "legendario")
 			_show_end(args.has("won"))
@@ -132,6 +146,15 @@ func _ready() -> void:
 			for r in String(args.get("rarities", "raro")).split(","):
 				Run.loot.append(Run.ItemDB.generate(row, Run.rng, "arma" if args.has("equipped") else "", r))
 			_show_loot_or_map()
+		"dojo":
+			_start_dojo()
+		"codex":   # --section=enemies | skills | items | events
+			_show_codex(_show_title, String(args.get("section", "")))
+		"village":
+			_show_village()
+			if args.has("tab"):   # --tab=trophies | academy
+				current.tab = String(args.tab)
+				current._build()
 		_:
 			if autoplay:
 				_start_run()
@@ -199,7 +222,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _can_pause() -> bool:
-	return _pause == null and not autoplay and (current is MapScreen or current is CombatScreen)
+	return _pause == null and not autoplay and (current is MapScreen or (current is CombatScreen and not current.training))
 
 
 func _open_pause() -> void:
@@ -209,6 +232,9 @@ func _open_pause() -> void:
 	_pause.abandoned.connect(func():
 		_close_pause()
 		_show_end(false, true))
+	_pause.quit_to_title.connect(func():   # la incursión ya está guardada desde el inicio de la pantalla
+		_close_pause()
+		_show_title())
 	add_child(_pause)
 	get_tree().paused = true
 
@@ -220,6 +246,66 @@ func _close_pause() -> void:
 	get_tree().paused = false
 
 
+# --- Guardado a mitad de incursión -------------------------------------------------------
+
+## Se guarda al empezar cada pantalla de la incursión. El azar de la sala se fija aquí: al
+## continuar, la misma pantalla vuelve a salir igual (mismo combate, mismos críticos, mismo botín).
+func _autosave(phase: String, extra := {}, reseed := true) -> void:
+	Run.scan_codex()   # enciclopedia: lo que hay a la vista en esta pantalla
+	var snap = Run.snapshot(phase, extra)   # antes de sortear: al continuar se sortea lo mismo
+	snap["counts"] = _counts
+	if reseed:
+		Run.room_seed = (Run.rng.randi() & 0x7fffffff) + 1
+		seed(Run.room_seed)
+	if _saving:
+		Save.save_run(snap)
+
+
+## Continúa la incursión guardada donde se quedó.
+func _continue_run() -> void:
+	var d = Save.load_run()
+	if d.is_empty() or not Run.restore(d):
+		Save.clear_run()
+		Save.notice = tr("La incursión guardada no se pudo cargar (es de otra versión o está dañada).")
+		_show_title()
+		return
+	_counts = bool(d.get("counts", true))
+	_saving = true
+	var extra: Dictionary = d.extra
+	match String(d.phase):
+		"combat":
+			_show_combat()
+		"event":
+			_show_event()
+		"event_result":   # ya elegiste: se sigue con lo que salió
+			_on_event_done(Dictionary(extra.get("fight", {})))
+		"shop":
+			_show_shop()
+		"rest":
+			_show_rest()
+		"reward":
+			_last_heal = int(extra.get("heal", 0))
+			_last_gold = int(extra.get("gold", 0))
+			_show_reward()
+		"loot":
+			_show_loot_or_map()
+		_:
+			_show_map()
+
+
+## Empezar otra incursión con una guardada: la guardada cuenta como abandonada (derrota,
+## mitad de los recursos), igual que rendirse desde la pausa.
+func _new_run_from_menu() -> void:
+	var d = Save.load_run()
+	Save.clear_run()
+	if not d.is_empty() and bool(d.get("counts", true)) and Run.restore(d):
+		var rewards = VillageDB.run_rewards(Run.run_summary(false), false, Save.loss_streak())
+		Save.add_codex(Run.codex_new, Run.codex_kills)
+		Save.record_run(false, Run.floor_idx + 1, Run.kills, true)
+		Save.add_resources(rewards.total)
+	_start_run()
+
+
 func _swap(screen: Control) -> void:
 	if current:
 		current.queue_free()
@@ -229,19 +315,75 @@ func _swap(screen: Control) -> void:
 
 func _show_title() -> void:
 	var s = TitleScreen.new()
-	s.start_pressed.connect(_start_run)
+	_saving = false
+	s.start_pressed.connect(_new_run_from_menu)
+	s.continue_pressed.connect(_continue_run)
+	s.village_pressed.connect(_show_village)
+	s.codex_pressed.connect(func(): _show_codex(_show_title))
+	_swap(s)
+
+
+## Dojo: combate de práctica contra muñecos con lo elegido en la aldea (count = 1 o 3 muñecos).
+func _start_dojo(count := 0) -> void:
+	var cfg = Save.dojo_config()
+	if count > 0 and count != int(cfg.count):
+		cfg.count = count
+		Save.set_dojo_config(cfg)
+	Run.new_run()
+	Run.player = VillageDB.dojo_player(cfg, Save.forge_levels())
+	var dummies: Array = []
+	for i in int(cfg.count):
+		dummies.append(Run.EnemyDB.DUMMY)
+	Run.encounter = {"kind": "dojo", "enemies": dummies}
+	_counts = false
+	_saving = false
+	var s = CombatScreen.new()
+	s.encounter = Run.encounter
+	s.training = true
+	s.dojo_exit.connect(func(): _show_village("dojo"))
+	s.dojo_restart.connect(_start_dojo)
+	_swap(s)
+
+## Enciclopedia; al cerrarla se vuelve a donde estabas.
+func _show_codex(back: Callable, section := "") -> void:
+	_saving = false
+	var s = CodexScreen.new()
+	if section != "":
+		s.section = section
+	s.closed.connect(back)
+	_swap(s)
+
+
+func _show_village(tab := "") -> void:
+	var s = VillageScreen.new()
+	if tab != "":
+		s.tab = tab
+	_saving = false
+	s.dojo_pressed.connect(_start_dojo)
+	s.codex_pressed.connect(func(): _show_codex(_show_village.bind(s.tab)))
+	s.back_pressed.connect(_show_title)
+	s.start_pressed.connect(_new_run_from_menu)
+	s.continue_pressed.connect(_continue_run)
 	_swap(s)
 
 
 func _start_run() -> void:
-	Run.new_run()
+	var carry = Save.carried_trophy()
+	Run.new_run(VillageDB.run_mods(carry), Save.owned_trophies(), Save.unlocked_skills(), Save.codex_seen())
+	VillageDB.equip_forge(Run.player, Save.forge_levels())   # equipo de la herrería
+	if carry != "":
+		# El trofeo va a su ranura; la pieza de la herrería pasa a la bolsa.
+		Run.ItemDB.equip_keep_old(Run.player, VillageDB.weakened_trophy(carry))
 	# Solo cuentan para las estadísticas las incursiones jugadas de verdad
 	# (no el modo automático ni las pantallas de prueba).
 	_counts = not autoplay or args.has("save_dir")
+	_saving = _counts
 	_show_map()
 
 
 func _show_map() -> void:
+	Run.node_cleared = Run.current >= 0
+	_autosave("map")
 	var s = MapScreen.new()
 	s.auto_pick = autoplay
 	s.node_chosen.connect(_on_node_chosen)
@@ -271,6 +413,7 @@ func _on_node_chosen(id: int) -> void:
 
 func _show_shop() -> void:
 	_trace("Tienda con %d ryō" % Run.player.gold)
+	_autosave("shop")
 	var s = ShopScreen.new()
 	s.auto_pick = autoplay
 	s.finished.connect(func():
@@ -281,10 +424,12 @@ func _show_shop() -> void:
 
 func _show_event() -> void:
 	_trace("Evento: %s" % Run.event_id)
+	_autosave("event")
 	var s = EventScreen.new()
 	s.event_id = Run.event_id
 	s.auto_pick = autoplay
 	s.finished.connect(_on_event_done)
+	s.chosen.connect(func(fight): _autosave("event_result", {"fight": fight}, false))
 	_swap(s)
 
 
@@ -297,6 +442,7 @@ func _on_event_done(fight: Dictionary) -> void:
 
 
 func _show_rest() -> void:
+	_autosave("rest")
 	var s = RestScreen.new()
 	s.auto_pick = autoplay
 	s.finished.connect(_show_map)
@@ -305,6 +451,7 @@ func _show_rest() -> void:
 
 func _show_combat() -> void:
 	_trace("Combate piso %d (%s): %s" % [Run.floor_idx + 1, Run.encounter.kind, str(Run.encounter.enemies)])
+	_autosave("combat")
 	var s = CombatScreen.new()
 	s.encounter = Run.current_encounter()
 	s.autoplay = autoplay
@@ -315,6 +462,14 @@ func _show_combat() -> void:
 func _on_combat_finished(won: bool, kills: int) -> void:
 	_trace("Fin de combate: %s, vida %d" % ["victoria" if won else "derrota", Run.player.hp])
 	Run.kills += kills
+	if current is CombatScreen and current.manager:   # enciclopedia: vencidos e invocados
+		for e in current.manager.enemies:
+			if e.alive():
+				Run.discover("enemy:" + e.id)
+			else:
+				Run.add_codex_kill(e.id)
+	if won and String(Run.encounter.get("kind", "")) == "elite" and not Run.from_event:
+		Run.elites += 1
 	if not won:
 		_show_end(false)
 	elif Run.is_last_floor():
@@ -330,6 +485,7 @@ func _on_combat_finished(won: bool, kills: int) -> void:
 
 
 func _show_reward() -> void:
+	_autosave("reward", {"heal": _last_heal, "gold": _last_gold})
 	var s = RewardScreen.new()
 	s.healed = _last_heal
 	s.gold = _last_gold
@@ -347,6 +503,7 @@ func _show_loot_or_map() -> void:
 	if Run.loot.is_empty():
 		_show_map()
 		return
+	_autosave("loot")
 	var s = LootScreen.new()
 	s.auto_pick = autoplay
 	s.finished.connect(func():
@@ -357,17 +514,25 @@ func _show_loot_or_map() -> void:
 
 func _show_end(won: bool, abandoned := false) -> void:
 	_trace("Fin de incursión: %s" % ("victoria" if won else "derrota"))
+	if _saving:
+		_saving = false
+		Save.clear_run()
 	var s = EndScreen.new()
 	s.won = won
 	s.abandoned = abandoned
+	Run.scan_codex()
+	s.rewards = VillageDB.run_rewards(Run.run_summary(won), won, Save.loss_streak() if _counts else 0)
 	if _counts:
 		_counts = false
+		s.codex_new = Save.add_codex(Run.codex_new, Run.codex_kills)
 		if won and not Run.trophy.is_empty():
 			s.new_trophy = Save.add_trophy(Run.trophy)
-		s.record = Save.record_run(won, Run.floor_idx + 1, Run.kills)
+		s.record = Save.record_run(won, Run.floor_idx + 1, Run.kills, abandoned)
+		Save.add_resources(s.rewards.total)
 		s.counted = true
 	s.retry_pressed.connect(_start_run)
 	s.menu_pressed.connect(_show_title)
+	s.village_pressed.connect(_show_village)
 	_swap(s)
 	if autoplay and args.has("quit_on_end"):
 		await get_tree().create_timer(1.0).timeout

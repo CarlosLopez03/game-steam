@@ -16,6 +16,7 @@ extends Node
 
 const FORMAT_VERSION := 1
 const FILE_NAME := "profile.json"
+const VillageDB = preload("res://scripts/data/village_db.gd")
 
 var dir := "user://save"
 var data: Dictionary = {}
@@ -39,6 +40,7 @@ static func _defaults() -> Dictionary:
 		"game_version": "",
 		"settings": {
 			"sound": true,
+			"hints": true,   # pistas de combate para quien empieza (hasta la primera victoria)
 		},
 		"stats": {
 			"runs": 0,          # incursiones terminadas
@@ -46,8 +48,19 @@ static func _defaults() -> Dictionary:
 			"best_floor": 0,    # piso más alto alcanzado (1-9)
 			"kills": 0,
 			"deaths_by_floor": {},   # "piso" -> veces que caíste ahí
+			"loss_streak": 0,   # derrotas seguidas en combate (Apoyo de la aldea; abandonar no cuenta)
 		},
 		"trophies": [],   # legendarios obtenidos al vencer al jefe: {"base", "name", "date"}
+		"village": {
+			"resources": {"acero": 0, "tinta": 0},   # recursos permanentes (ver village_db.gd)
+			"earned_total": {"acero": 0, "tinta": 0},   # todo lo ganado desde siempre (estadística)
+			"forge": {"arma": 1, "armadura": 1, "accesorio": 1},   # nivel de cada pieza de la herrería
+			"academy": [],   # jutsus de la academia desbloqueados (ids de SkillDB)
+			"carry": "",   # trofeo que llevas al empezar la incursión (id de legendario, "" = ninguno)
+			"dojo": {"skills": [], "trophy": "", "effect": "", "param": "", "count": 1},   # lo elegido para el dojo
+		},
+		"codex": {"seen": [], "kills": {}},
+		"hints": {},   # pistas de combate ya mostradas: id -> veces   # enciclopedia: claves vistas (ver codex_db.gd) y enemigos vencidos
 	}
 
 
@@ -66,14 +79,39 @@ func stats() -> Dictionary:
 	return data.stats
 
 
+## Derrotas seguidas en combate (para el Apoyo de la aldea).
+func loss_streak() -> int:
+	return int(data.stats.get("loss_streak", 0))
+
+
+## Pistas de combate: activas hasta la primera victoria (y se pueden apagar en la pausa).
+const HINT_MAX := 2   # veces que sale cada pista como mucho
+
+func hints_active() -> bool:
+	return bool(get_setting("hints", true)) and int(data.stats.wins) == 0
+
+
+func hint_left(id: String) -> bool:
+	return int(data.hints.get(id, 0)) < HINT_MAX
+
+
+func mark_hint(id: String) -> void:
+	data.hints[id] = int(data.hints.get(id, 0)) + 1
+	save_profile()
+
+
 ## Registra el final de una incursión. Devuelve true si es un nuevo récord de piso.
-func record_run(won: bool, floor_reached: int, kills: int) -> bool:
+## abandoned: no cuenta para las derrotas seguidas (ni las suma ni las reinicia).
+func record_run(won: bool, floor_reached: int, kills: int, abandoned := false) -> bool:
 	var s = data.stats
 	s.runs += 1
 	s.kills += kills
 	if won:
 		s.wins += 1
+		s.loss_streak = 0
 	else:
+		if not abandoned:
+			s.loss_streak = int(s.get("loss_streak", 0)) + 1
 		var key = str(floor_reached)
 		s.deaths_by_floor[key] = int(s.deaths_by_floor.get(key, 0)) + 1
 	var record = floor_reached > int(s.best_floor)
@@ -91,7 +129,233 @@ func add_trophy(item: Dictionary) -> bool:
 	return first
 
 
+## Recursos de la aldea que tienes ahora: {"acero": n, "tinta": n}.
+func resources() -> Dictionary:
+	return data.village.resources
+
+
+## Suma (o resta, con valores negativos) recursos de la aldea. Nunca baja de 0.
+func add_resources(amounts: Dictionary) -> void:
+	var r: Dictionary = data.village.resources
+	for id in amounts:
+		var v = int(amounts[id])
+		r[id] = maxi(0, int(r.get(id, 0)) + v)
+		if v > 0:
+			data.village.earned_total[id] = int(data.village.earned_total.get(id, 0)) + v
+	save_profile()
+
+
+## Nivel de cada pieza de la herrería: {"arma": n, "armadura": n, "accesorio": n}.
+func forge_levels() -> Dictionary:
+	var out := {}
+	for slot in VillageDB.FORGE:
+		out[slot] = clampi(int(data.village.forge.get(slot, 1)), 1, VillageDB.FORGE_MAX)
+	return out
+
+
+## Sube un nivel la pieza de `slot` pagando su acero. Devuelve false si no se puede.
+func forge_upgrade(slot: String) -> bool:
+	if read_only or not VillageDB.FORGE.has(slot):
+		return false
+	var lvl = int(forge_levels()[slot])
+	var cost = VillageDB.forge_cost(lvl)
+	if cost <= 0 or int(resources().get("acero", 0)) < cost:
+		return false
+	data.village.resources.acero = int(resources().acero) - cost
+	data.village.forge[slot] = lvl + 1
+	save_profile()
+	return true
+
+## Reinicia una pieza de la herrería al nivel 1 y devuelve todo el acero gastado en ella.
+func forge_reset(slot: String) -> int:
+	if read_only or not VillageDB.FORGE.has(slot):
+		return 0
+	var refund = VillageDB.forge_refund(int(forge_levels()[slot]))
+	if refund <= 0:
+		return 0
+	data.village.resources.acero = int(resources().get("acero", 0)) + refund
+	data.village.forge[slot] = 1
+	save_profile()
+	return refund
+
+
+## Ids de los trofeos que tienes (sin repetir).
+func owned_trophies() -> Array:
+	return VillageDB.owned_trophies(data.trophies)
+
+
+## Trofeo elegido para la próxima incursión ("" si ninguno o si ya no es válido).
+func carried_trophy() -> String:
+	var id = String(data.village.get("carry", ""))
+	return id if id in owned_trophies() else ""
+
+
+## Elige el trofeo que llevarás ("" para no llevar ninguno). Devuelve false si no lo tienes.
+func set_carried_trophy(id: String) -> bool:
+	if read_only or (id != "" and not id in owned_trophies()):
+		return false
+	data.village.carry = id
+	save_profile()
+	return true
+
+
+## Jutsus de la academia desbloqueados (solo ids válidos, sin repetir).
+func unlocked_skills() -> Array:
+	var out: Array = []
+	for id in data.village.academy:
+		if typeof(id) == TYPE_STRING and id in VillageDB.SkillDB.academy_skills() and not id in out:
+			out.append(id)
+	return out
+
+
+## Desbloquea un jutsu de la academia pagando su tinta. Devuelve false si no se puede.
+func academy_unlock(id: String) -> bool:
+	var have = unlocked_skills()
+	if read_only or id in have or not id in VillageDB.SkillDB.academy_skills():
+		return false
+	var cost = VillageDB.academy_cost(have.size())
+	if int(resources().get("tinta", 0)) < cost:
+		return false
+	data.village.resources.tinta = int(resources().tinta) - cost
+	have.append(id)
+	data.village.academy = have
+	save_profile()
+	return true
+
+
+## Olvida todos los jutsus de la academia y devuelve toda la tinta gastada.
+func academy_reset() -> int:
+	var n = unlocked_skills().size()
+	if read_only or n == 0:
+		return 0
+	var refund = VillageDB.academy_refund(n)
+	data.village.resources.tinta = int(resources().get("tinta", 0)) + refund
+	data.village.academy = []
+	save_profile()
+	return refund
+
+
+## Enciclopedia: claves vistas (como diccionario, para buscar rápido).
+func codex_seen() -> Dictionary:
+	var out := {}
+	for k in data.codex.get("seen", []):
+		out[String(k)] = true
+	for lid in owned_trophies():   # los trofeos de la sala ya están vistos (también en perfiles antiguos)
+		out["legend:" + lid] = true
+	return out
+
+
+func codex_kills() -> Dictionary:
+	return data.codex.get("kills", {})
+
+
+## Añade lo descubierto en una incursión. Devuelve cuántas entradas nuevas había.
+func add_codex(keys: Array, kills: Dictionary) -> int:
+	if read_only:
+		return 0
+	var seen = codex_seen()
+	var added := 0
+	for k in keys:
+		if not seen.has(k):
+			seen[k] = true
+			data.codex.seen.append(k)
+			if VillageDB.CodexDB.is_entry(k):
+				added += 1
+	for id in kills:
+		data.codex.kills[id] = int(data.codex.kills.get(id, 0)) + int(kills[id])
+	save_profile()
+	return added
+
+
+## Lo elegido para el dojo, ya comprobado: {"skills": [{"id", "lvl"}], "trophy", "effect", "param", "count"}.
+## Sin jutsus válidos usa los 4 con los que empiezas una incursión.
+func dojo_config() -> Dictionary:
+	var d: Dictionary = data.village.dojo
+	var allowed = VillageDB.dojo_skills(unlocked_skills())
+	var skills: Array = []
+	var seen: Array = []
+	for e in d.get("skills", []):
+		if typeof(e) != TYPE_DICTIONARY:
+			continue
+		var id = String(e.get("id", ""))
+		if id in allowed and not id in seen and skills.size() < VillageDB.SkillDB.MAX_SKILLS:
+			seen.append(id)
+			skills.append({"id": id, "lvl": clampi(int(e.get("lvl", 1)), 1, VillageDB.dojo_max_level(id))})
+	if skills.is_empty():
+		for id in VillageDB.PlayerDB.STARTING_SKILLS:
+			skills.append({"id": id, "lvl": 1})
+	var trophy = String(d.get("trophy", ""))
+	if not trophy in owned_trophies():
+		trophy = ""
+	var effect = String(d.get("effect", ""))
+	var param = String(d.get("param", ""))
+	if not VillageDB.ItemDB.EFFECTS.has(effect):
+		effect = ""
+		param = ""
+	else:
+		var params: Array = VillageDB.ItemDB.EFFECTS[effect].get("params", [])
+		if params.is_empty():
+			param = ""
+		elif not param in params:
+			param = params[0]
+	var count = 3 if int(d.get("count", 1)) == 3 else 1
+	return {"skills": skills, "trophy": trophy, "effect": effect, "param": param, "count": count}
+
+
+func set_dojo_config(cfg: Dictionary) -> void:
+	data.village.dojo = cfg.duplicate(true)
+	save_profile()
+
+
 # --- Carga --------------------------------------------------------------------------
+
+# --- Incursión en curso (archivo aparte: run.save) --------------------------------------
+## Se escribe con var_to_str para conservar los tipos (enteros, colores…) del estado.
+
+const RUN_FILE := "run.save"
+
+
+func run_path() -> String:
+	return dir.path_join(RUN_FILE)
+
+
+func save_run(d: Dictionary) -> bool:
+	if read_only:
+		return false
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+	var tmp = run_path() + ".tmp"
+	var f = FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		push_warning("Save: no se pudo escribir %s" % tmp)
+		return false
+	f.store_string(var_to_str(d))
+	f.close()
+	var g = ProjectSettings.globalize_path(run_path())
+	if FileAccess.file_exists(run_path()):
+		DirAccess.remove_absolute(g)
+	return DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), g) == OK
+
+
+## La incursión guardada, o {} si no hay (o el archivo no se puede leer).
+func load_run() -> Dictionary:
+	if not FileAccess.file_exists(run_path()):
+		return {}
+	var f = FileAccess.open(run_path(), FileAccess.READ)
+	if f == null:
+		return {}
+	var v = str_to_var(f.get_as_text())
+	f.close()
+	return v if typeof(v) == TYPE_DICTIONARY else {}
+
+
+func has_run() -> bool:
+	return FileAccess.file_exists(run_path())
+
+
+func clear_run() -> void:
+	if FileAccess.file_exists(run_path()):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(run_path()))
+
 
 func path() -> String:
 	return dir.path_join(FILE_NAME)

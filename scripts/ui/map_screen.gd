@@ -10,6 +10,7 @@ const SkillDB = preload("res://scripts/data/skill_db.gd")
 const UITheme = preload("res://scripts/ui/ui_theme.gd")
 const TagDB = preload("res://scripts/data/tag_db.gd")
 const ItemDB = preload("res://scripts/data/item_db.gd")
+const VillageDB = preload("res://scripts/data/village_db.gd")
 
 const PAPER := Color("e9dcc0")
 const PAPER_DARK := Color("c9b48c")
@@ -84,6 +85,11 @@ func _build_side_panels() -> void:
 	vb.add_child(UITheme.label(tr("%d ryō") % p.gold, 16, UITheme.GOLD, true))
 	var fl = Run.floor_idx + (1 if Run.current >= 0 else 0)
 	vb.add_child(UITheme.label(tr("Pisos superados %d / %d  ·  Derrotados %d") % [fl, Run.total_floors(), Run.kills], 13, UITheme.MUTED))
+	if Run.mods.has("trophy"):
+		var tw = UITheme.label(tr("Llevas un trofeo: %s. %s.") % [VillageDB.cost_text().to_lower(), VillageDB.reward_text()], 12, Color("ff8a8a"))
+		tw.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tw.custom_minimum_size = Vector2(200, 0)
+		vb.add_child(tw)
 	vb.add_child(HSeparator.new())
 	vb.add_child(UITheme.label(tr("Jutsus (%d / %d)") % [p.skills.size(), SkillDB.MAX_SKILLS], 14, UITheme.TEXT, true))
 	for id in p.skills:

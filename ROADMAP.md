@@ -23,18 +23,18 @@ Del prototipo (0.1) a la primera versión publicable (1.0). Cada versión se pue
 - [x] Archivo `BUGS.md` para apuntar fallos encontrados al probar.
 
 ## 0.4 – La aldea (progreso permanente)
-- [ ] Recursos que se conservan entre incursiones.
-- [ ] Herrería: mejorar equipo inicial.
-- [ ] Sala de trofeos: los legendarios ganados al jefe se exponen en la aldea (6 en total; el jefe solo suelta los que aún no tienes).
+- [x] Recursos que se conservan entre incursiones.
+- [x] Herrería: mejorar equipo inicial.
+- [x] Sala de trofeos: los legendarios ganados al jefe se exponen en la aldea (6 en total; el jefe solo suelta los que aún no tienes).
   - Llevar un trofeo al empezar la incursión, debilitado (solo su efecto, o sus estadísticas a la mitad).
   - Llevarlo tiene un precio: los enemigos hacen más daño y la incursión es más difícil (más vida, élites más frecuentes). Se avisa antes de elegirlo y se muestra durante la partida.
-- [ ] Academia: desbloquear jutsus nuevos para el sorteo.
-- [ ] Evolución visual de la aldea al mejorar edificios (nuevos detalles o NPCs).
-- [ ] Muñeco de entrenamiento (Dojo) para probar jutsus, sinergias y DPS.
-- [ ] Reciclaje o desmantelamiento de botín y reinicio de mejoras.
-- [ ] Guardado de partida y de progreso completo (incluyendo guardado automático a mitad de incursión).
-- [ ] Enciclopedia / Bestiario (registro de enemigos, objetos y jutsus descubiertos).
-- [ ] Primeras pruebas con 3 o 4 jugadores externos: dónde se atascan, qué no entienden, en qué piso abandonan.
+- [x] Academia: desbloquear jutsus nuevos para el sorteo.
+- [x] Evolución visual de la aldea al mejorar edificios (nuevos detalles o NPCs).
+- [x] Muñeco de entrenamiento (Dojo) para probar jutsus, sinergias y DPS.
+- [x] Reciclaje o desmantelamiento de botín y reinicio de mejoras.
+- [x] Guardado de partida y de progreso completo (incluyendo guardado automático a mitad de incursión).
+- [x] Enciclopedia / Bestiario (registro de enemigos, objetos y jutsus descubiertos).
+- [x] Primeras pruebas con 3 o 4 jugadores externos: dónde se atascan, qué no entienden, en qué piso abandonan. Se hicieron simuladas (60 jugadores de 10 perfiles, ver `PLAYTEST.md`), y con ellas se ajustaron la dificultad, el Apoyo de la aldea y el premio por llevar trofeo. Las pruebas con personas reales quedan para la 0.5.
 
 ## 0.5 – Contenido
 - [ ] Segunda zona con enemigos y jefe nuevos.
@@ -48,6 +48,10 @@ Del prototipo (0.1) a la primera versión publicable (1.0). Cada versión se pue
 - [ ] Tablón de logros y misiones de la aldea con recompensas extra o cosméticos.
 - [ ] Integración con Steam (GodotSteam) probada: logros y guardado en la nube.
 - [ ] Pruebas con jugadores externos de la nueva zona y los personajes.
+- [ ] Ajustes pendientes de la prueba simulada de la 0.4 (ver `PLAYTEST.md`):
+  - H-4: gastos de final de partida; la academia se completa hacia la incursión 6–8 y luego sobran tinta y acero.
+  - H-5: que el camino, la tienda y los eventos importen más; élites con mejor premio, tienda más valiosa o ryō más escaso (se acaba con ~100 ryō sin gastar).
+  - H-7: reforzar Prisión de agua, Kunai explosivo y Torrente, y los efectos "Empiezas con Guardia" y "Chakra al derrotar".
 
 ## 0.6 – Arte, sonido y pulido (Game Feel)
 - [ ] Sprites y animaciones finales.

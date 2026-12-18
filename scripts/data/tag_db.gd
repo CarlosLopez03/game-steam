@@ -12,6 +12,7 @@ const TAGS := {
 	"burn": {"name": "Quemadura", "color": "ff7a3d"},
 	"bleed": {"name": "Sangrado", "color": "e0475b"},
 	"mark": {"name": "Marca", "color": "b38cff"},
+	"weak": {"name": "Debilitar", "color": "9aa0b5"},
 	"finisher": {"name": "Remate", "color": "c9c3d9"},
 	"chakra": {"name": "Chakra", "color": "5aa9ff"},
 	"guard": {"name": "Guardia", "color": "a9b8c9"},
@@ -45,6 +46,8 @@ static func skill_tags(id: String) -> Array:
 		out.append("bleed")
 	if apply.has("mark"):
 		out.append("mark")
+	if apply.has("weak") or special == "bonus_vs_weak":
+		out.append("weak")
 	if special == "execute":
 		out.append("finisher")
 	if s.has("chakra_gain"):

@@ -100,7 +100,41 @@ const SKILLS = {
 	"ejecucion": {"name": "Ejecución sombría", "element": "sombra", "cost": 40, "cd": 4, "target": "enemy",
 		"power": 24, "melee": true, "special": "execute",
 		"desc": "Inflige 24 de daño. x2.5 si el objetivo tiene menos del 30% de vida."},
+
+	# --- Academia: bloqueados hasta desbloquearlos en la aldea con tinta ---
+	"llama_devoradora": {"name": "Llama devoradora", "element": "fuego", "cost": 25, "cd": 2, "target": "enemy",
+		"power": 16, "apply": {"burn": 1}, "heal": 8, "academy": true,
+		"desc": "Inflige 16 de daño y aplica 1 de Quemadura. Si acierta, te curas 8."},
+	"danza_cuchillas": {"name": "Danza de cuchillas", "element": "viento", "cost": 25, "cd": 2, "target": "all_enemies",
+		"power": 6, "apply": {"bleed": 2}, "academy": true,
+		"desc": "Golpea a todos: 6 de daño y 2 de Sangrado."},
+	"rayo_conductor": {"name": "Rayo conductor", "element": "rayo", "cost": 25, "cd": 2, "target": "enemy",
+		"power": 17, "special": "bonus_vs_weak", "academy": true,
+		"desc": "Inflige 17 de daño. Daño doble si el objetivo está Debilitado."},
+	"estacas_piedra": {"name": "Estacas de piedra", "element": "tierra", "cost": 25, "cd": 2, "target": "enemy",
+		"power": 14, "apply": {"bleed": 3}, "academy": true,
+		"desc": "Inflige 14 de daño y aplica 3 de Sangrado."},
+	"torrente": {"name": "Torrente", "element": "agua", "cost": 30, "cd": 3, "target": "all_enemies",
+		"power": 9, "apply": {"weak": 2}, "academy": true,
+		"desc": "Golpea a todos: 9 de daño y los Debilita durante 2 turnos (hacen menos daño)."},
+	"sello_maldito": {"name": "Sello maldito", "element": "sombra", "cost": 20, "cd": 2, "target": "enemy",
+		"power": 8, "apply": {"mark": 1, "weak": 1}, "academy": true,
+		"desc": "Inflige 8 de daño, marca al objetivo y lo Debilita."},
 }
+
+## Jutsus de la academia desbloqueados para la incursión actual (lo pone Run.new_run).
+static var unlocked: Array = []
+
+
+## ¿Puede salir este jutsu en recompensas, tiendas y eventos?
+static func in_pool(id: String) -> bool:
+	var s = SKILLS[id]
+	return s.get("pool", true) and (not s.get("academy", false) or id in unlocked)
+
+
+## Ids de los jutsus de la academia, en orden.
+static func academy_skills() -> Array:
+	return SKILLS.keys().filter(func(id): return SKILLS[id].get("academy", false))
 
 
 static func element_color(element: String) -> Color:
@@ -123,7 +157,7 @@ static func learnable(player) -> Array:
 		return []
 	var out: Array = []
 	for id in SKILLS:
-		if not (id in player.skills) and SKILLS[id].get("pool", true):
+		if not (id in player.skills) and in_pool(id):
 			out.append(id)
 	return out
 
@@ -136,7 +170,7 @@ static func reward_options(player, count: int) -> Array:
 		if id in player.skills:
 			if s.get("upgradable", true) and int(player.skill_levels.get(id, 1)) < MAX_LEVEL:
 				candidates.append(id)
-		elif s.get("pool", true) and player.skills.size() < MAX_SKILLS:
+		elif in_pool(id) and player.skills.size() < MAX_SKILLS:
 			candidates.append(id)
 	candidates.shuffle()
 	return candidates.slice(0, count)

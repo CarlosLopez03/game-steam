@@ -38,6 +38,10 @@ static func card(item: Dictionary, width := 260.0, header := "", player = null, 
 	vb.add_child(name_l)
 	var sub = "%s  ·  %s" % [TranslationServer.translate(ItemDB.RARITIES[item.rarity].name),
 		TranslationServer.translate(ItemDB.SLOT_NAMES[item.slot])]
+	if item.has("forge"):
+		sub += "  ·  " + TranslationServer.translate("Herrería Nv %d") % int(item.forge)
+	if item.get("carried", false):
+		sub += "  ·  " + TranslationServer.translate("Trofeo a la mitad")
 	vb.add_child(UITheme.label(sub, 13, col.darkened(0.1)))
 	var sep = HSeparator.new()
 	vb.add_child(sep)

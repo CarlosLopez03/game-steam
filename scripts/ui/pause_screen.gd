@@ -5,14 +5,17 @@ extends Control
 
 signal resumed
 signal abandoned
+signal quit_to_title   # salir al título: la incursión queda guardada
 
 const SkillDB = preload("res://scripts/data/skill_db.gd")
 const ItemDB = preload("res://scripts/data/item_db.gd")
 const TagDB = preload("res://scripts/data/tag_db.gd")
 const UITheme = preload("res://scripts/ui/ui_theme.gd")
 const TagView = preload("res://scripts/ui/tag_view.gd")
+const VillageDB = preload("res://scripts/data/village_db.gd")
 
 var _sound_btn: Button
+var _hints_btn: Button
 var _abandon_btn: Button
 var _confirm_abandon := false
 var on_map := false   # abierta sobre el mapa (el piso actual ya está superado)
@@ -49,6 +52,8 @@ func _ready() -> void:
 	var info = UITheme.label((floor_tpl % [fl, Run.total_floors()]) + "  ·  " + tr("Vida %d / %d  ·  %d ryō  ·  Derrotados %d") % [p.hp, p.max_hp, p.gold, Run.kills], 15, UITheme.MUTED)
 	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(info)
+	if Run.mods.has("trophy"):
+		vb.add_child(UITheme.label(tr("Llevas un trofeo: %s. %s.") % [VillageDB.cost_text().to_lower(), VillageDB.reward_text()], 14, Color("ff8a8a")))
 
 	var cols = HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 18)
@@ -64,13 +69,24 @@ func _ready() -> void:
 	vb.add_child(buttons)
 	var resume = Button.new()
 	resume.text = tr("Continuar  (Esc)")
-	resume.custom_minimum_size = Vector2(240, 46)
+	resume.custom_minimum_size = Vector2(200, 46)
 	resume.pressed.connect(_resume)
 	buttons.add_child(resume)
 	_sound_btn = Button.new()
-	_sound_btn.custom_minimum_size = Vector2(200, 46)
+	_sound_btn.custom_minimum_size = Vector2(180, 46)
 	_sound_btn.pressed.connect(_toggle_sound)
 	buttons.add_child(_sound_btn)
+	_hints_btn = Button.new()
+	_hints_btn.custom_minimum_size = Vector2(160, 46)
+	_hints_btn.tooltip_text = tr("Avisos en combate para aprender. Se apagan solos tras tu primera victoria.")
+	_hints_btn.pressed.connect(_toggle_hints)
+	buttons.add_child(_hints_btn)
+	var save_quit = Button.new()
+	save_quit.text = tr("Guardar y salir al título")
+	save_quit.custom_minimum_size = Vector2(240, 46)
+	save_quit.tooltip_text = tr("Podrás continuar desde el título. Un combate a medias vuelve a empezar desde el principio.") if not on_map else tr("Podrás continuar desde el título.")
+	save_quit.pressed.connect(func(): quit_to_title.emit())
+	buttons.add_child(save_quit)
 	_abandon_btn = Button.new()
 	_abandon_btn.custom_minimum_size = Vector2(240, 46)
 	_abandon_btn.pressed.connect(_on_abandon)
@@ -100,6 +116,11 @@ func _toggle_sound() -> void:
 	_refresh_buttons()
 
 
+func _toggle_hints() -> void:
+	Save.set_setting("hints", not bool(Save.get_setting("hints", true)))
+	_refresh_buttons()
+
+
 func _on_abandon() -> void:
 	if _confirm_abandon:
 		abandoned.emit()
@@ -110,6 +131,7 @@ func _on_abandon() -> void:
 
 func _refresh_buttons() -> void:
 	_sound_btn.text = tr("Sonido: sí  (M)") if Sfx.enabled else tr("Sonido: no  (M)")
+	_hints_btn.text = tr("Pistas: sí") if bool(Save.get_setting("hints", true)) else tr("Pistas: no")
 	if _confirm_abandon:
 		_abandon_btn.text = tr("¿Seguro? Cuenta como derrota")
 		_abandon_btn.add_theme_color_override("font_color", Color("ff8a8a"))

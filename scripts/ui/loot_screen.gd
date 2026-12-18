@@ -1,11 +1,13 @@
 extends Control
 ## Botín: muestra cada objeto de Run.loot junto al que llevas en esa ranura, y eliges
-## equiparlo (el anterior pasa a la bolsa si cabe), guardarlo en la bolsa o dejarlo.
+## equiparlo (el anterior pasa a la bolsa si cabe), guardarlo en la bolsa, desmantelarlo (acero
+## para la aldea) o dejarlo.
 ## Emite `finished` al acabar la cola.
 
 signal finished
 
 const ItemDB = preload("res://scripts/data/item_db.gd")
+const VillageDB = preload("res://scripts/data/village_db.gd")
 const UITheme = preload("res://scripts/ui/ui_theme.gd")
 const ArenaBG = preload("res://scripts/ui/arena_bg.gd")
 const ItemView = preload("res://scripts/ui/item_view.gd")
@@ -71,6 +73,8 @@ func _show_next() -> void:
 	else:
 		note_text = tr("Si lo equipas, el que llevas pasa a la bolsa.")
 	note_text += "   " + tr("Bolsa: %d / %d") % [Run.player.bag.size(), ItemDB.BAG_SIZE]
+	if Run.salvage > 0:
+		note_text += "   " + tr("Desmantelado en esta incursión: %d de acero") % Run.salvage
 	var note = UITheme.label(note_text, 13, UITheme.MUTED)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_box.add_child(note)
@@ -81,20 +85,29 @@ func _show_next() -> void:
 	_box.add_child(buttons)
 	var equip = Button.new()
 	equip.text = tr("Equipar")
-	equip.custom_minimum_size = Vector2(220, 48)
+	equip.custom_minimum_size = Vector2(200, 48)
 	equip.pressed.connect(_on_equip)
 	buttons.add_child(equip)
 	var stash = Button.new()
 	stash.text = tr("Guardar en la bolsa")
-	stash.custom_minimum_size = Vector2(220, 48)
+	stash.custom_minimum_size = Vector2(200, 48)
 	stash.disabled = full
 	if full:
 		stash.tooltip_text = tr("La bolsa está llena. Puedes tirar objetos desde Equipo y bolsa, en el mapa.")
 	stash.pressed.connect(_on_stash)
 	buttons.add_child(stash)
+	var value = VillageDB.salvage_value(item)
+	var salv = Button.new()
+	salv.text = tr("Desmantelar  ·  +%d de acero") % value
+	salv.custom_minimum_size = Vector2(240, 48)
+	salv.add_theme_color_override("font_color", VillageDB.resource_color("acero"))
+	salv.tooltip_text = tr("El acero se suma a lo que ganas en la incursión (si caes, conservas la mitad).")
+	salv.disabled = value <= 0
+	salv.pressed.connect(_on_salvage)
+	buttons.add_child(salv)
 	var leave = Button.new()
 	leave.text = tr("Dejarlo")
-	leave.custom_minimum_size = Vector2(220, 48)
+	leave.custom_minimum_size = Vector2(160, 48)
 	leave.pressed.connect(_on_leave)
 	buttons.add_child(leave)
 
@@ -103,6 +116,8 @@ func _show_next() -> void:
 		if is_inside_tree():
 			if ItemDB.score(item) > ItemDB.score(current):
 				_on_equip()
+			elif value > 0:
+				_on_salvage()
 			else:
 				_on_leave()
 
@@ -121,6 +136,14 @@ func _on_stash() -> void:
 		return
 	ItemDB.stash(Run.player, Run.loot.pop_front())
 	Sfx.play("pick", 0.03)
+	_show_next()
+
+
+func _on_salvage() -> void:
+	if Run.loot.is_empty() or VillageDB.salvage_value(Run.loot[0]) <= 0:
+		return
+	Run.salvage_item(Run.loot.pop_front())
+	Sfx.play("coin", 0.03)
 	_show_next()
 
 

@@ -18,7 +18,8 @@ const WEIGHTS := {"combat": 5.0, "elite": 2.0, "rest": 1.6, "event": 2.4, "shop"
 const SHOP_FROM := 2
 
 
-static func generate(rng: RandomNumberGenerator) -> Dictionary:
+## elite_weight multiplica la probabilidad de élites (llevar un trofeo la sube).
+static func generate(rng: RandomNumberGenerator, elite_weight := 1.0) -> Dictionary:
 	var cell_id: Dictionary = {}   # Vector2i(row, col) -> id
 	var nodes: Array = []
 	var edges: Dictionary = {}     # Vector4i(r, c, r2, c2) -> true
@@ -62,11 +63,11 @@ static func generate(rng: RandomNumberGenerator) -> Dictionary:
 		if n.row == ROWS - 1:
 			n.next.append(boss_id)
 
-	_assign_kinds(nodes, rng)
+	_assign_kinds(nodes, rng, elite_weight)
 	return {"nodes": nodes, "boss": boss_id, "rows": ROWS + 1}
 
 
-static func _assign_kinds(nodes: Array, rng: RandomNumberGenerator) -> void:
+static func _assign_kinds(nodes: Array, rng: RandomNumberGenerator, elite_weight := 1.0) -> void:
 	var parents: Dictionary = {}
 	for n in nodes:
 		for b in n.next:
@@ -88,6 +89,7 @@ static func _assign_kinds(nodes: Array, rng: RandomNumberGenerator) -> void:
 		for pid in parents.get(n.id, []):
 			parent_kinds.append(nodes[pid].kind)
 		var w = WEIGHTS.duplicate()
+		w.elite *= elite_weight
 		if n.row < ELITE_FROM or parent_kinds.has("elite"):
 			w.elite = 0.0
 		# Nada de santuarios seguidos ni justo antes del santuario final.

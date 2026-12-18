@@ -47,6 +47,8 @@ func get_height() -> float:
 	match look:
 		"wolf":
 			return 100.0
+		"dummy":
+			return 168.0
 		"hero":
 			h = 185.0
 		"ronin":
@@ -288,6 +290,8 @@ func _draw() -> void:
 	draw_set_transform(Vector2(size.x * 0.5, size.y), 0.0, Vector2(facing * sc, sc))
 	if look == "wolf":
 		_draw_wolf()
+	elif look == "dummy":
+		_draw_dummy()
 	else:
 		_draw_humanoid()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -818,3 +822,42 @@ func _wolf_leg(a: Vector2, k: Vector2, f: Vector2, col: Color) -> void:
 	_limb(a, k, 13.0, 9.0, col)
 	_limb(k, f + Vector2(0, -4), 9.0, 7.0, col)
 	_shape([f + Vector2(-5, -6), f + Vector2(7, -5), f + Vector2(9, 0), f + Vector2(-5, 0)], col.darkened(0.15))
+
+
+# --- Muñeco de entrenamiento (dojo) --------------------------------------------
+
+## Poste de madera con cuerpo de paja, brazos de travesaño y una diana en la cabeza.
+## Se balancea hacia atrás al recibir golpes (pose "hurt").
+func _draw_dummy() -> void:
+	var lean = -0.22 * pose_w if pose == "hurt" else 0.0
+	lean += sin(t * 1.3) * 0.012
+	var wood = Color("7a5236")
+	var straw = base_color
+	var rope = Color("5a3d2a")
+	var P = func(x: float, y: float) -> Vector2: return Vector2(x, y).rotated(lean * clampf(-y / 160.0, 0.0, 1.0))
+	# Base en cruz y poste
+	_shape([Vector2(-34, 0), Vector2(34, 0), Vector2(30, -8), Vector2(-30, -8)], wood.darkened(0.2))
+	_limb(P.call(0, -6), P.call(0, -150), 12, 10, wood)
+	# Brazos (travesaño) con mechones de paja
+	_limb(P.call(-44, -112), P.call(44, -110), 9, 9, wood)
+	for sx in [-1.0, 1.0]:
+		var tip = P.call(46 * sx, -111)
+		for k in 3:
+			_line([tip, tip + Vector2(sx * (8 + k * 3), -6 + k * 6)], straw.darkened(0.1), 3.0)
+	# Cuerpo de paja con cuerdas
+	var body: Array = []
+	for i in 20:
+		var a = TAU * i / 20.0
+		body.append(P.call(cos(a) * 27.0, -88.0 + sin(a) * 40.0))
+	_shape(body, straw)
+	_fill([P.call(-27, -88), P.call(-12, -126), P.call(-6, -50)], straw.darkened(0.12))
+	for y in [-112.0, -88.0, -62.0]:
+		var hw = sqrt(maxf(0.0, 1.0 - pow((y + 88.0) / 40.0, 2))) * 27.0
+		_line([P.call(-hw, y), P.call(hw, y + 2)], rope, 3.0)
+	# Cabeza de saco con diana
+	var hc = P.call(0, -150)
+	_ball(hc, 19.0, Color("d8c39a"))
+	draw_circle(hc, 12.0, _c(Color("c23b3b")))
+	draw_circle(hc, 8.0, _c(Color("efe3c8")))
+	draw_circle(hc, 4.0, _c(Color("c23b3b")))
+	_line([hc + Vector2(-19, -4), hc + Vector2(19, -6)], rope, 2.5)

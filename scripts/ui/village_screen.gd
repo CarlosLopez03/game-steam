@@ -1,0 +1,573 @@
+extends Control
+## La aldea: aquí se gastan los recursos que se conservan entre incursiones.
+## Edificios (pestañas): herrería (mejorar el equipo inicial), sala de trofeos (llevar un trofeo)
+## academia (desbloquear jutsus nuevos con tinta) y dojo (practicar contra muñecos).
+
+signal back_pressed
+signal start_pressed
+signal continue_pressed   # hay una incursión guardada
+signal dojo_pressed
+signal codex_pressed
+
+const UITheme = preload("res://scripts/ui/ui_theme.gd")
+const ArenaBG = preload("res://scripts/ui/arena_bg.gd")
+const ItemView = preload("res://scripts/ui/item_view.gd")
+const ItemDB = preload("res://scripts/data/item_db.gd")
+const VillageDB = preload("res://scripts/data/village_db.gd")
+const SkillDB = preload("res://scripts/data/skill_db.gd")
+const TagDB = preload("res://scripts/data/tag_db.gd")
+const TagView = preload("res://scripts/ui/tag_view.gd")
+const VillageView = preload("res://scripts/ui/village_view.gd")
+
+const COL_W := 300.0
+const PANO_H := 196.0          # alto del panorama de la aldea
+
+var _root: VBoxContainer
+var _view: Control            # panorama (village_view.gd)
+var _head: HBoxContainer      # título y recursos, encima del panorama
+var _confirm_reset := ""   # pieza ("arma"…) o "academy" esperando el segundo clic de Reiniciar
+var tab := "forge"            # "forge" | "trophies" | "academy" | "dojo"
+var _sel_trophy := ""         # trofeo seleccionado en la sala
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var bg = ArenaBG.new()
+	add_child(bg)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var dim = ColorRect.new()
+	dim.color = Color(0.02, 0.02, 0.06, 0.7)
+	add_child(dim)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Panorama arriba (los edificios se pueden pulsar) y el título encima del cielo
+	_view = VillageView.new()
+	add_child(_view)
+	_view.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_view.offset_bottom = PANO_H
+	_view.building_pressed.connect(func(t): tab = t; _confirm_reset = ""; _build())
+	var hm = MarginContainer.new()
+	add_child(hm)
+	hm.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	hm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["left", "right"]:
+		hm.add_theme_constant_override("margin_" + side, 24)
+	hm.add_theme_constant_override("margin_top", 8)
+	_head = HBoxContainer.new()
+	_head.add_theme_constant_override("separation", 24)
+	_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hm.add_child(_head)
+	# Menús debajo
+	var center = CenterContainer.new()
+	add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.offset_top = PANO_H + 4
+	center.offset_bottom = -8
+	_root = VBoxContainer.new()
+	_root.add_theme_constant_override("separation", 8)
+	center.add_child(_root)
+	_build()
+
+
+func _build() -> void:
+	for c in _root.get_children() + _head.get_children():
+		c.queue_free()
+	var lv = Save.forge_levels()
+	_view.set_state(int(lv.arma) + int(lv.armadura) + int(lv.accesorio) - 3, Save.owned_trophies(),
+		Save.carried_trophy(), Save.unlocked_skills(), tab)
+
+	# Cabecera (sobre el cielo del panorama): título y recursos
+	var head = _head
+	var title = UITheme.label(tr("La aldea"), 34, UITheme.GOLD, true)
+	title.add_theme_constant_override("outline_size", 8)
+	title.add_theme_color_override("font_outline_color", Color("140c18"))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var res = Save.resources()
+	for id in VillageDB.ORDER:
+		var l = UITheme.label("%d %s" % [int(res.get(id, 0)), VillageDB.resource_name(id).to_lower()], 20, VillageDB.resource_color(id), true)
+		l.add_theme_constant_override("outline_size", 6)
+		l.add_theme_color_override("font_outline_color", Color("140c18"))
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		l.tooltip_text = tr(VillageDB.RESOURCES[id].desc)
+		l.mouse_filter = Control.MOUSE_FILTER_STOP
+		head.add_child(l)
+	var bonus = VillageDB.streak_bonus(Save.loss_streak())
+	if bonus > 0.0:
+		var sl = UITheme.label(tr("Apoyo +%d%%") % int(round(bonus * 100)), 18, UITheme.GOOD, true)
+		sl.add_theme_constant_override("outline_size", 6)
+		sl.add_theme_color_override("font_outline_color", Color("140c18"))
+		sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sl.tooltip_text = tr("Apoyo de la aldea: tu próxima incursión dará un %d%% más de acero y tinta por tus derrotas seguidas. Se reinicia al ganar.") % int(round(bonus * 100))
+		sl.mouse_filter = Control.MOUSE_FILTER_STOP
+		head.add_child(sl)
+
+	# Pestañas de los edificios
+	var tabs = HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 8)
+	_root.add_child(tabs)
+	for t in [["forge", tr("Herrería")], ["trophies", tr("Sala de trofeos  (%d / %d)") % [Save.owned_trophies().size(), ItemDB.LEGENDARIES.size()]],
+			["academy", tr("Academia  (%d / %d)") % [Save.unlocked_skills().size(), SkillDB.academy_skills().size()]],
+			["dojo", tr("Dojo")]]:
+		var b = Button.new()
+		b.text = t[1]
+		b.toggle_mode = true
+		b.button_pressed = tab == t[0]
+		b.custom_minimum_size = Vector2(220, 38)
+		b.pressed.connect(func(): tab = t[0]; _confirm_reset = ""; _build())
+		tabs.add_child(b)
+	if tab == "trophies":
+		_trophy_room()
+	elif tab == "academy":
+		_academy()
+	elif tab == "dojo":
+		_dojo()   # tiene su propia fila de botones
+		return
+	else:
+		_forge()
+	_bottom()
+
+
+func _forge() -> void:
+	var desc = UITheme.label(tr("Mejora con acero el equipo con el que empiezas cada incursión (si lo pierdes, vuelve a la siguiente)."), 14, UITheme.MUTED)
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.custom_minimum_size = Vector2(COL_W * 3 + 48, 0)
+	_root.add_child(desc)
+	var row = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 24)
+	_root.add_child(row)
+	var levels = Save.forge_levels()
+	for slot in ItemDB.SLOTS:
+		row.add_child(_forge_column(slot, int(levels[slot])))
+
+
+func _bottom() -> void:
+	if Save.read_only:
+		var ro = UITheme.label(Save.notice, 13, Color("ff8a8a"))
+		ro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ro.custom_minimum_size = Vector2(COL_W * 3 + 48, 0)
+		_root.add_child(ro)
+
+	# Botones
+	var buttons = HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 16)
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	_root.add_child(buttons)
+	var back = Button.new()
+	back.text = tr("Volver")
+	back.custom_minimum_size = Vector2(220, 44)
+	back.pressed.connect(func(): back_pressed.emit())
+	buttons.add_child(back)
+	var codex = Button.new()
+	codex.text = tr("Enciclopedia")
+	codex.custom_minimum_size = Vector2(200, 44)
+	codex.pressed.connect(func(): codex_pressed.emit())
+	buttons.add_child(codex)
+	var start = Button.new()
+	start.custom_minimum_size = Vector2(260, 44)
+	if Save.has_run():
+		start.text = tr("Continuar incursión")
+		start.pressed.connect(func(): continue_pressed.emit())
+	else:
+		start.text = tr("Nueva incursión")
+		start.pressed.connect(func(): start_pressed.emit())
+	buttons.add_child(start)
+
+
+func _forge_column(slot: String, level: int) -> Control:
+	var col = VBoxContainer.new()
+	col.add_theme_constant_override("separation", 8)
+	col.custom_minimum_size = Vector2(COL_W, 0)
+	var item = VillageDB.forge_item(slot, level)
+	col.add_child(ItemView.card(item, COL_W, tr("Nivel %d de %d") % [level, VillageDB.FORGE_MAX]))
+
+	var next_box = VBoxContainer.new()
+	next_box.add_theme_constant_override("separation", 4)
+	next_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(next_box)
+	var btn = Button.new()
+	btn.custom_minimum_size = Vector2(COL_W, 44)
+	if level >= VillageDB.FORGE_MAX:
+		next_box.add_child(UITheme.label(tr("Nivel máximo: esta pieza ya no se puede mejorar."), 14, UITheme.MUTED))
+		btn.text = tr("Nivel máximo")
+		btn.disabled = true
+	else:
+		var next = VillageDB.forge_item(slot, level + 1)
+		next_box.add_child(UITheme.label(tr("Al subir a nivel %d:") % (level + 1), 14, UITheme.GOLD, true))
+		if next.rarity != item.rarity:
+			var rc = ItemDB.rarity_color(next)
+			next_box.add_child(UITheme.label("▲ " + tr("Pasa a %s") % tr(ItemDB.RARITIES[next.rarity].name), 14, rc, true))
+		for r in ItemView.compare_rows(next, item, 14):
+			next_box.add_child(r)
+		if next.has("effect") and ItemDB.effect_text(next) != ItemDB.effect_text(item):
+			next_box.add_child(ItemView.effect_label(ItemDB.effect_text(next), 13, COL_W - 10))
+		var cost = VillageDB.forge_cost(level)
+		var have = int(Save.resources().get("acero", 0))
+		if have >= cost:
+			btn.text = tr("Mejorar  ·  %d de acero") % cost
+		else:
+			btn.text = tr("Te falta acero (%d de %d)") % [have, cost]
+			btn.disabled = true
+		if Save.read_only:
+			btn.disabled = true
+		btn.pressed.connect(_on_upgrade.bind(slot))
+	var brow = HBoxContainer.new()
+	brow.add_theme_constant_override("separation", 6)
+	col.add_child(brow)
+	btn.custom_minimum_size = Vector2(0, 44)
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	brow.add_child(btn)
+	if level > 1:
+		brow.add_child(_reset_button(slot, VillageDB.forge_refund(level), "acero"))
+	return col
+
+
+## Botón de reinicio con confirmación: el primer clic pregunta, el segundo devuelve los recursos.
+func _reset_button(what: String, refund: int, res: String) -> Button:
+	var b = Button.new()
+	var asking = _confirm_reset == what
+	var rname = tr(VillageDB.RESOURCES[res].name).to_lower()
+	b.text = (tr("¿+%d de %s?") % [refund, rname]) if asking else tr("Reiniciar")
+	b.custom_minimum_size = Vector2(124, 44)
+	b.tooltip_text = tr("Vuelve al principio y recuperas todo lo gastado: %d de %s.") % [refund, rname]
+	if asking:
+		b.add_theme_color_override("font_color", VillageDB.resource_color(res))
+	b.disabled = Save.read_only
+	b.pressed.connect(_on_reset.bind(what))
+	return b
+
+
+func _on_reset(what: String) -> void:
+	if _confirm_reset != what:
+		_confirm_reset = what
+		_build()
+		return
+	_confirm_reset = ""
+	var got = Save.academy_reset() if what == "academy" else Save.forge_reset(what)
+	if got > 0:
+		Sfx.play("coin", 0.03)
+	_build()
+
+
+func _on_upgrade(slot: String) -> void:
+	_confirm_reset = ""
+	if Save.forge_upgrade(slot):
+		Sfx.play("coin", 0.03)
+		_build()
+
+
+# --- Sala de trofeos ---------------------------------------------------------------------
+
+func _trophy_room() -> void:
+	var owned = Save.owned_trophies()
+	var carry = Save.carried_trophy()
+	if _sel_trophy == "" or not ItemDB.LEGENDARIES.has(_sel_trophy):
+		_sel_trophy = carry if carry != "" else (owned[0] if not owned.is_empty() else ItemDB.LEGENDARIES.keys()[0])
+	var desc = UITheme.label(tr("Kurogane solo suelta trofeos que aún no tienes. Lleva uno: va en su ranura, a mitad de estadísticas y con su efecto entero."), 14, UITheme.MUTED)
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.custom_minimum_size = Vector2(COL_W * 3 + 48, 0)
+	_root.add_child(desc)
+
+	var row = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 24)
+	_root.add_child(row)
+	# Lista de los 6 trofeos
+	var list = VBoxContainer.new()
+	list.add_theme_constant_override("separation", 6)
+	list.custom_minimum_size = Vector2(380, 0)
+	row.add_child(list)
+	for lid in ItemDB.LEGENDARIES:
+		var l = ItemDB.LEGENDARIES[lid]
+		var b = Button.new()
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(380, 42)
+		b.toggle_mode = true
+		b.button_pressed = lid == _sel_trophy
+		var slot_name = tr(ItemDB.SLOT_NAMES[l.slot])
+		if lid in owned:
+			b.text = "%s  ·  %s" % [tr(l.name), slot_name] + ("   ◆ " + tr("Lo llevas") if lid == carry else "")
+			for k in ["font_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color", "font_focus_color"]:
+				b.add_theme_color_override(k, Color(ItemDB.RARITIES.legendario.color))
+		else:
+			b.text = "???  ·  %s  ·  %s" % [slot_name, tr("sin descubrir")]
+		b.pressed.connect(func(): _sel_trophy = lid; _build())
+		list.add_child(b)
+
+	# Detalle del seleccionado
+	var right = VBoxContainer.new()
+	right.add_theme_constant_override("separation", 10)
+	right.custom_minimum_size = Vector2(COL_W * 3 + 48 - 380 - 24, 0)
+	row.add_child(right)
+	if _sel_trophy in owned:
+		right.add_child(ItemView.card(VillageDB.weakened_trophy(_sel_trophy), 340, tr("Si lo llevas (estadísticas a la mitad)")))
+		var full = ItemDB.legendary(_sel_trophy)
+		var fl = UITheme.label(tr("Completo: %s") % ", ".join(ItemDB.stat_lines(full.stats)), 13, UITheme.MUTED)
+		fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		fl.custom_minimum_size = Vector2(500, 0)
+		right.add_child(fl)
+		var cost = UITheme.label("⚠ " + tr("Precio: %s.") % VillageDB.cost_text(), 14, Color("ff8a8a"), true)
+		cost.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cost.custom_minimum_size = Vector2(500, 0)
+		right.add_child(cost)
+		var rt = VillageDB.reward_text()
+		var prize = UITheme.label("★ " + tr("Premio: %s.") % (rt.left(1).to_lower() + rt.substr(1)), 14, UITheme.GOLD, true)
+		prize.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		prize.custom_minimum_size = Vector2(500, 0)
+		right.add_child(prize)
+		var btn = Button.new()
+		btn.custom_minimum_size = Vector2(340, 44)
+		btn.disabled = Save.read_only
+		if _sel_trophy == carry:
+			btn.text = tr("Dejarlo en la sala")
+			btn.pressed.connect(func(): Save.set_carried_trophy(""); _build())
+		else:
+			btn.text = tr("Llevarlo en la próxima incursión")
+			btn.pressed.connect(func(): Save.set_carried_trophy(_sel_trophy); Sfx.play("coin", 0.03); _build())
+		right.add_child(btn)
+	else:
+		var panel = PanelContainer.new()
+		panel.add_theme_stylebox_override("panel", UITheme.box(Color("12142a"), UITheme.BORDER, 10, 2, 14))
+		panel.custom_minimum_size = Vector2(340, 0)
+		var pv = VBoxContainer.new()
+		panel.add_child(pv)
+		pv.add_child(UITheme.label(tr("Sin descubrir"), 19, UITheme.MUTED, true))
+		var h = UITheme.label(tr("Vence a Kurogane para conseguir un trofeo que aún no tengas."), 14, UITheme.MUTED)
+		h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		pv.add_child(h)
+		right.add_child(panel)
+
+
+# --- Academia ----------------------------------------------------------------------------
+
+func _academy() -> void:
+	var unlocked = Save.unlocked_skills()
+	var cost = VillageDB.academy_cost(unlocked.size())
+	var have = int(Save.resources().get("tinta", 0))
+	var desc = UITheme.label(tr("Desbloquea con tinta jutsus nuevos: podrán salir en recompensas, tienda y eventos. Cada uno cuesta más que el anterior."), 14, UITheme.MUTED)
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.custom_minimum_size = Vector2(COL_W * 3 + 48, 0)
+	_root.add_child(desc)
+	var grid = GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 24)
+	grid.add_theme_constant_override("v_separation", 12)
+	_root.add_child(grid)
+	for id in SkillDB.academy_skills():
+		grid.add_child(_academy_card(id, id in unlocked, cost, have))
+	if not unlocked.is_empty():
+		var rrow = HBoxContainer.new()
+		rrow.alignment = BoxContainer.ALIGNMENT_END
+		rrow.add_theme_constant_override("separation", 10)
+		_root.add_child(rrow)
+		rrow.add_child(_mid_label(tr("Olvidar todos los jutsus de la academia y recuperar la tinta:")))
+		var rb = _reset_button("academy", VillageDB.academy_refund(unlocked.size()), "tinta")
+		rb.custom_minimum_size = Vector2(170, 36)
+		rrow.add_child(rb)
+
+
+func _academy_card(id: String, done: bool, cost: int, have: int) -> Control:
+	var s = SkillDB.SKILLS[id]
+	var col = SkillDB.element_color(s.element)
+	var panel = PanelContainer.new()
+	panel.custom_minimum_size = Vector2(COL_W, 0)
+	panel.add_theme_stylebox_override("panel", UITheme.box(UITheme.PANEL, col.darkened(0.2) if done else UITheme.BORDER, 10, 2, 12))
+	var vb = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 5)
+	panel.add_child(vb)
+	var head = HBoxContainer.new()
+	vb.add_child(head)
+	var name_l = UITheme.label(tr(s.name), 17, col.lightened(0.15) if done else col.darkened(0.1), true)
+	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(name_l)
+	if done:
+		head.add_child(UITheme.label("✓ " + tr("Aprendido"), 13, UITheme.GOOD, true))
+	var chakra = tr("Gratis") if s.cost == 0 else tr("%d chakra") % s.cost
+	vb.add_child(UITheme.label(tr("%s · %s · Recarga %d") % [tr(SkillDB.ELEMENTS[s.element].name), chakra, s.cd], 12, UITheme.MUTED))
+	var d = UITheme.label(tr(s.desc), 13)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.custom_minimum_size = Vector2(COL_W - 24, 0)
+	d.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(d)
+	vb.add_child(TagView.chips(TagDB.skill_tags(id)))
+	if not done:
+		var b = Button.new()
+		b.custom_minimum_size = Vector2(0, 36)
+		if have >= cost:
+			b.text = tr("Desbloquear  ·  %d de tinta") % cost
+		else:
+			b.text = tr("Te falta tinta (%d de %d)") % [have, cost]
+			b.disabled = true
+		b.disabled = b.disabled or Save.read_only
+		b.pressed.connect(func():
+			if Save.academy_unlock(id):
+				Sfx.play("coin", 0.03)
+				_build())
+		vb.add_child(b)
+	return panel
+
+
+# --- Dojo --------------------------------------------------------------------------------
+
+func _dojo() -> void:
+	var cfg = Save.dojo_config()
+	var chosen := {}
+	for e in cfg.skills:
+		chosen[e.id] = int(e.lvl)
+	var desc = UITheme.label(tr("Prueba jutsus, sinergias y daño contra muñecos que no atacan. Llevas siempre tu equipo de la herrería."), 14, UITheme.MUTED)
+	desc.custom_minimum_size = Vector2(COL_W * 3 + 48, 0)
+	_root.add_child(desc)
+	_root.add_child(UITheme.label(tr("Jutsus elegidos: %d / %d  (pulsa para elegir; «Nv» cambia el nivel)") % [chosen.size(), SkillDB.MAX_SKILLS], 14, UITheme.TEXT, true))
+
+	var grid = GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 5)
+	_root.add_child(grid)
+	for id in VillageDB.dojo_skills(Save.unlocked_skills()):
+		var s = SkillDB.SKILLS[id]
+		var cell = HBoxContainer.new()
+		cell.add_theme_constant_override("separation", 4)
+		grid.add_child(cell)
+		var b = Button.new()
+		b.text = tr(s.name)
+		b.toggle_mode = true
+		b.button_pressed = chosen.has(id)
+		b.clip_text = true
+		b.custom_minimum_size = Vector2(176, 32)
+		b.add_theme_font_size_override("font_size", 13)
+		var col = SkillDB.element_color(s.element)
+		for k in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+			b.add_theme_color_override(k, col.lightened(0.2) if chosen.has(id) else col.darkened(0.15))
+		b.tooltip_text = tr(s.desc)
+		b.disabled = not chosen.has(id) and chosen.size() >= SkillDB.MAX_SKILLS
+		b.pressed.connect(_dojo_toggle.bind(id))
+		cell.add_child(b)
+		var lv = Button.new()
+		lv.custom_minimum_size = Vector2(48, 32)
+		lv.add_theme_font_size_override("font_size", 12)
+		lv.text = tr("Nv %d") % int(chosen.get(id, 1))
+		lv.disabled = not chosen.has(id) or VillageDB.dojo_max_level(id) <= 1
+		lv.pressed.connect(_dojo_level.bind(id))
+		cell.add_child(lv)
+
+	# Equipo extra y muñecos
+	var row = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	_root.add_child(row)
+	row.add_child(_mid_label(tr("Trofeo completo:")))
+	var tro = OptionButton.new()
+	tro.custom_minimum_size = Vector2(200, 32)
+	tro.add_item(tr("Ninguno"))
+	tro.set_item_metadata(0, "")
+	for lid in Save.owned_trophies():
+		tro.add_item(tr(ItemDB.LEGENDARIES[lid].name))
+		tro.set_item_metadata(tro.item_count - 1, lid)
+		if lid == cfg.trophy:
+			tro.select(tro.item_count - 1)
+	tro.item_selected.connect(func(i): _dojo_set("trophy", String(tro.get_item_metadata(i))))
+	row.add_child(tro)
+	row.add_child(_mid_label(tr("Efecto de prueba:")))
+	var fx = OptionButton.new()
+	fx.custom_minimum_size = Vector2(270, 32)
+	fx.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	fx.clip_text = true
+	fx.add_item(tr("Ninguno"))
+	fx.set_item_metadata(0, "")
+	for eid in ItemDB.EFFECTS:
+		var e = ItemDB.EFFECTS[eid]
+		var sample = VillageDB.test_item(eid, "…" if e.has("params") else "")   # «Jutsus de …: +21% de daño»
+		var text = ItemDB.effect_text(sample)
+		fx.add_item(text)
+		fx.set_item_metadata(fx.item_count - 1, eid)
+		if eid == cfg.effect:
+			fx.select(fx.item_count - 1)
+	fx.item_selected.connect(func(i): _dojo_set("effect", String(fx.get_item_metadata(i))))
+	row.add_child(fx)
+	if cfg.effect != "" and ItemDB.EFFECTS[cfg.effect].has("params"):
+		var pm = OptionButton.new()
+		pm.custom_minimum_size = Vector2(120, 32)
+		for p in ItemDB.EFFECTS[cfg.effect].params:
+			pm.add_item(_param_name(p))
+			pm.set_item_metadata(pm.item_count - 1, p)
+			if p == cfg.param:
+				pm.select(pm.item_count - 1)
+		pm.item_selected.connect(func(i): _dojo_set("param", String(pm.get_item_metadata(i))))
+		row.add_child(pm)
+
+	if Save.read_only:
+		_root.add_child(UITheme.label(Save.notice, 13, Color("ff8a8a")))
+	var go = HBoxContainer.new()
+	go.add_theme_constant_override("separation", 10)
+	_root.add_child(go)
+	var back = Button.new()
+	back.text = tr("Volver")
+	back.custom_minimum_size = Vector2(200, 40)
+	back.pressed.connect(func(): back_pressed.emit())
+	go.add_child(back)
+	var sp0 = Control.new()
+	sp0.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	go.add_child(sp0)
+	go.add_child(_mid_label(tr("Muñecos:")))
+	for n in [1, 3]:
+		var nb = Button.new()
+		nb.text = str(n)
+		nb.toggle_mode = true
+		nb.button_pressed = int(cfg.count) == n
+		nb.custom_minimum_size = Vector2(44, 36)
+		nb.pressed.connect(_dojo_set.bind("count", n))
+		go.add_child(nb)
+	var sp = Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	go.add_child(sp)
+	var train = Button.new()
+	train.text = tr("Entrenar")
+	train.custom_minimum_size = Vector2(260, 40)
+	train.add_theme_font_size_override("font_size", 18)
+	train.pressed.connect(func(): dojo_pressed.emit())
+	go.add_child(train)
+
+
+func _mid_label(text: String) -> Label:
+	var l = UITheme.label(text, 14, UITheme.MUTED)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return l
+
+
+func _param_name(p: String) -> String:
+	if SkillDB.STATUSES.has(p):
+		return tr(SkillDB.STATUSES[p].name)
+	if SkillDB.ELEMENTS.has(p):
+		return tr(SkillDB.ELEMENTS[p].name)
+	return p
+
+
+func _dojo_toggle(id: String) -> void:
+	var cfg = Save.dojo_config()
+	var idx = -1
+	for i in cfg.skills.size():
+		if cfg.skills[i].id == id:
+			idx = i
+	if idx >= 0:
+		if cfg.skills.size() > 1:   # al menos un jutsu
+			cfg.skills.remove_at(idx)
+	elif cfg.skills.size() < SkillDB.MAX_SKILLS:
+		cfg.skills.append({"id": id, "lvl": 1})
+	Save.set_dojo_config(cfg)
+	_build()
+
+
+func _dojo_level(id: String) -> void:
+	var cfg = Save.dojo_config()
+	for e in cfg.skills:
+		if e.id == id:
+			e.lvl = int(e.lvl) % VillageDB.dojo_max_level(id) + 1
+	Save.set_dojo_config(cfg)
+	_build()
+
+
+func _dojo_set(key: String, value) -> void:
+	var cfg = Save.dojo_config()
+	cfg[key] = value
+	if key == "effect":
+		cfg.param = ""
+	Save.set_dojo_config(cfg)
+	_build()

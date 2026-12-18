@@ -1,5 +1,5 @@
 extends Control
-## Equipo y bolsa: ver las 3 ranuras, cambiar objetos con la bolsa, guardar o tirar.
+## Equipo y bolsa: ver las 3 ranuras, cambiar objetos con la bolsa, guardar, desmantelar o tirar.
 ## Se abre desde el mapa (botón o tecla E). Emite `closed` al volver.
 ##
 ## Diseño en tres columnas que cabe entero en pantalla:
@@ -9,6 +9,7 @@ extends Control
 signal closed
 
 const ItemDB = preload("res://scripts/data/item_db.gd")
+const VillageDB = preload("res://scripts/data/village_db.gd")
 const UITheme = preload("res://scripts/ui/ui_theme.gd")
 const ItemView = preload("res://scripts/ui/item_view.gd")
 const TagDB = preload("res://scripts/data/tag_db.gd")
@@ -319,13 +320,23 @@ func _build_detail(box: VBoxContainer) -> void:
 			_confirm_drop = false
 			_rebuild())
 		row.add_child(equip)
+		# Desmantelar da acero para la aldea; lo que no vale nada (piezas de la herrería, el trofeo
+		# que llevas) solo se puede tirar. Las dos cosas piden confirmación.
+		var value = VillageDB.salvage_value(item)
 		var drop = Button.new()
-		drop.text = tr("¿Seguro? Se pierde") if _confirm_drop else tr("Tirar")
-		drop.custom_minimum_size = Vector2(150 if _confirm_drop else 110, 44)
+		if value > 0:
+			drop.text = tr("¿Seguro? +%d de acero") % value if _confirm_drop else tr("Desmantelar")
+			drop.tooltip_text = tr("Lo deshaces por %d de acero para la aldea (si caes, conservas la mitad).") % value
+		else:
+			drop.text = tr("¿Seguro? Se pierde") if _confirm_drop else tr("Tirar")
+		drop.custom_minimum_size = Vector2(170 if _confirm_drop else 130, 44)
 		if _confirm_drop:
-			drop.add_theme_color_override("font_color", Color("ff8a8a"))
+			drop.add_theme_color_override("font_color", VillageDB.resource_color("acero") if value > 0 else Color("ff8a8a"))
 		drop.pressed.connect(func():
 			if _confirm_drop:
+				Run.salvage_item(p.bag[idx])
+				if value > 0:
+					Sfx.play("coin", 0.03)
 				p.bag.remove_at(idx)
 				_select_default()
 			else:

@@ -2,6 +2,8 @@ extends Control
 ## Pantalla de combate: construye la interfaz y anima los eventos del CombatManager.
 
 signal combat_finished(won: bool, kills: int)
+signal dojo_exit                     # modo entrenamiento: salir al dojo
+signal dojo_restart(count: int)      # modo entrenamiento: empezar de nuevo con 1 o 3 muñecos
 
 const CombatManager = preload("res://scripts/combat/combat_manager.gd")
 const SkillDB = preload("res://scripts/data/skill_db.gd")
@@ -12,10 +14,20 @@ const FxNode = preload("res://scripts/ui/fx_node.gd")
 const TagDB = preload("res://scripts/data/tag_db.gd")
 const TagView = preload("res://scripts/ui/tag_view.gd")
 
-const KIND_NAMES = {"combat": "Combate", "elite": "Élite", "boss": "Jefe"}  # i18n
+const KIND_NAMES = {"combat": "Combate", "elite": "Élite", "boss": "Jefe", "dojo": "Dojo"}  # i18n
 
 var encounter: Dictionary = {}
 var autoplay := false
+## Dojo: contra muñecos que no atacan; el registro se cambia por un medidor de daño.
+var training := false
+var _dojo_label: RichTextLabel
+var _cur_source := ""          # jutsu que está haciendo daño ahora
+var _dmg_turn := 0
+var _dmg_last := 0
+var _dmg_best := 0
+var _dmg_total := 0
+var _turns_done := 0
+var _dmg_by: Dictionary = {}     # fuente (jutsu o estado) → daño
 
 var manager
 var player_view
@@ -33,17 +45,23 @@ var desc_label: RichTextLabel
 var log_label: RichTextLabel
 var floor_label: Label
 var turn_label: Label
+var _hint_panel: PanelContainer   # pista de combate para quien empieza (ver _check_hint)
+var _hint_label: Label
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	manager = CombatManager.new()
-	manager.setup(Run.player, encounter.enemies, Run.floor_idx)
+	if not training and Run.room_seed > 0:
+		manager.fixed_seed = Run.room_seed
+	manager.setup(Run.player, encounter.enemies, Run.floor_idx, Run.mods)
+	manager.training = training
 	_build_ui()
 	_create_views()
 	resized.connect(_layout)
 	_layout()
-	_log_line("[color=#e8b04a]— %s —[/color]" % (tr("Piso %d: %s") % [Run.floor_idx + 1, tr(KIND_NAMES.get(encounter.kind, ""))]))
+	if not training:
+		_log_line("[color=#e8b04a]— %s —[/color]" % (tr("Piso %d: %s") % [Run.floor_idx + 1, tr(KIND_NAMES.get(encounter.kind, ""))]))
 	await _wait(0.5)
 	_start_player_turn()
 
@@ -72,10 +90,14 @@ func _build_ui() -> void:
 	var kind_col = UITheme.ACCENT if kind == "boss" else (UITheme.GOLD if kind == "elite" else UITheme.TEXT)
 	floor_label = UITheme.label(tr("Piso %d / %d · %s") % [Run.floor_idx + 1, Run.total_floors(), tr(KIND_NAMES.get(kind, ""))], 20, kind_col, true)
 	top.add_child(floor_label)
+	if training:
+		floor_label.text = tr("Dojo  ·  Muñeco de entrenamiento")
+		floor_label.add_theme_color_override("font_color", UITheme.GOLD)
 	var spacer = Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(spacer)
-	top.add_child(UITheme.label(tr("Clic en un enemigo: objetivo  ·  1-8: jutsus  ·  Tab: cambiar objetivo  ·  Esc: pausa"), 13, UITheme.MUTED))
+	var hint = tr("Clic en un muñeco: objetivo  ·  1-8: jutsus  ·  Tab: cambiar objetivo  ·  Esc: salir del dojo") if training else tr("Clic en un enemigo: objetivo  ·  1-8: jutsus  ·  Tab: cambiar objetivo  ·  Esc: pausa")
+	top.add_child(UITheme.label(hint, 13, UITheme.MUTED))
 	var spacer2 = Control.new()
 	spacer2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(spacer2)
@@ -122,7 +144,14 @@ func _build_ui() -> void:
 	log_label.scroll_following = true
 	log_label.add_theme_font_size_override("normal_font_size", 13)
 	log_label.add_theme_font_size_override("bold_font_size", 13)
-	log_panel.add_child(log_label)
+	if training:
+		_build_dojo_panel(log_panel)
+		log_label.visible = false   # el registro sigue existiendo (oculto) para liberarse con la pantalla
+		add_child(log_label)
+	else:
+		log_panel.add_child(log_label)
+
+	_build_hint()
 
 	fx_layer = Control.new()
 	fx_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -214,6 +243,8 @@ func _layout() -> void:
 
 func _start_player_turn() -> void:
 	busy = true
+	if training and manager.turn > 1:
+		_dojo_close_turn()
 	turn_label.text = tr("Turno %d") % manager.turn
 	_banner(tr("Tu turno"), UITheme.TEXT)
 	Sfx.play("turn", 0.0)
@@ -229,6 +260,7 @@ func _start_player_turn() -> void:
 	_ensure_target()
 	busy = false
 	_refresh_skills()
+	_check_hint()
 	if autoplay:
 		await _wait(0.35)
 		_auto_move()
@@ -243,8 +275,10 @@ func _on_skill(id: String) -> void:
 		Sfx.play("error", 0.0)
 		return
 	busy = true
+	_hide_hint()
 	_refresh_skills()
 	_ensure_target()
+	_cur_source = tr(SkillDB.SKILLS[id].name)
 	var ev = manager.player_use(id, selected_target)
 	await _play(ev)
 	if manager.finished:
@@ -304,6 +338,8 @@ func _play(evs: Array) -> void:
 				await _anim_action(ev)
 			"damage":
 				v.hit(ev.amount)
+				if training and ev.who != Run.player:
+					_dojo_add(_cur_source if ev.kind == "hit" else tr(SkillDB.STATUSES[ev.kind].name), int(ev.amount))
 				Sfx.play("crit" if ev.crit else ("hit" if ev.kind == "hit" else String(ev.kind)))
 				var col = Color.WHITE
 				var txt = str(ev.amount)
@@ -499,6 +535,65 @@ func _banner(text: String, color: Color) -> void:
 	tw.tween_callback(l.queue_free)
 
 
+# --- Pistas para quien empieza ----------------------------------------------
+
+func _build_hint() -> void:
+	_hint_panel = PanelContainer.new()
+	_hint_panel.add_theme_stylebox_override("panel", UITheme.box(Color(0.07, 0.06, 0.1, 0.94), UITheme.GOLD.darkened(0.2), 8, 2, 8))
+	_hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint_panel.visible = false
+	add_child(_hint_panel)
+	var hb = HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 10)
+	_hint_panel.add_child(hb)
+	hb.add_child(UITheme.label(tr("Pista"), 15, UITheme.GOLD, true))
+	_hint_label = UITheme.label("", 15)
+	hb.add_child(_hint_label)
+
+
+## Elige la pista más útil para este turno (como mucho una) y la muestra hasta que actúes.
+func _check_hint() -> void:
+	if training or autoplay or not Save.hints_active():
+		return
+	var p = Run.player
+	var alive = manager.alive_enemies()
+	var hint := ""
+	var text := ""
+	var charger = alive.filter(func(e): return String(e.intent.get("intent", "")) == "charge")
+	var heals = p.skills.filter(func(id): return SkillDB.SKILLS[id].has("heal") and manager.can_use(id) == "")
+	var needs_chakra = p.skills.any(func(id): return int(SkillDB.SKILLS[id].get("cost", 0)) > p.chakra)
+	if not charger.is_empty() and Save.hint_left("charge"):
+		hint = "charge"
+		text = tr("%s prepara un golpe muy fuerte: Meditar te da Guardia (la mitad de daño), o derríbalo antes.") % tr(charger[0].display_name)
+	elif needs_chakra and p.chakra < 25 and manager.can_use("meditar") == "" and Save.hint_left("chakra"):
+		hint = "chakra"
+		text = tr("Te queda poco chakra: Meditar recupera 40 y además te protege hasta tu próximo turno.")
+	elif p.hp < p.max_hp * 0.4 and not heals.is_empty() and Save.hint_left("heal"):
+		hint = "heal"
+		text = tr("Tienes poca vida: %s te cura.") % tr(SkillDB.SKILLS[heals[0]].name)
+	elif manager.turn == 1 and Save.hint_left("intents"):
+		hint = "intents"
+		text = tr("Sobre cada enemigo ves su intención: lo que hará en su turno. Úsala para decidir.")
+	elif manager.turn == 2 and alive.size() >= 2 and Save.hint_left("focus"):
+		hint = "focus"
+		text = tr("Céntrate en un enemigo hasta derribarlo: cada uno que cae es un ataque menos. Clic para elegirlo.")
+	if hint == "":
+		return
+	Save.mark_hint(hint)
+	_hint_label.text = text
+	_hint_panel.reset_size()
+	# En el hueco entre las barras de vida y el panel de jutsus (no tapa nada)
+	_hint_panel.position = Vector2((size.x - _hint_panel.size.x) / 2.0, size.y - 204 - _hint_panel.size.y)
+	_hint_panel.modulate.a = 0.0
+	_hint_panel.visible = true
+	_hint_panel.create_tween().tween_property(_hint_panel, "modulate:a", 1.0, 0.25)
+
+
+func _hide_hint() -> void:
+	if _hint_panel:
+		_hint_panel.visible = false
+
+
 func _wait(seconds: float) -> void:
 	# process_always = false: la animación del combate se detiene con la pausa
 	await get_tree().create_timer(seconds, false).timeout
@@ -508,6 +603,10 @@ func _wait(seconds: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	if training and event.keycode == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		dojo_exit.emit()
 		return
 	if event.keycode >= KEY_1 and event.keycode <= KEY_8:
 		var i = event.keycode - KEY_1
@@ -593,3 +692,64 @@ func _auto_move() -> void:
 	if alive.size() > 0:
 		_select_target(alive[randi() % alive.size()])
 	_on_skill(usable[0])
+
+
+# --- Dojo: medidor de daño ---------------------------------------------------
+
+func _build_dojo_panel(parent: Control) -> void:
+	var vb = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	parent.add_child(vb)
+	_dojo_label = RichTextLabel.new()
+	_dojo_label.bbcode_enabled = true
+	_dojo_label.scroll_active = false
+	_dojo_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_dojo_label.add_theme_font_size_override("normal_font_size", 13)
+	_dojo_label.add_theme_font_size_override("bold_font_size", 14)
+	vb.add_child(_dojo_label)
+	var row = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	vb.add_child(row)
+	var count = encounter.enemies.size()
+	for b in [[tr("Reiniciar"), func(): dojo_restart.emit(count)],
+			[tr("3 muñecos") if count == 1 else tr("1 muñeco"), func(): dojo_restart.emit(3 if count == 1 else 1)],
+			[tr("Salir"), func(): dojo_exit.emit()]]:
+		var btn = Button.new()
+		btn.text = b[0]
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.custom_minimum_size = Vector2(0, 32)
+		btn.pressed.connect(b[1])
+		row.add_child(btn)
+	_dojo_refresh()
+
+
+func _dojo_add(source: String, amount: int) -> void:
+	_dmg_turn += amount
+	_dmg_total += amount
+	_dmg_by[source] = int(_dmg_by.get(source, 0)) + amount
+	_dojo_refresh()
+
+
+func _dojo_close_turn() -> void:
+	_turns_done += 1
+	_dmg_last = _dmg_turn
+	_dmg_best = maxi(_dmg_best, _dmg_turn)
+	_dmg_turn = 0
+	_dojo_refresh()
+
+
+func _dojo_refresh() -> void:
+	if _dojo_label == null:
+		return
+	var avg = float(_dmg_total) / maxi(1, _turns_done) if _turns_done > 0 else 0.0
+	var lines: Array = []
+	lines.append("[b]%s[/b]  [color=#f0c674][b]%d[/b][/color]" % [tr("Daño este turno:"), _dmg_turn])
+	lines.append(tr("Último turno: %d  ·  Mejor turno: %d") % [_dmg_last, _dmg_best])
+	lines.append(tr("Total: %d en %d turnos  ·  Media: %.1f por turno") % [_dmg_total, _turns_done, avg])
+	var keys = _dmg_by.keys()
+	keys.sort_custom(func(a, b): return _dmg_by[a] > _dmg_by[b])
+	var parts: Array = []
+	for k in keys.slice(0, 6):
+		parts.append("%s [b]%d[/b] [color=#8a8f9e](%d%%)[/color]" % [k, _dmg_by[k], int(round(100.0 * _dmg_by[k] / maxi(1, _dmg_total)))])
+	lines.append("[color=#a59fb8]%s[/color] %s" % [tr("Por fuente:"), "  ·  ".join(parts) if not parts.is_empty() else "—"])
+	_dojo_label.text = "\n".join(lines)

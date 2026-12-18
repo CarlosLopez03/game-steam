@@ -37,6 +37,15 @@ godot --path D:\Personal\game-steam
 - **Ryō y tienda**: ganas ryō en cada combate y lo gastas en la tienda del mapa (jutsus, entrenamiento, remedio u olvidar un jutsu). Precios y ganancias en `scripts/data/shop_db.gd`.
 - **Equipo con rareza** (común, raro, épico, legendario) en arma, armadura y accesorio, más una bolsa de 6 huecos para guardar objetos y cambiarlos desde el mapa. Los objetos raros, épicos y legendarios pueden llevar un efecto especial que se combina con tus jutsus (lista en `EFFECTS`). Las etiquetas de sinergia (`scripts/data/tag_db.gd`) se calculan solas y marcan con ✦ qué jutsus y objetos combinan. Se encuentra al ganar combates, en la tienda, en algunos eventos y como trofeo del jefe. Objetos en `scripts/data/item_db.gd`.
 - **Recompensas** tras cada victoria: un jutsu nuevo o una mejora (hasta Nv 3), o seguir sin pergamino.
+- **Recursos de la aldea** (acero y tinta) que se conservan entre incursiones. Se ganan al terminar según lo conseguido y, si caes, conservas la mitad. Tabla de recompensas en `scripts/data/village_db.gd`.
+- **Herrería** (en la aldea): mejora con acero el equipo con el que empiezas cada incursión (arma, armadura y accesorio, niveles 1 a 5).
+- **Sala de trofeos** (en la aldea): los 6 legendarios de Kurogane. El jefe suelta los que te faltan. Puedes llevar uno al empezar (a la mitad de estadísticas) a cambio de enemigos más fuertes y más élites; si vences a Kurogane con él, ganas el doble de acero y tinta.
+- **Academia** (en la aldea): desbloquea con tinta 6 jutsus nuevos para que puedan salir en tus incursiones.
+- **Enciclopedia**: enemigos, jutsus, objetos y eventos que has descubierto; cada entrada nueva da tinta.
+- **Guardado automático**: cierra cuando quieras y continúa la incursión desde el título (la sala vuelve a empezar igual, sin trampas).
+- **Reciclaje**: desmantela el botín que no quieras por acero, y reinicia la herrería o la academia recuperando todo lo gastado.
+- **Dojo** (en la aldea): prueba jutsus, sinergias y equipo contra muñecos que no atacan, con un medidor de daño por turno.
+- **Panorama de la aldea**: los edificios evolucionan con tu progreso y tienen su NPC; pulsa uno para abrir su menú.
 - **Personajes dibujados con código** con contorno de tinta, sombreado y poses (ataque, sello de manos, golpe recibido). Se pueden sustituir por sprites.
 - **Sonido sintetizado** para cada acción: golpes y cortes según el arma, un sonido por elemento, curación, chakra, estados, muerte, invocación, furia, turnos, victoria y derrota. No usa archivos de audio.
 - **Guardado**: se guardan el ajuste de sonido y tus estadísticas (incursiones, victorias, mejor piso). En Windows el archivo está en `%APPDATA%\Godot\app_userdata\Senda de Sombras\save\profile.json`. Si se daña, el juego recupera la copia `.bak`.
@@ -62,6 +71,8 @@ tests/sim_combat.gd           Simulación de 300 incursiones para el equilibrio
 tests/save_check.gd           Pruebas del guardado (archivos dañados, versiones…)
 tests/item_check.gd           Pruebas de los objetos (rarezas, equipar/quitar)
 tests/stress_check.gd         Prueba de estrés: miles de situaciones al azar contra las reglas
+tests/resume_check.tscn       Continuar la incursión guardada: todo sale igual al volver
+tests/playtest_sim.gd         Prueba de juego simulada: 60 jugadores de 10 perfiles (ver PLAYTEST.md)
 tests/i18n_extract.gd         Genera locale/messages.pot y avisa de textos sin tr()
 scripts/i18n/test_locale.gd   Idioma de prueba (marca los textos entre ‹ ›)
 locale/messages.pot           Plantilla con todos los textos para traducir
@@ -76,6 +87,7 @@ La lógica (`combat_manager.gd`) no sabe nada de la interfaz: devuelve una lista
 ```powershell
 # Simular 300 incursiones con una IA sencilla (equilibrio y errores)
 godot --headless --path . -s res://tests/sim_combat.gd
+godot --headless --path . -s res://tests/sim_combat.gd -- --academia   # con los jutsus de la academia
 
 # Jugar una incursión completa en automático, acelerada x10
 godot --headless --path . -- --autoplay --speed=10 --quit_on_end
@@ -112,6 +124,17 @@ godot --path . -- --screen=equipment --bag=6
 godot --path . -- --screen=map --floor=3 --equipped
 godot --path . -- --screen=end --won
 
+# Pantalla final de una derrota con logros de prueba (recursos de la aldea; no se guarda)
+godot --path . -- --screen=end --floor=5 --kills=11 --elites=1 --events=2
+
+# La aldea (usa tu perfil; con --save_dir usa otra carpeta y no toca tus datos)
+godot --path . -- --screen=village --save_dir=C:/temp/prueba_aldea
+godot --path . -- --screen=village --tab=trophies --save_dir=C:/temp/prueba_aldea
+godot --path . -- --screen=village --tab=academy --save_dir=C:/temp/prueba_aldea
+godot --path . -- --screen=village --tab=dojo --save_dir=C:/temp/prueba_aldea
+godot --path . -- --screen=dojo --save_dir=C:/temp/prueba_aldea
+godot --path . -- --screen=codex --section=enemies   # la enciclopedia (enemies, skills, items, events)           # entra directo a practicar
+
 # Galería de personajes (--zoom=1.5 --only=hero,oni para ampliar)
 godot --path . -s res://tests/gallery.gd -- --shot=C:/temp/galeria.png
 
@@ -120,6 +143,10 @@ godot --headless --path . -s res://tests/stress_check.gd
 
 # Probar el guardado (usa una carpeta temporal, no toca tus datos)
 godot --headless --path . -s res://tests/save_check.gd
+
+# Prueba de juego simulada: 60 jugadores × 10 incursiones con la aldea (informe en la consola)
+godot --headless --path . -s res://tests/playtest_sim.gd
+godot --path . res://tests/resume_check.tscn -- --mute --save_dir=C:/temp/prueba_continuar   # con ventana; carpeta temporal
 
 # Partida automática que sí cuenta en las estadísticas, guardando en otra carpeta
 godot --headless --path . -- --autoplay --speed=10 --quit_on_end --save_dir=C:/temp/save
@@ -159,6 +186,6 @@ Para traducir, se crea a partir de `messages.pot` un archivo por idioma (`en.po`
 
 ## Versión y planes
 
-- Versión actual: **0.3.0** (botín y equipo). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
+- Versión actual: **0.4.0** (la aldea). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
 - El plan hasta la 1.0 está en [ROADMAP.md](ROADMAP.md).
 - Los fallos encontrados al probar se apuntan en [BUGS.md](BUGS.md) (con una plantilla y niveles de gravedad), aunque no se corrijan en el momento.
