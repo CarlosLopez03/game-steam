@@ -14,6 +14,8 @@ extends Node
 ##
 ## Argumentos de prueba:  --save_dir=RUTA  usa otra carpeta (para no tocar tus datos)
 
+signal achievements_unlocked(ids: Array)   # logros nuevos del tablón (Platform los marca en Steam)
+
 const FORMAT_VERSION := 1
 const FILE_NAME := "profile.json"
 const VillageDB = preload("res://scripts/data/village_db.gd")
@@ -51,6 +53,8 @@ static func _defaults() -> Dictionary:
 			"loss_streak": 0,   # derrotas seguidas en combate (Apoyo de la aldea; abandonar no cuenta)
 			"by_character": {},   # personaje -> {runs, wins, best_floor}
 			"boss2": 0,   # veces que has vencido a Sayo (jefa del bosque)
+			"elites": 0,  # élites vencidos (logros)
+			"practice_runs": 0, "practice_kills": 0,   # de práctica (semilla elegida): no cuentan para logros
 		},
 		"character": "kaito",   # personaje elegido para la próxima incursión (ver player_db.gd)
 		"trophies": [],   # legendarios obtenidos al vencer al jefe: {"base", "name", "date"}
@@ -66,6 +70,9 @@ static func _defaults() -> Dictionary:
 			"skins": [],   # skins ganadas (ver skin_db.gd)
 			"skin": {},    # personaje -> skin elegida
 			"seal": {},    # personaje -> sello elegido (ver seal_db.gd)
+			"achievements": [],   # logros conseguidos (ver achievement_db.gd)
+			"title": "",          # título elegido (id del logro que lo da; "" = ninguno)
+			"missions": [],       # misiones activas del tablón
 		},
 		"codex": {"seen": [], "kills": {}},
 		"hints": {},   # pistas de combate ya mostradas: id -> veces   # enciclopedia: claves vistas (ver codex_db.gd) y enemigos vencidos
@@ -110,10 +117,21 @@ func mark_hint(id: String) -> void:
 
 ## Registra el final de una incursión. Devuelve true si es un nuevo récord de piso.
 ## abandoned: no cuenta para las derrotas seguidas (ni las suma ni las reinicia).
-func record_run(won: bool, floor_reached: int, kills: int, abandoned := false, character := "", seal := 0) -> bool:
+## practice: semilla elegida por el jugador. Solo suma la incursión y los enemigos derrotados;
+## no cuenta victorias, récords, sellos ni derrotas seguidas.
+func record_run(won: bool, floor_reached: int, kills: int, abandoned := false, character := "", seal := 0, practice := false) -> bool:
 	var s = data.stats
 	s.runs += 1
 	s.kills += kills
+	if practice:
+		s.practice_runs = int(s.get("practice_runs", 0)) + 1
+		s.practice_kills = int(s.get("practice_kills", 0)) + kills
+		if character != "":
+			var pc: Dictionary = s.by_character.get(character, {"runs": 0, "wins": 0, "best_floor": 0})
+			pc.runs = int(pc.get("runs", 0)) + 1
+			s.by_character[character] = pc
+		save_profile()
+		return false
 	if character != "":
 		var c: Dictionary = s.by_character.get(character, {"runs": 0, "wins": 0, "best_floor": 0})
 		c.runs = int(c.get("runs", 0)) + 1
@@ -189,6 +207,166 @@ func set_companion(id: String) -> bool:
 func record_boss2() -> void:
 	data.stats.boss2 = int(data.stats.get("boss2", 0)) + 1
 	save_profile()
+
+
+# --- Tablón: logros y misiones (achievement_db.gd) ----------------------------------------
+
+## Datos del perfil con los que se miran los logros (las incursiones de práctica no cuentan).
+func achievement_facts() -> Dictionary:
+	var s = data.stats
+	var f := {
+		"runs": int(s.runs) - int(s.get("practice_runs", 0)),
+		"wins": int(s.wins),
+		"kills": int(s.kills) - int(s.get("practice_kills", 0)),
+		"best_floor": int(s.best_floor),
+		"boss2": int(s.get("boss2", 0)),
+		"elites": int(s.get("elites", 0)),
+		"trophies": owned_trophies().size(),
+		"companions": owned_companions().size(),
+		"skins": data.village.get("skins", []).size(),
+	}
+	var chars_won := 0
+	var sayo_chars := 0
+	var best_seal := 0
+	for id in VillageDB.PlayerDB.ids():
+		var c: Dictionary = s.by_character.get(id, {})
+		var wins = int(c.get("wins", 0))
+		f["win_" + id] = wins
+		f["seal_" + id] = maxi(0, _best_seal(c))
+		best_seal = maxi(best_seal, f["seal_" + id])
+		chars_won += 1 if wins > 0 else 0
+		sayo_chars += 1 if int(c.get("boss2", 0)) > 0 else 0
+	f["chars_won"] = chars_won
+	f["sayo_chars"] = sayo_chars
+	f["best_seal"] = best_seal
+	var lv = forge_levels()
+	f["forge_max"] = VillageDB.ItemDB.SLOTS.filter(func(sl): return int(lv[sl]) >= VillageDB.FORGE_MAX).size()
+	var aca = VillageDB.SkillDB.academy_skills()
+	f["academy_pct"] = 100 * unlocked_skills().size() / maxi(1, aca.size())
+	var all = VillageDB.CodexDB.all_entries()
+	var seen = codex_seen()
+	f["codex_pct"] = 100 * all.filter(func(k): return seen.has(k)).size() / maxi(1, all.size())
+	f["codex_left"] = all.size() - all.filter(func(k): return seen.has(k)).size()
+	return f
+
+
+func achievements() -> Array:
+	return data.village.get("achievements", [])
+
+
+## Da los logros que ya se cumplen y aún no tienes (y sus skins). Devuelve los nuevos.
+func check_achievements() -> Array:
+	if read_only:
+		return []
+	var new: Array = []
+	for id in VillageDB.AchievementDB.met(achievement_facts()):
+		if not id in achievements():
+			data.village.achievements.append(id)
+			new.append(id)
+			var skin = String(VillageDB.AchievementDB.info(id).get("skin", ""))
+			if skin != "" and not skin_owned(skin):
+				data.village.skins.append(skin)
+	if not new.is_empty():
+		save_profile()
+		achievements_unlocked.emit(new.duplicate())
+		var more = check_achievements()   # una skin nueva puede cumplir «6 skins»
+		new.append_array(more)
+	return new
+
+
+## Adornos de la aldea ganados con logros.
+func adornos() -> Array:
+	var out: Array = []
+	for id in achievements():
+		var a = String(VillageDB.AchievementDB.info(id).get("adorno", ""))
+		if a != "":
+			out.append(a)
+	return out
+
+
+## Título elegido (id del logro), "" si ninguno.
+func title_id() -> String:
+	var id = String(data.village.get("title", ""))
+	return id if id in achievements() else ""
+
+
+func title_text() -> String:
+	var id = title_id()
+	return tr(VillageDB.AchievementDB.info(id).title) if id != "" else ""
+
+
+func set_title(id: String) -> bool:
+	if read_only or (id != "" and not id in achievements()):
+		return false
+	data.village.title = id
+	save_profile()
+	return true
+
+
+func _mission_ctx() -> Dictionary:
+	var best := 0
+	for id in VillageDB.PlayerDB.ids():
+		best = maxi(best, seal_open(id))
+	return {"characters": unlocked_characters(), "codex_left": int(achievement_facts().codex_left), "seal_open": best}
+
+
+## Las 3 misiones activas (si faltan, salen nuevas).
+func missions() -> Array:
+	var ms: Array = data.village.get("missions", [])
+	if ms.size() < 3 and not read_only:
+		var rng = RandomNumberGenerator.new()
+		rng.randomize()
+		while ms.size() < 3:
+			ms.append(VillageDB.AchievementDB.new_mission(rng, ms, _mission_ctx()))
+		data.village.missions = ms
+		save_profile()
+	return ms
+
+
+## Suma una incursión terminada (no de práctica) a las misiones. Devuelve las que se acaban de cumplir.
+func progress_missions(run: Dictionary) -> Array:
+	var done: Array = []
+	for m in missions():
+		var was = VillageDB.AchievementDB.mission_done(m)
+		m.progress = VillageDB.AchievementDB.mission_progress(m, run)
+		if not was and VillageDB.AchievementDB.mission_done(m):
+			done.append(m.duplicate())
+	save_profile()
+	return done
+
+
+## Cobra una misión cumplida: da su premio y la cambia por otra. Devuelve lo cobrado (0 si no se puede).
+func claim_mission(i: int) -> int:
+	var ms = missions()
+	if read_only or i < 0 or i >= ms.size() or not VillageDB.AchievementDB.mission_done(ms[i]):
+		return 0
+	var m: Dictionary = ms[i]
+	add_resources({String(m.resource): int(m.reward)})
+	ms.remove_at(i)
+	var rng = RandomNumberGenerator.new()
+	rng.randomize()
+	ms.insert(i, VillageDB.AchievementDB.new_mission(rng, ms, _mission_ctx()))
+	data.village.missions = ms
+	save_profile()
+	return int(m.reward)
+
+
+func missions_ready() -> int:
+	return missions().filter(func(m): return VillageDB.AchievementDB.mission_done(m)).size()
+
+
+## Final de una incursión que cuenta (no de práctica): élites, Sayo por personaje, misiones y logros.
+## run: como en AchievementDB.mission_progress. Devuelve {"missions": [...], "achievements": [...]}.
+func record_board(run: Dictionary) -> Dictionary:
+	var s = data.stats
+	s.elites = int(s.get("elites", 0)) + int(run.get("elites", 0))
+	var ch = String(run.get("character", ""))
+	if int(run.get("boss2", 0)) > 0 and bool(run.get("won", false)) and ch != "":
+		var c: Dictionary = s.by_character.get(ch, {"runs": 0, "wins": 0, "best_floor": 0})
+		c["boss2"] = int(c.get("boss2", 0)) + 1
+		s.by_character[ch] = c
+	var done = progress_missions(run)
+	return {"missions": done, "achievements": check_achievements()}
 
 
 # --- Skins por mérito (skin_db.gd) ---------------------------------------------------------

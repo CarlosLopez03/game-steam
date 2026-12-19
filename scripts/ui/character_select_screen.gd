@@ -14,6 +14,7 @@ const SkillDB = preload("res://scripts/data/skill_db.gd")
 const CompanionDB = preload("res://scripts/data/companion_db.gd")
 const SkinDB = preload("res://scripts/data/skin_db.gd")
 const SealDB = preload("res://scripts/data/seal_db.gd")
+const SeedDB = preload("res://scripts/data/seed_db.gd")
 
 const CARD_W := 372
 
@@ -28,6 +29,9 @@ var _seal_l: Label
 var _seal_rules: Label
 var _seal_prev: Button
 var _seal_next: Button
+var _titles := {}             # personaje -> etiqueta del título (se ve en el elegido)
+var _seed_edit: LineEdit       # semilla opcional (vacía = al azar)
+var seed_value := 0            # la semilla válida escrita (0 = al azar); main la lee al elegir
 var _done := false
 
 
@@ -92,13 +96,22 @@ func _ready() -> void:
 	_seal_next.custom_minimum_size = Vector2(36, 44)
 	_seal_next.pressed.connect(func(): _change_seal(1))
 	_seal_row.add_child(_seal_next)
+	_seed_edit = LineEdit.new()
+	_seed_edit.placeholder_text = tr("Semilla (opcional)")
+	_seed_edit.custom_minimum_size = Vector2(170, 44)
+	_seed_edit.max_length = 12
+	_seed_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_seed_edit.tooltip_text = tr("Pega el código de una incursión (p. ej. K7QM-2XRA) para jugarla. Vacío: al azar.")
+	_seed_edit.text_changed.connect(func(_t): _refresh_seal())
+	_seed_edit.text_submitted.connect(func(_t): _confirm())
+	buttons.add_child(_seed_edit)
 	var b_back = Button.new()
 	b_back.text = tr("Volver")
-	b_back.custom_minimum_size = Vector2(180, 44)
+	b_back.custom_minimum_size = Vector2(150, 44)
 	b_back.pressed.connect(func(): if not _done: back.emit())
 	buttons.add_child(b_back)
 	_start = Button.new()
-	_start.custom_minimum_size = Vector2(300, 44)
+	_start.custom_minimum_size = Vector2(270, 44)
 	_start.pressed.connect(_confirm)
 	buttons.add_child(_start)
 	_refresh()
@@ -138,9 +151,16 @@ func _card(id: String) -> Control:
 	var col = UITheme.GOLD if open else UITheme.MUTED
 	var head = HBoxContainer.new()
 	vb.add_child(head)
+	head.add_theme_constant_override("separation", 8)
 	var name_l = UITheme.label(tr(c.name), 24, col, true)
-	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(name_l)
+	var title_l = UITheme.label("", 13, UITheme.GOLD)   # título del tablón (solo en el elegido)
+	title_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	title_l.clip_text = true
+	title_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	head.add_child(title_l)
+	_titles[id] = title_l
 	head.add_child(UITheme.label(tr(c.title), 14, UITheme.MUTED))
 
 	if not open:
@@ -173,12 +193,13 @@ func _card(id: String) -> Control:
 	return panel
 
 
-## Fila de miniaturas: la de siempre y las 2 skins. Las que faltan, en sombra con su reto.
+## Fila de miniaturas: la de siempre y sus skins. Las que faltan, en sombra con su reto.
+const THUMB_W := 72
 func _skin_row(id: String, c: Dictionary) -> Control:
 	var box = VBoxContainer.new()
 	box.add_theme_constant_override("separation", 3)
 	var row = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	row.add_theme_constant_override("separation", 4)
 	box.add_child(row)
 	_thumbs[id] = {}
 	var locked: Array = []
@@ -194,7 +215,7 @@ func _skin_row(id: String, c: Dictionary) -> Control:
 		tv.add_theme_constant_override("separation", 0)
 		th.add_child(tv)
 		var holder = Control.new()   # no es un contenedor: deja escalar el dibujo
-		holder.custom_minimum_size = Vector2(96, 64)
+		holder.custom_minimum_size = Vector2(THUMB_W, 64)
 		holder.clip_contents = true
 		tv.add_child(holder)
 		var spr = NinjaSprite.new()
@@ -202,13 +223,15 @@ func _skin_row(id: String, c: Dictionary) -> Control:
 		SkinDB.apply(spr, sid, Color(c.color))
 		spr.size = Vector2(180, 230)
 		spr.scale = Vector2(0.3, 0.3)
-		spr.position = Vector2((96 - 180 * 0.3) * 0.5, 64 - 230 * 0.3)
+		spr.position = Vector2((THUMB_W - 180 * 0.3) * 0.5, 64 - 230 * 0.3)
 		if not owned:
 			spr.modulate = Color(0.32, 0.35, 0.48, 0.95)   # silueta
 		holder.add_child(spr)
 		var nl = UITheme.label(name if owned else "🔒 " + name, 11, UITheme.TEXT if owned else UITheme.MUTED)
 		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		nl.custom_minimum_size = Vector2(96, 0)
+		nl.custom_minimum_size = Vector2(THUMB_W, 0)
+		nl.clip_text = true
+		nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		tv.add_child(nl)
 		if owned:
 			th.gui_input.connect(func(ev):
@@ -217,7 +240,7 @@ func _skin_row(id: String, c: Dictionary) -> Control:
 					selected = id
 					Sfx.play("click", 0.05, -6.0)
 					_refresh())
-		else:
+		elif String(SkinDB.info(sid).unlock.kind) != "logro":   # las de logro: en el tablón y en su miniatura
 			locked.append(sid)
 		_thumbs[id][sid] = th
 		row.add_child(th)
@@ -240,6 +263,7 @@ func _refresh() -> void:
 		_cards[id].add_theme_stylebox_override("panel", UITheme.box(UITheme.PANEL, border, 12, 3 if id == selected else 2, 16))
 		if not open:
 			continue
+		_titles[id].text = ("«%s»" % Save.title_text()) if id == selected and Save.title_id() != "" else ""
 		var cur = Save.selected_skin(id)
 		SkinDB.apply(_sprites[id], cur, Color(PlayerDB.info(id).color))
 		for sid in _thumbs.get(id, {}):
@@ -259,6 +283,28 @@ func _change_seal(d: int) -> void:
 func _refresh_seal() -> void:
 	if _seal_l == null:
 		return
+	_seal_rules.remove_theme_color_override("font_color")
+	_seal_rules.tooltip_text = ""
+	_refresh_seal_rules()
+	_apply_seed_note()
+
+
+## Semilla escrita: si no vale, se avisa y no se puede empezar; si vale, se avisa de que es de práctica.
+func _apply_seed_note() -> void:
+	var typed = _seed_edit.text.strip_edges() if _seed_edit else ""
+	seed_value = maxi(0, SeedDB.decode(typed))
+	_start.disabled = typed != "" and seed_value == 0
+	if typed == "":
+		return
+	_seal_rules.add_theme_color_override("font_color", Color("ffb86b") if seed_value > 0 else Color("ff8a8a"))
+	if seed_value == 0:
+		_seal_rules.text = tr("Esa semilla no es válida: son 8 letras y números, como K7QM-2XRA.")
+	else:
+		_seal_rules.text = tr("Semilla %s: incursión de práctica. Cuenta para las estadísticas y la enciclopedia, pero no da recursos, trofeos ni desbloqueos.") % SeedDB.encode(seed_value)
+
+
+## Sello: botones ‹ › y la línea con sus reglas.
+func _refresh_seal_rules() -> void:
 	var open = Save.seal_open(selected)
 	var lv = Save.selected_seal(selected)
 	_seal_prev.disabled = lv <= 0
@@ -281,7 +327,7 @@ func _refresh_seal() -> void:
 
 
 func _confirm() -> void:
-	if _done:
+	if _done or _start.disabled:   # semilla no válida
 		return
 	_done = true
 	Save.set_character(selected)

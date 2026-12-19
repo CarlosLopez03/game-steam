@@ -44,9 +44,9 @@ Del prototipo (0.1) a la primera versión publicable (1.0). Cada versión se pue
 - [x] Mascotas o espíritus acompañantes: 5 espíritus con un bono pequeño (esquiva, ryō, crítico, vida o chakra), uno a la vez, elegidos en la pestaña «Espíritus» de la aldea y visibles junto al ninja en combate; 3 por logro (vencer a Sayo, 60 entradas de la enciclopedia, 100 enemigos) y 2 de compra (150 de acero o de tinta).
 - [x] Skins por mérito: 2 por personaje (paleta y adorno propios), elegidas al escoger ninja. Una por ganar con él y otra por vencer a Sayo con una condición: Kaito sin comprar en la tienda, Akane rematándola con veneno y Daigo sin descansar en santuarios.
 - [x] Dificultad escalable: 10 Sellos por personaje (ganar en uno abre el siguiente), con reglas acumuladas y +10% de recursos por nivel. Se elige al escoger personaje y se combina con llevar un trofeo.
-- [ ] Semillas (Seeds): jugar o compartir una incursión concreta.
-- [ ] Tablón de logros y misiones de la aldea con recompensas extra o cosméticos.
-- [ ] Integración con Steam (GodotSteam) probada: logros y guardado en la nube.
+- [x] Semillas (Seeds): cada incursión tiene un código (p. ej. K7QM-2XRA) que se copia al terminar y se pega al elegir personaje para jugar la misma incursión, en modo práctica (sin recursos, trofeos ni desbloqueos).
+- [x] Tablón de logros y misiones de la aldea: 30 logros con títulos, 6 adornos para la aldea y 3 skins, y 3 misiones que se cobran por acero y tinta.
+- [x] ~~Integración con Steam (GodotSteam) probada~~: pasa a la 0.7, porque necesita el App ID. Queda preparado el autoload `Platform`, que marca los logros del tablón en Steam en cuanto esté GodotSteam, y la guía `STEAM.md`.
 - [ ] Pruebas con jugadores externos de la nueva zona y los personajes.
 - [ ] Ajustes pendientes de la prueba simulada de la 0.4 (ver `PLAYTEST.md`):
   - H-4: gastos de final de partida; la academia se completa hacia la incursión 6–8 y luego sobran tinta y acero.
@@ -72,6 +72,7 @@ Del prototipo (0.1) a la primera versión publicable (1.0). Cada versión se pue
 - [ ] Pruebas internas y externas para detectar bloqueos o sinergias rotas.
 - [ ] Corrección de bugs y optimización de rendimiento (FPS en equipos básicos).
 - [ ] Traducción al inglés (los textos ya están preparados desde la 0.3).
+- [ ] Integración con Steam (GodotSteam) probada con el App ID del juego: logros y guardado en la nube (pasos en `STEAM.md`; el código ya avisa a través de `Platform`).
 - [ ] Demo gratuita (ej. Zona 1 con 1 personaje) para conseguir listas de deseados y participar en Steam Next Fest.
 - [ ] Sección de créditos, enlaces a la comunidad y botón para reportar bugs.
 

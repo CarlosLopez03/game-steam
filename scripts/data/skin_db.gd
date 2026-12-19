@@ -6,9 +6,11 @@ extends RefCounted
 ##     no_shop     sin comprar nada en la tienda
 ##     poison_sayo rematando a Sayo con el daño del veneno
 ##     no_rest     sin descansar en ningún santuario
+##   logro   ("logro"): la da un logro del tablón (Sello 5 con él, ver achievement_db.gd).
 ##
 ## color: color base del ninja (ropa). palette: claves de ninja_sprite._palette() que cambia.
-## detail: adorno que dibuja ninja_sprite (flame_band, oni_mask, flower, hood, rosary, straw_hat).
+## detail: adorno que dibuja ninja_sprite (flame_band, oni_mask, flower, hood, rosary, straw_hat,
+## scarf, crescent, halo).
 
 const SKINS = {
 	"kaito_brasa": {"owner": "kaito", "name": "Brasa", "color": "1d1a26",
@@ -31,6 +33,16 @@ const SKINS = {
 	"daigo_montana": {"owner": "daigo", "name": "Montaña sagrada", "color": "b8323f",
 		"palette": {"pants": "e0952e", "shoe": "6b3a22", "accent": "b8323f"}, "detail": "straw_hat",
 		"unlock": {"kind": "hard", "cond": "no_rest", "text": "Vence a Sayo con Daigo sin descansar en ningún santuario"}},
+	# De logro (tablón): gana con el personaje con el Sello 5
+	"kaito_tormenta": {"owner": "kaito", "name": "Tormenta", "color": "2b3a5c",
+		"palette": {"accent": "8fd3ff", "pants": "1c2438", "iris": "8fd3ff", "metal": "c9e6ff"}, "detail": "scarf",
+		"unlock": {"kind": "logro", "text": "Logro: gana con Kaito con el Sello 5"}},
+	"akane_luna": {"owner": "akane", "name": "Luna nueva", "color": "1e1b2e",
+		"palette": {"accent": "e8e2f0", "pants": "141221", "hair": "d8d4e6", "iris": "c9b8ff"}, "detail": "crescent",
+		"unlock": {"kind": "logro", "text": "Logro: gana con Akane con el Sello 5"}},
+	"daigo_jade": {"owner": "daigo", "name": "Guardián de jade", "color": "2f6b55",
+		"palette": {"pants": "e8dcc0", "shoe": "2a3a32", "accent": "d4af37"}, "detail": "halo",
+		"unlock": {"kind": "logro", "text": "Logro: gana con Daigo con el Sello 5"}},
 }
 
 
@@ -38,7 +50,7 @@ static func info(id: String) -> Dictionary:
 	return SKINS.get(id, {})
 
 
-## Skins de un personaje, en orden (primero la del reto medio).
+## Skins de un personaje, en orden (reto medio, reto difícil y la de logro).
 static func of(character: String) -> Array:
 	return SKINS.keys().filter(func(id): return String(SKINS[id].owner) == character)
 
@@ -53,7 +65,7 @@ static func earned_by(run: Dictionary) -> Array:
 		var u: Dictionary = SKINS[id].unlock
 		if String(u.kind) == "win":
 			out.append(id)
-		elif run.get("sayo", false):
+		elif String(u.kind) == "hard" and run.get("sayo", false):
 			var ok := false
 			match String(u.cond):
 				"no_shop":

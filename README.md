@@ -30,6 +30,9 @@ godot --path D:\Personal\game-steam
 - **Intenciones visibles**: cada enemigo muestra qué hará en su turno (ataque, maldición, defensa, invocación o golpe cargado).
 - **9 estados**: quemadura, sangrado, aturdido, marca de sombra, debilitado, guardia, chakra sellado, veneno (no baja solo; se quita al curarse) y niebla (+40% de esquiva; el área no falla).
 - **3 personajes jugables** con estilos distintos: Kaito (fuego, equilibrado), Akane (veneno y niebla; se desbloquea al vencer a Kurogane) y Daigo (tierra y Guardia; se desbloquea al llegar al piso 13). Cada uno tiene sus estadísticas, jutsus iniciales, una pasiva y 2 jutsus exclusivos. Datos en `scripts/data/player_db.gd`.
+- **Preparado para Steam**: el autoload `Platform` marca los logros en Steam en cuanto se instala GodotSteam. Los pasos están en `STEAM.md`.
+- **Tablón de la aldea**: 30 logros con títulos, adornos para la aldea y 3 skins, y 3 misiones que se cobran por acero y tinta. Datos en `scripts/data/achievement_db.gd`.
+- **Semillas**: cada incursión tiene un código, como K7QM-2XRA, que se puede copiar al terminar y pegar al elegir personaje para jugar la misma incursión, en modo práctica. Datos en `scripts/data/seed_db.gd`.
 - **10 Sellos de dificultad** por personaje. Son reglas acumuladas a cambio de un 10% más de recursos por nivel, y se eligen al escoger personaje. Datos en `scripts/data/seal_db.gd`.
 - **6 skins por mérito**, 2 por personaje, con paleta y adorno propios. Se ganan con retos de ese personaje, como ganar con él o vencer a Sayo con una condición. Datos en `scripts/data/skin_db.gd`.
 - **5 espíritus acompañantes** con un bono pequeño. Se llevan de uno en uno, se ven en combate y se consiguen por logros o con acero y tinta en la aldea. Datos en `scripts/data/companion_db.gd`.
@@ -86,6 +89,8 @@ tests/phase_check.gd          Jefes con fases y élite despertado (umbrales, car
 tests/skills_check.gd         Jutsus de la 0.5: veneno, niebla, combos y definitivos
 tests/character_check.gd      Personajes: pasivas, exclusivos, desbloqueos y guardado
 tests/companion_check.gd      Espíritus acompañantes: bonos, logros, compra y guardado
+tests/board_check.gd          Tablón: logros, misiones, títulos, skins de logro y práctica
+tests/seed_check.gd           Semillas: códigos, misma incursión con la misma semilla, práctica
 tests/seal_check.gd           Sellos de dificultad: reglas, efectos, premio y guardado
 tests/skin_check.gd           Skins por mérito: retos, contadores de la incursión y guardado
 tests/companion_draw_check.gd Dibujo de los espíritus sin polígonos cruzados (con ventana, sin --headless)
@@ -134,6 +139,9 @@ godot --path . -- --screen=combat --floor=3 --character=akane
 godot --path . -- --screen=village --tab=spirits
 godot --path . -- --screen=combat --floor=3 --companion=koi
 
+# Semillas: jugar una incursión concreta (de práctica)
+godot --path . -- --run_seed=K7QM-2XRA
+
 # Sellos: una incursión con el Sello 5 sin tenerlo abierto
 godot --path . -- --seal=5
 
@@ -178,6 +186,7 @@ godot --path . -- --screen=village --save_dir=C:/temp/prueba_aldea
 godot --path . -- --screen=village --tab=trophies --save_dir=C:/temp/prueba_aldea
 godot --path . -- --screen=village --tab=academy --save_dir=C:/temp/prueba_aldea
 godot --path . -- --screen=village --tab=dojo --save_dir=C:/temp/prueba_aldea
+godot --path . -- --screen=village --tab=board --save_dir=C:/temp/prueba_aldea
 godot --path . -- --screen=dojo --save_dir=C:/temp/prueba_aldea
 godot --path . -- --screen=codex --section=enemies   # la enciclopedia (enemies, skills, items, events)           # entra directo a practicar
 

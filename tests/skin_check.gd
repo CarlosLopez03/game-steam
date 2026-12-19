@@ -25,7 +25,7 @@ func _run(ch: String, extra := {}) -> Dictionary:
 func _init() -> void:
 	for ch in PlayerDB.ids():
 		var ids = SkinDB.of(ch)
-		_check("%s: 2 skins, la primera de reto medio" % ch, ids.size() == 2 and String(SkinDB.info(ids[0]).unlock.kind) == "win"
+		_check("%s: 3 skins (reto medio, difícil y de logro)" % ch, ids.size() == 3 and String(SkinDB.info(ids[0]).unlock.kind) == "win" and String(SkinDB.info(ids[2]).unlock.kind) == "logro"
 			and String(SkinDB.info(ids[1]).unlock.kind) == "hard")
 	_check("perder no da nada", SkinDB.earned_by(_run("kaito", {"won": false, "sayo": true, "bought": 0})).is_empty())
 	_check("ganar con Kaito: Brasa", SkinDB.earned_by(_run("kaito")) == ["kaito_brasa"])

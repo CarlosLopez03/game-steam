@@ -120,8 +120,26 @@ Todas las versiones de *Senda de Sombras*, de la más reciente a la más antigua
   - **Con trofeo**: se puede jugar con sello y llevando un trofeo a la vez, y sus efectos se suman.
   - **Perfiles de antes**: si ya habías ganado con un personaje, empieza con el Sello 1 abierto.
   - **Simulación**: con la aldea al máximo, los jugadores simulados ganan el 24% de las incursiones sin sello, el 14% en el Sello 3, el 6% en el 6 y el 1% en el 10.
+- **Semillas** (`scripts/data/seed_db.gd`). Cada incursión tiene un código de 8 letras y números, por ejemplo K7QM-2XRA, sin letras que se confundan. El código fija todo su azar, así que con las mismas decisiones sale la misma incursión.
+  - **Para jugar una**: se pega en el campo «Semilla (opcional)» de la pantalla de personaje. Si está vacío, la incursión sale al azar. Un código no válido se avisa en rojo y no deja empezar.
+  - **Son de práctica**: cuentan como incursión jugada, con sus enemigos derrotados y la enciclopedia, pero no dan victorias, récords, recursos, trofeos ni desbloqueos. Se avisa antes de empezar y en la pantalla final.
+  - **Para compartirla**: la pantalla final muestra «Semilla K7QM-2XRA · Kaito · Sello 3» con un botón «Copiar». El personaje y el sello cambian la incursión, así que conviene compartirlos con el código.
+  - **Guardado**: al continuar una incursión guardada se conservan la semilla y el modo práctica.
+- **Tablón de la aldea** (`scripts/data/achievement_db.gd`). Es una sexta pestaña con su propio edificio, un tablón de anuncios con un papel por misión que brilla al cumplirla.
+  - **30 logros** en 6 grupos: progreso, combate, personajes, Sellos, aldea y colección. Son permanentes y cada uno da un título.
+    - Seis dan además un **adorno para la aldea**: guirnalda de faroles, estandartes, gran cerezo, torre de la campana, estatua del zorro y torii en la colina.
+    - Tres dan una **skin nueva**, una por personaje, al ganar con el Sello 5: Tormenta (Kaito, con bufanda), Luna nueva (Akane, con horquilla de luna) y Guardián de jade (Daigo, con aro de luz).
+    - Sus ids servirán para los logros de Steam.
+  - **3 misiones activas**, por ejemplo «Vence 3 élites», «Llega al piso 12 con Daigo» o «Compra 5 cosas en la tienda». Su progreso se acumula entre incursiones. Al cumplirla se cobra en el tablón, por 40–150 de acero o tinta, y sale otra de otro tipo.
+  - **El título** se elige en el tablón y se ve junto al nombre del ninja al elegir personaje y en la pantalla final.
+  - **La pantalla final** avisa de los logros y misiones cumplidos. Las incursiones de práctica, con semilla elegida, no cuentan.
+  - **Perfiles antiguos**: al entrar en la aldea se dan los logros que ya se cumplen con lo que tenías, y el tablón lo avisa.
+- **Preparado para Steam**: hay un autoload nuevo, `Platform` (`scripts/platform/platform.gd`). Marca en Steam los logros del tablón cuando estén GodotSteam y el App ID; sin Steam no hace nada. La guía `STEAM.md` tiene los pasos, los 30 nombres de API y la configuración de la nube. La integración real pasa a la 0.7.
 - **Pantalla final**: los botones van en una fila fija abajo y el contenido se desplaza si no cabe. Antes, con varios avisos a la vez (personaje, sello, skins o espíritu), los botones se salían de la pantalla.
 - **Pruebas**:
+  - `tests/board_check.gd`: datos de logros y misiones, progreso, cobro, títulos, skins de logro, adornos, práctica y perfiles antiguos.
+  - `tests/seed_check.gd`: códigos, misma semilla = misma incursión, sello, continuar y práctica. Además, dos incursiones automáticas con la misma semilla dejan un registro idéntico.
+  - Para abrir el juego directamente en una pantalla: `--run_seed=CÓDIGO`.
   - `tests/seal_check.gd`: reglas, efectos en combate, mapa, tienda y curaciones, premio y guardado.
   - El simulador de jugadores acepta `--seal=N`.
   - Para abrir el juego directamente en una pantalla: `--seal=N`.

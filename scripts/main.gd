@@ -16,6 +16,7 @@ extends Control
 ##   --character=ID               personaje en las pantallas de prueba (kaito, akane, daigo)
 ##   --screen=characters          elegir personaje
 ##   --screen=end --won --record [--bosses=2]   pantalla final que sí cuenta (premios, skins…)
+##   --run_seed=K7QM-2XRA         jugar esa semilla (incursión de práctica)
 ##   --seal=N                     jugar con el Sello N (0-10) sin tenerlo abierto
 ##   --skin=ID                    skin en las pantallas de prueba (kaito_brasa, kaito_fenix, akane_orquidea, akane_vibora, daigo_granito, daigo_montana)
 ##   --companion=ID               espíritu acompañante en las pantallas de prueba (zorro, cuervo, luciernaga, tanuki, koi)
@@ -66,6 +67,7 @@ var _pause: Control = null
 var _trophy_new := false   # el trofeo de Kurogane era nuevo (se guardó al seguir al bosque)
 var _debug_reward := ""    # prueba: --ultimate=ID mete ese jutsu en la recompensa
 var _chars_before: Array = []   # personajes desbloqueados al empezar (para avisar de los nuevos al final)
+var _next_seed := 0   # semilla elegida en la pantalla de personaje (0 = al azar)
 var _comps_before: Array = []   # espíritus que tenías al empezar (ídem)
 
 
@@ -87,6 +89,8 @@ func _ready() -> void:
 		Run.default_character = String(args.character)
 	if args.has("companion"):
 		Run.default_companion = String(args.companion)
+	if args.has("run_seed"):   # --run_seed=CÓDIGO: también en las pantallas de prueba
+		Run.next_seed = maxi(0, Run.SeedDB.decode(String(args.run_seed)))
 	if args.has("skin"):   # --skin=kaito_brasa…: skin en las pantallas de prueba (con su personaje)
 		Run.default_skin = String(args.skin)
 	Sfx.enabled = bool(Save.get_setting("sound", true))
@@ -361,7 +365,9 @@ func _new_run_from_menu() -> void:
 	var from_village = current is VillageScreen
 	var s = CharacterSelect.new()
 	s.auto_pick = autoplay
-	s.chosen.connect(func(_id): _abandon_saved_and_start())
+	s.chosen.connect(func(_id):
+		_next_seed = s.seed_value   # 0 = al azar
+		_abandon_saved_and_start())
 	s.back.connect(func(): _show_village() if from_village else _show_title())
 	_swap(s)
 
@@ -374,8 +380,10 @@ func _abandon_saved_and_start() -> void:
 	if not d.is_empty() and bool(d.get("counts", true)) and Run.restore(d):
 		var rewards = VillageDB.run_rewards(Run.run_summary(false), false, Save.loss_streak())
 		Save.add_codex(Run.codex_new, Run.codex_kills)
-		Save.record_run(false, Run.floor_num(), Run.kills, true, Run.player.character, int(Run.mods.get("seal", 0)))
-		Save.add_resources(rewards.total)
+		Save.record_run(false, Run.floor_num(), Run.kills, true, Run.player.character, int(Run.mods.get("seal", 0)), Run.seeded)
+		if not Run.seeded:   # la de práctica no da recursos
+			Save.add_resources(rewards.total)
+			Save.record_board(_board_run(false))
 	_start_run()
 
 
@@ -445,6 +453,8 @@ func _start_run() -> void:
 	var carry = Save.carried_trophy()
 	var ch = String(args.get("character", Save.selected_character()))
 	var seal = int(args.get("seal", str(Save.selected_seal(ch))))   # --seal=N para probar
+	Run.next_seed = _next_seed if _next_seed > 0 else maxi(0, Run.SeedDB.decode(String(args.get("run_seed", ""))))   # --run_seed=CÓDIGO
+	_next_seed = 0
 	Run.new_run(VillageDB.SealDB.merge(VillageDB.run_mods(carry), VillageDB.SealDB.mods(seal)), Save.owned_trophies(),
 		Save.unlocked_skills(), Save.codex_seen(), ch, String(args.get("companion", Save.selected_companion())), String(args.get("skin", "")))
 	if not args.has("skin"):
@@ -617,13 +627,21 @@ func _show_crossroads() -> void:
 ## después) y pasa al botín para equiparlo; luego, el mapa nuevo.
 func _enter_next_zone() -> void:
 	if not Run.trophy.is_empty() and not Run.trophy_saved:
-		if _counts:
+		if _counts and not Run.seeded:
 			_trophy_new = Save.add_trophy(Run.trophy)
 		Run.trophy_saved = true
 		Run.loot.append(Run.trophy.duplicate(true))
 	Run.enter_next_zone()
 	_trace("Entra en la zona %d con %d de vida" % [Run.zone, Run.player.hp])
 	_show_loot_or_map()
+
+
+## Datos de la incursión para el tablón (misiones y logros).
+func _board_run(won: bool) -> Dictionary:
+	var r = Run.run_summary(won)
+	r.merge({"won": won, "character": Run.player.character, "floor": Run.floor_num(),
+		"bought": Run.bought, "rested": Run.rested})
+	return r
 
 
 func _show_end(won: bool, abandoned := false) -> void:
@@ -636,6 +654,11 @@ func _show_end(won: bool, abandoned := false) -> void:
 	s.abandoned = abandoned
 	Run.scan_codex()
 	s.rewards = VillageDB.run_rewards(Run.run_summary(won), won, Save.loss_streak() if _counts else 0)
+	if _counts and Run.seeded:   # semilla elegida: práctica (estadísticas y enciclopedia, nada más)
+		_counts = false
+		s.codex_new = Save.add_codex(Run.codex_new, Run.codex_kills)
+		Save.record_run(won, Run.floor_num(), Run.kills, abandoned, Run.player.character, 0, true)
+		s.practice = true
 	if _counts:
 		_counts = false
 		s.codex_new = Save.add_codex(Run.codex_new, Run.codex_kills)
@@ -654,6 +677,13 @@ func _show_end(won: bool, abandoned := false) -> void:
 		s.new_companions = Save.owned_companions().filter(func(id): return not id in _comps_before)
 		s.new_skins = Save.add_skins(Run.SkinDB.earned_by({"character": Run.player.character, "won": won,
 			"sayo": Run.bosses >= 2, "bought": Run.bought, "rested": Run.rested, "sayo_poison": Run.sayo_poison}))
+		var board = Save.record_board(_board_run(won))   # tablón: misiones y logros
+		s.new_missions = board.missions
+		s.new_achievements = board.achievements
+		for aid in board.achievements:   # skins de logro
+			var sk = String(Run.AchievementDB.info(aid).get("skin", ""))
+			if sk != "" and not sk in s.new_skins:
+				s.new_skins.append(sk)
 		Save.add_resources(s.rewards.total)
 		s.counted = true
 	s.retry_pressed.connect(_new_run_from_menu)

@@ -22,6 +22,7 @@ config/icon="res://icon.svg"
 Save="*res://scripts/save/save_system.gd"
 Run="*res://scripts/run_state.gd"
 Sfx="*res://scripts/audio/sfx.gd"
+Platform="*res://scripts/platform/platform.gd"
 
 [display]
 

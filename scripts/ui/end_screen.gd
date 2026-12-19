@@ -21,8 +21,11 @@ var rewards: Dictionary = {}   # recursos de la aldea ganados (VillageDB.run_rew
 var new_characters: Array = []   # personajes desbloqueados en esta incursión
 var new_companions: Array = []   # espíritus conseguidos en esta incursión
 var new_skins: Array = []        # skins ganadas en esta incursión
+var new_achievements: Array = [] # logros del tablón conseguidos al terminar
+var new_missions: Array = []     # misiones del tablón cumplidas (se cobran en la aldea)
 const BUTTONS_H := 78   # alto de la fila de botones del pie
 
+var practice := false   # semilla elegida: no da recursos, trofeos ni desbloqueos
 var new_seal := 0                # sello que se acaba de abrir para el personaje (0 = ninguno)
 
 
@@ -64,6 +67,13 @@ func _ready() -> void:
 	var stats = UITheme.label(tr("Pisos superados: %d / %d   ·   Enemigos derrotados: %d") % [floors, Run.total_floors(), Run.kills], 18)
 	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(stats)
+	vb.add_child(_seed_row())
+	if practice:
+		var pr = UITheme.label(tr("Semilla elegida: incursión de práctica. Cuenta para las estadísticas y la enciclopedia, pero no da recursos, trofeos ni desbloqueos."), 14, Color("ffb86b"))
+		pr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		pr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		pr.custom_minimum_size = Vector2(760, 0)
+		vb.add_child(pr)
 	if record:
 		var rec = UITheme.label(tr("¡Nuevo récord! Nunca habías llegado tan lejos."), 20, UITheme.GOLD, true)
 		rec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -95,6 +105,18 @@ func _ready() -> void:
 		var sl = UITheme.label(tr("¡Nueva skin para %s: %s! Elígela al escoger personaje.") % [tr(VillageDB.PlayerDB.info(sk.owner).name), tr(sk.name)], 16, Color("f0c674"), true)
 		sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		news.add_child(sl)
+	for aid in new_achievements:
+		var a = VillageDB.AchievementDB.info(aid)
+		var txt = tr("¡Logro: %s! Título «%s».") % [tr(a.name), tr(a.title)]
+		if a.has("adorno"):
+			txt += " " + tr("Adorno nuevo en la aldea: %s.") % tr(VillageDB.AchievementDB.ADORNOS[a.adorno])
+		var al = UITheme.label(txt, 16, Color("f0c674"), true)
+		al.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		news.add_child(al)
+	for m in new_missions:
+		var ml = UITheme.label(tr("¡Misión cumplida: %s! Cóbrala en el tablón de la aldea.") % _mission_text(m), 16, Color("7fe0a0"), true)
+		ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		news.add_child(ml)
 	for cid in new_companions:
 		var nl = UITheme.label(tr("¡Nuevo espíritu acompañante: %s! Llévalo desde la aldea.") % tr(VillageDB.CompanionDB.info(cid).name), 16, Color("9fd8ff"), true)
 		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -115,7 +137,7 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 24)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_child(row)
-	if (won or Run.trophy_saved) and not Run.trophy.is_empty():
+	if (won or Run.trophy_saved) and not Run.trophy.is_empty() and not practice:   # en práctica no se guarda
 		var tv = VBoxContainer.new()
 		tv.add_theme_constant_override("separation", 6)
 		row.add_child(tv)
@@ -123,7 +145,7 @@ func _ready() -> void:
 		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tv.add_child(tl)
 		tv.add_child(ItemView.card(Run.trophy, 320))
-	if not rewards.is_empty():
+	if not rewards.is_empty() and not practice:
 		row.add_child(_resources_panel())
 
 	# Botones en una fila fija al pie de la pantalla
@@ -150,6 +172,42 @@ func _ready() -> void:
 	retry.pressed.connect(func(): retry_pressed.emit())
 	bar.add_child(retry)
 	retry.grab_focus.call_deferred()
+
+func _mission_text(m: Dictionary) -> String:
+	var names := {}
+	for id in VillageDB.PlayerDB.ids():
+		names[id] = tr(VillageDB.PlayerDB.info(id).name)
+	return VillageDB.AchievementDB.mission_text(m, names)
+
+
+## «Semilla K7QM-2XRA · Kaito · Sello 3  [Copiar]»: para compartir la incursión.
+func _seed_row() -> Control:
+	var row = HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 10)
+	var code = VillageDB.SeedDB.encode(Run.run_seed)
+	var who = tr(VillageDB.PlayerDB.info(Run.player.character).name)
+	if Save.title_text() != "":
+		who += " «%s»" % Save.title_text()
+	var parts = [tr("Semilla %s") % code, who]
+	var seal = int(Run.mods.get("seal", 0))
+	if seal > 0:
+		parts.append(tr("Sello %d") % seal)
+	var l = UITheme.label("  ·  ".join(parts), 15, UITheme.TEXT)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	l.tooltip_text = tr("Con la misma semilla, personaje y sello, y las mismas decisiones, sale la misma incursión.")
+	l.mouse_filter = Control.MOUSE_FILTER_STOP
+	row.add_child(l)
+	var copy = Button.new()
+	copy.text = tr("Copiar")
+	copy.custom_minimum_size = Vector2(90, 30)
+	copy.add_theme_font_size_override("font_size", 13)
+	copy.pressed.connect(func():
+		DisplayServer.clipboard_set(code)
+		copy.text = tr("¡Copiada!"))
+	row.add_child(copy)
+	return row
+
 
 ## Tabla con lo ganado para la aldea: cada logro, lo que se pierde al caer y el total.
 func _resources_panel() -> Control:

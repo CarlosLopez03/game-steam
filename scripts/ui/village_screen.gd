@@ -2,7 +2,7 @@ extends Control
 ## La aldea: aquí se gastan los recursos que se conservan entre incursiones.
 ## Edificios (pestañas): herrería (mejorar el equipo inicial), sala de trofeos (llevar un trofeo)
 ## academia (desbloquear jutsus nuevos con tinta), dojo (practicar contra muñecos) y espíritus
-## (elegir o comprar el espíritu acompañante).
+## (elegir o comprar el espíritu acompañante) y tablón (misiones, logros y títulos).
 
 signal back_pressed
 signal start_pressed
@@ -21,6 +21,8 @@ const TagView = preload("res://scripts/ui/tag_view.gd")
 const VillageView = preload("res://scripts/ui/village_view.gd")
 const CompanionSprite = preload("res://scripts/ui/companion_sprite.gd")
 const CompanionDB = preload("res://scripts/data/companion_db.gd")
+const AchievementDB = preload("res://scripts/data/achievement_db.gd")
+const PlayerDB = preload("res://scripts/data/player_db.gd")
 
 const COL_W := 300.0
 const PANO_H := 196.0          # alto del panorama de la aldea
@@ -31,6 +33,8 @@ var _head: HBoxContainer      # título y recursos, encima del panorama
 var _confirm_reset := ""   # pieza ("arma"…) o "academy" esperando el segundo clic de Reiniciar
 var tab := "forge"            # "forge" | "trophies" | "academy" | "dojo" | "spirits"
 var _sel_trophy := ""         # trofeo seleccionado en la sala
+var _group := "progreso"      # grupo de logros a la vista en el tablón
+var _fresh: Array = []         # logros dados al entrar (progreso de antes): se avisan en el tablón
 
 
 func _ready() -> void:
@@ -68,6 +72,7 @@ func _ready() -> void:
 	_root = VBoxContainer.new()
 	_root.add_theme_constant_override("separation", 8)
 	center.add_child(_root)
+	_fresh = Save.check_achievements()   # perfiles antiguos o logros de la aldea (forja, academia…)
 	_build()
 
 
@@ -76,7 +81,8 @@ func _build() -> void:
 		c.queue_free()
 	var lv = Save.forge_levels()
 	_view.set_state(int(lv.arma) + int(lv.armadura) + int(lv.accesorio) - 3, Save.owned_trophies(),
-		Save.carried_trophy(), Save.unlocked_skills(), tab, Save.owned_companions().size(), Save.selected_companion())
+		Save.carried_trophy(), Save.unlocked_skills(), tab, Save.owned_companions().size(), Save.selected_companion(),
+		Save.missions().map(func(m): return AchievementDB.mission_done(m)), Save.adornos())
 
 	# Cabecera (sobre el cielo del panorama): título y recursos
 	var head = _head
@@ -110,12 +116,14 @@ func _build() -> void:
 	_root.add_child(tabs)
 	for t in [["forge", tr("Herrería")], ["trophies", tr("Sala de trofeos  (%d / %d)") % [Save.owned_trophies().size(), ItemDB.LEGENDARIES.size()]],
 			["academy", tr("Academia  (%d / %d)") % [Save.unlocked_skills().size(), SkillDB.academy_skills().size()]],
-			["dojo", tr("Dojo")], ["spirits", tr("Espíritus  (%d / %d)") % [Save.owned_companions().size(), CompanionDB.ids().size()]]]:
+			["dojo", tr("Dojo")], ["board", tr("Tablón  (%d / %d)") % [Save.achievements().size(), AchievementDB.ids().size()] + ("  ★" if Save.missions_ready() > 0 else "")],
+			["spirits", tr("Espíritus  (%d / %d)") % [Save.owned_companions().size(), CompanionDB.ids().size()]]]:
 		var b = Button.new()
 		b.text = t[1]
 		b.toggle_mode = true
 		b.button_pressed = tab == t[0]
-		b.custom_minimum_size = Vector2(196, 38)
+		b.custom_minimum_size = Vector2(0, 38)
+		b.add_theme_font_size_override("font_size", 15)
 		b.pressed.connect(func(): tab = t[0]; _confirm_reset = ""; _build())
 		tabs.add_child(b)
 	if tab == "trophies":
@@ -124,6 +132,8 @@ func _build() -> void:
 		_academy()
 	elif tab == "spirits":
 		_spirits()
+	elif tab == "board":
+		_board()
 	elif tab == "dojo":
 		_dojo()   # tiene su propia fila de botones
 		return
@@ -494,6 +504,150 @@ func _spirit_card(id: String, progress: Dictionary, current: String) -> Control:
 		b.free()   # de logro: sin botón (si no, se queda huérfano y Godot avisa al cerrar)
 		return panel
 	vb.add_child(b)
+	return panel
+
+
+# --- Tablón: misiones, logros y títulos ---------------------------------------------------
+
+const MISSION_W := 380.0
+
+func _board() -> void:
+	var text = tr("Cumple misiones para ganar acero y tinta, y logros para ganar títulos, adornos para la aldea y skins. Las incursiones con semilla elegida no cuentan.")
+	if not _fresh.is_empty():
+		text = tr("¡Con tu progreso ya tenías %d logros! Están marcados abajo.") % _fresh.size()
+	var desc = UITheme.label(text, 14, UITheme.GOLD if not _fresh.is_empty() else UITheme.MUTED, not _fresh.is_empty())
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.custom_minimum_size = Vector2(COL_W * 3 + 48, 0)
+	_root.add_child(desc)
+	var row = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	_root.add_child(row)
+	# Izquierda: misiones y título (los logros, a la derecha)
+	var left = VBoxContainer.new()
+	left.add_theme_constant_override("separation", 6)
+	left.custom_minimum_size = Vector2(MISSION_W, 0)
+	row.add_child(left)
+	left.add_child(UITheme.label(tr("Misiones"), 18, UITheme.GOLD, true))
+	var ms = Save.missions()
+	for i in ms.size():
+		left.add_child(_mission_card(ms[i], i))
+	var tl = UITheme.label(tr("Título: %s") % ("«%s»" % Save.title_text() if Save.title_id() != "" else tr("ninguno")), 15, UITheme.TEXT, true)
+	tl.tooltip_text = tr("Elige un logro conseguido de la lista para usar su título. Se ve al elegir personaje y al terminar una incursión.")
+	tl.mouse_filter = Control.MOUSE_FILTER_STOP
+	var trow = HBoxContainer.new()
+	trow.add_theme_constant_override("separation", 8)
+	left.add_child(trow)
+	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	trow.add_child(tl)
+	if Save.title_id() != "":
+		var clear = Button.new()
+		clear.text = tr("Quitar")
+		clear.custom_minimum_size = Vector2(90, 30)
+		clear.disabled = Save.read_only
+		clear.pressed.connect(func(): Save.set_title(""); _build())
+		trow.add_child(clear)
+	# Derecha: logros por grupos
+	var right = VBoxContainer.new()
+	right.add_theme_constant_override("separation", 4)
+	right.custom_minimum_size = Vector2(COL_W * 3 + 48 - MISSION_W - 20, 0)
+	row.add_child(right)
+	var groups = HBoxContainer.new()
+	groups.add_theme_constant_override("separation", 4)
+	right.add_child(groups)
+	var owned = Save.achievements()
+	for g in AchievementDB.GROUPS:
+		var gb = Button.new()
+		var n = AchievementDB.of_group(g).filter(func(id): return id in owned).size()
+		gb.text = "%s %d/%d" % [tr(AchievementDB.GROUP_NAMES[g]), n, AchievementDB.of_group(g).size()]
+		gb.toggle_mode = true
+		gb.button_pressed = g == _group
+		gb.add_theme_font_size_override("font_size", 12)
+		gb.custom_minimum_size = Vector2(0, 30)
+		gb.pressed.connect(func(): _group = g; _build())
+		groups.add_child(gb)
+	var facts = Save.achievement_facts()
+	for id in AchievementDB.of_group(_group):
+		right.add_child(_logro_row(id, id in owned, facts))
+
+
+func _mission_card(m: Dictionary, i: int) -> Control:
+	var done = AchievementDB.mission_done(m)
+	var panel = PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UITheme.box(UITheme.PANEL, UITheme.GOLD if done else UITheme.BORDER, 10, 2, 10))
+	var vb = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 3)
+	panel.add_child(vb)
+	var names := {}
+	for id in PlayerDB.ids():
+		names[id] = tr(PlayerDB.info(id).name)
+	var t = UITheme.label(AchievementDB.mission_text(m, names), 15, UITheme.TEXT, true)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size = Vector2(MISSION_W - 24, 0)
+	vb.add_child(t)
+	var line = HBoxContainer.new()
+	vb.add_child(line)
+	var shown = mini(int(m.progress), int(m.target))
+	var pl = UITheme.label(tr("Progreso: %d / %d") % [shown, int(m.target)], 13, UITheme.GOOD if done else UITheme.MUTED)
+	if String(m.kind) == "floor_char":
+		pl.text = tr("Mejor piso: %d / %d") % [shown, int(m.target)]
+	elif String(m.kind) == "win_seal":
+		pl.text = tr("Mejor sello ganado: %d / %d") % [shown, int(m.target)]
+	pl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(pl)
+	var res = String(m.resource)
+	var reward = "+%d %s" % [int(m.reward), VillageDB.resource_name(res).to_lower()]
+	if done:
+		var b = Button.new()
+		b.text = tr("Cobrar  %s") % reward
+		b.custom_minimum_size = Vector2(160, 28)
+		b.add_theme_font_size_override("font_size", 13)
+		b.disabled = Save.read_only
+		b.pressed.connect(func():
+			if Save.claim_mission(i) > 0:
+				Sfx.play("coin", 0.03)
+				_build())
+		line.add_child(b)
+	else:
+		var rl = UITheme.label(reward, 13, VillageDB.resource_color(res), true)
+		rl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		line.add_child(rl)
+	return panel
+
+
+func _logro_row(id: String, owned: bool, facts: Dictionary) -> Control:
+	var a = AchievementDB.info(id)
+	var on = Save.title_id() == id
+	var panel = PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UITheme.box(UITheme.PANEL if owned else Color("12142a"), UITheme.GOLD if on else (UITheme.BORDER if owned else UITheme.BORDER.darkened(0.4)), 8, 2 if on else 1, 4))
+	var hb = HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 10)
+	panel.add_child(hb)
+	var vb = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 0)
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(vb)
+	var mark = "✓ " if owned else "🔒 "
+	var name_l = UITheme.label(mark + tr(a.name) + ("   ◆ " + tr("Nuevo") if id in _fresh else ""), 14, UITheme.GOLD if owned else UITheme.MUTED, true)
+	vb.add_child(name_l)
+	var pr = AchievementDB.progress(id, facts)
+	var sub = tr(a.desc)
+	if not owned and int(pr[1]) > 1:
+		sub += "  (%d / %d)" % [int(pr[0]), int(pr[1])]
+	var extra = AchievementDB.extra_text(id)
+	var tail = tr("Título «%s»") % tr(a.title)
+	if extra != "":
+		tail += "  ·  " + (tr(extra) if not a.has("adorno") else tr("Adorno: %s") % tr(AchievementDB.ADORNOS[a.adorno]))
+	vb.add_child(UITheme.label(sub + "   ·   " + tail, 12, UITheme.TEXT if owned else UITheme.MUTED))
+	if owned:
+		var b = Button.new()
+		b.text = tr("En uso") if on else tr("Usar título")
+		b.disabled = on or Save.read_only
+		b.custom_minimum_size = Vector2(104, 24)
+		b.add_theme_font_size_override("font_size", 12)
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		b.pressed.connect(func(): Save.set_title(id); Sfx.play("click", 0.05); _build())
+		hb.add_child(b)
 	return panel
 
 

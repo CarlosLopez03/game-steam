@@ -13,6 +13,8 @@ const CodexDB = preload("res://scripts/data/codex_db.gd")
 const ZoneDB = preload("res://scripts/data/zone_db.gd")
 const CompanionDB = preload("res://scripts/data/companion_db.gd")
 const SkinDB = preload("res://scripts/data/skin_db.gd")
+const SeedDB = preload("res://scripts/data/seed_db.gd")
+const AchievementDB = preload("res://scripts/data/achievement_db.gd")
 
 ## Probabilidad de botín al ganar un combate (los élites siempre dan, como mínimo raro).
 const LOOT_CHANCE := {"combat": 0.25, "event": 0.4, "elite": 1.0}
@@ -51,6 +53,10 @@ var room_seed := 0           # azar fijo de la sala actual (al continuar, todo s
 var bought := 0              # compras en la tienda
 var rested := 0              # descansos en santuarios
 var sayo_poison := false     # Sayo cayó por el daño del veneno
+# Semilla (ver seed_db.gd): fija todo el azar de la incursión
+var run_seed := 0            # la de esta incursión (se muestra como código al final)
+var seeded := false          # la eligió el jugador: incursión de práctica (sin recursos ni desbloqueos)
+var next_seed := 0           # semilla elegida para la próxima new_run (0 = al azar); se gasta al usarla
 var rng := RandomNumberGenerator.new()
 
 
@@ -62,6 +68,10 @@ var default_skin := ""        # ídem para la skin (--skin=ID)
 
 func new_run(p_mods := {}, p_owned := [], p_unlocked := [], p_known := {}, p_character := "", p_companion := "", p_skin := "") -> void:
 	rng.randomize()
+	seeded = next_seed > 0
+	run_seed = next_seed if seeded else SeedDB.random_value(rng)
+	next_seed = 0
+	rng.seed = run_seed   # desde aquí todo el azar de la incursión sale de la semilla
 	SkillDB.unlocked = p_unlocked   # jutsus de la academia que pueden salir
 	mods = p_mods
 	owned_trophies = p_owned
@@ -270,7 +280,8 @@ const RUN_FIELDS := ["map", "current", "visited", "floor_idx", "encounter", "eve
 ## Campos del jugador añadidos después (0.5): si faltan, valen esto.
 const PLAYER_FIELDS_OPT := {"character": "kaito", "companion": "", "skin": ""}
 ## Campos añadidos después (0.5): si faltan en un guardado antiguo, valen esto.
-const RUN_FIELDS_OPT := {"zone": 0, "bosses": 0, "trophy_saved": false, "bought": 0, "rested": 0, "sayo_poison": false}
+const RUN_FIELDS_OPT := {"zone": 0, "bosses": 0, "trophy_saved": false, "bought": 0, "rested": 0, "sayo_poison": false,
+	"run_seed": 0, "seeded": false}
 
 
 ## Estado completo para guardar. phase = pantalla a la que se vuelve; extra = datos de esa pantalla.

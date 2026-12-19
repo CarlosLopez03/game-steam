@@ -940,6 +940,34 @@ func _draw_detail(h: Vector2, s: Dictionary) -> void:
 			for i in 4:
 				_line([h + Vector2(2, -34), h + Vector2(-24 + i * 17, -6)], straw.darkened(0.35), 1.2)
 			_line([h + Vector2(-30, -3 + tilt), h + Vector2(32, -5 - tilt)], s.accent, 2.5)
+		"scarf":   # bufanda larga que ondea hacia atrás desde el cuello
+			var n0 = h + Vector2(-4, 20)
+			var pts: Array = []
+			var low: Array = []
+			for i in 7:
+				var k = i / 6.0
+				var wave = sin(t * 6.0 - k * 5.0) * (2.0 + 6.0 * k)
+				pts.append(n0 + Vector2(-k * 46.0, -2.0 + wave - k * 6.0))
+				low.append(n0 + Vector2(-k * 46.0, 6.0 + wave - k * 4.0 - k * 3.0))
+			low.reverse()
+			_shape([h + Vector2(-10, 16), h + Vector2(10, 16), h + Vector2(10, 24), h + Vector2(-10, 24)], s.accent)
+			_shape(pts + low, s.accent)
+			_line([n0 + Vector2(-6, 2), n0 + Vector2(-40, 0)], s.accent.darkened(0.25), 1.2)
+		"crescent":   # horquilla con una luna creciente en el moño
+			var c = h + Vector2(-15, -15)
+			var outer: Array = Array(_arc_pts(c, 8.0, PI * 0.35, PI * 1.65, 12))
+			var inner: Array = Array(_arc_pts(c + Vector2(3.5, 0), 5.5, PI * 1.6, PI * 0.4, 10))
+			_shape(outer + inner, s.accent)
+			_line([c + Vector2(6, 6), c + Vector2(16, 14)], Color("d4af37"), 2.0)
+			draw_circle(c + Vector2(-2, -1), 10.0, _c(Color(s.accent.r, s.accent.g, s.accent.b, 0.12 + 0.05 * sin(t * 2.0))))
+		"halo":   # aro de luz flotando sobre la cabeza
+			var c = h + Vector2(0, -27 + sin(t * 2.0) * 1.5)
+			var ring = PackedVector2Array()
+			for i in 25:
+				var a = TAU * i / 24.0
+				ring.append(c + Vector2(cos(a) * 15.0, sin(a) * 4.5))
+			draw_polyline(ring, _c(Color(s.accent.r, s.accent.g, s.accent.b, 0.35)), 6.0, true)
+			draw_polyline(ring, _c(s.accent.lightened(0.3)), 2.0, true)
 
 func _arc_pts(c: Vector2, rad: float, a0: float, a1: float, n := 14) -> PackedVector2Array:
 	var pts = PackedVector2Array()

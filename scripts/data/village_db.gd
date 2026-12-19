@@ -277,7 +277,9 @@ const PlayerDB = preload("res://scripts/data/player_db.gd")
 const CompanionDB = preload("res://scripts/data/companion_db.gd")
 const SkinDB = preload("res://scripts/data/skin_db.gd")
 const SealDB = preload("res://scripts/data/seal_db.gd")
+const SeedDB = preload("res://scripts/data/seed_db.gd")
 const CodexDB = preload("res://scripts/data/codex_db.gd")
+const AchievementDB = preload("res://scripts/data/achievement_db.gd")
 
 
 ## Jutsus que se pueden practicar: todos menos los de la academia que no has aprendido.
