@@ -377,13 +377,22 @@ func _new_run_from_menu() -> void:
 func _abandon_saved_and_start() -> void:
 	var d = Save.load_run()
 	Save.clear_run()
-	if not d.is_empty() and bool(d.get("counts", true)) and Run.restore(d):
+	if not d.is_empty() and String(d.get("phase", "")) == "crossroads" and Run.restore(d):
+		# Kurogane ya estaba vencido: cuenta como volver a la aldea (victoria y su trofeo).
+		_counts = bool(d.get("counts", true))
+		_chars_before = Save.unlocked_characters()
+		_comps_before = Save.owned_companions()
+		_record_end(true, false)
+		_counts = false
+	elif not d.is_empty() and bool(d.get("counts", true)) and Run.restore(d):
 		var rewards = VillageDB.run_rewards(Run.run_summary(false), false, Save.loss_streak())
 		Save.add_codex(Run.codex_new, Run.codex_kills)
 		Save.record_run(false, Run.floor_num(), Run.kills, true, Run.player.character, int(Run.mods.get("seal", 0)), Run.seeded)
 		if not Run.seeded:   # la de práctica no da recursos
 			Save.add_resources(rewards.total)
 			Save.record_board(_board_run(false))
+		else:
+			Save.check_achievements()   # la enciclopedia de la práctica sí cuenta
 	_start_run()
 
 
@@ -652,6 +661,24 @@ func _show_end(won: bool, abandoned := false) -> void:
 	var s = EndScreen.new()
 	s.won = won
 	s.abandoned = abandoned
+	var r = _record_end(won, abandoned)
+	for k in r:
+		s.set(k, r[k])
+	s.retry_pressed.connect(_new_run_from_menu)
+	s.menu_pressed.connect(_show_title)
+	s.village_pressed.connect(_show_village)
+	_swap(s)
+	if autoplay and args.has("quit_on_end"):
+		await get_tree().create_timer(1.0).timeout
+		get_tree().quit()
+
+
+## Registra el final de la incursión en el perfil (si cuenta) y devuelve lo que muestra la
+## pantalla final: {rewards, codex_new, practice, new_trophy, record, new_seal, new_characters,
+## new_companions, new_skins, new_missions, new_achievements, counted}.
+func _record_end(won: bool, abandoned: bool) -> Dictionary:
+	var s := {"codex_new": 0, "practice": false, "new_trophy": false, "record": false, "new_seal": 0,
+		"new_characters": [], "new_companions": [], "new_skins": [], "new_missions": [], "new_achievements": [], "counted": false}
 	Run.scan_codex()
 	s.rewards = VillageDB.run_rewards(Run.run_summary(won), won, Save.loss_streak() if _counts else 0)
 	if _counts and Run.seeded:   # semilla elegida: práctica (estadísticas y enciclopedia, nada más)
@@ -659,6 +686,9 @@ func _show_end(won: bool, abandoned := false) -> void:
 		s.codex_new = Save.add_codex(Run.codex_new, Run.codex_kills)
 		Save.record_run(won, Run.floor_num(), Run.kills, abandoned, Run.player.character, 0, true)
 		s.practice = true
+		# La enciclopedia sí cuenta: sus logros y el Cuervo se dan ya, con su aviso.
+		s.new_companions = Save.owned_companions().filter(func(id): return not id in _comps_before)
+		s.new_achievements = Save.check_achievements()
 	if _counts:
 		_counts = false
 		s.codex_new = Save.add_codex(Run.codex_new, Run.codex_kills)
@@ -686,13 +716,7 @@ func _show_end(won: bool, abandoned := false) -> void:
 				s.new_skins.append(sk)
 		Save.add_resources(s.rewards.total)
 		s.counted = true
-	s.retry_pressed.connect(_new_run_from_menu)
-	s.menu_pressed.connect(_show_title)
-	s.village_pressed.connect(_show_village)
-	_swap(s)
-	if autoplay and args.has("quit_on_end"):
-		await get_tree().create_timer(1.0).timeout
-		get_tree().quit()
+	return s
 
 
 func _trace(msg: String) -> void:

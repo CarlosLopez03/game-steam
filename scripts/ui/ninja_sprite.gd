@@ -32,9 +32,17 @@ func _ready() -> void:
 	_blink_off = randf() * 3.0
 
 
+const IDLE_STEP := 1.0 / 30.0   # B-001: en reposo se redibuja 30 veces por segundo
+var _since_draw := 0.0
+
+
 func _process(delta: float) -> void:
 	t += delta
-	queue_redraw()
+	_since_draw += delta
+	# En una pose (ataque, sello, golpe) o un destello se redibuja en cada imagen para que vaya fluido
+	if pose_w > 0.001 or flash > 0.0 or _since_draw >= IDLE_STEP:
+		_since_draw = 0.0
+		queue_redraw()
 
 
 func scale_factor() -> float:

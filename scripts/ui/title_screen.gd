@@ -66,13 +66,17 @@ func _ready() -> void:
 	if saved.is_empty():
 		start.add_theme_font_size_override("font_size", 20)
 	start.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	start.tooltip_text = tr("La incursión guardada cuenta como abandonada: recibes la mitad de sus recursos.") if not saved.is_empty() else ""
+	var at_cross = String(saved.get("phase", "")) == "crossroads"   # Kurogane ya vencido: cuenta como volver
+	if at_cross:
+		start.tooltip_text = tr("Ya venciste a Kurogane: la incursión guardada cuenta como volver a la aldea.")
+	else:
+		start.tooltip_text = tr("La incursión guardada cuenta como abandonada: recibes la mitad de sus recursos.") if not saved.is_empty() else ""
 	start.pressed.connect(func():
 		if saved.is_empty() or _confirm_new:
 			start_pressed.emit()
 			return
 		_confirm_new = true
-		start.text = tr("¿Abandonar la guardada? Cuenta como derrota")
+		start.text = tr("¿Dejar la guardada? Cuenta como volver a la aldea") if at_cross else tr("¿Abandonar la guardada? Cuenta como derrota")
 		start.add_theme_color_override("font_color", Color("ff8a8a"))
 		start.custom_minimum_size = Vector2(380, 44))
 	vb.add_child(start)

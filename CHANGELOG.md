@@ -171,6 +171,19 @@ Todas las versiones de *Senda de Sombras*, de la más reciente a la más antigua
   - *Guardia al empezar*: dura 2 turnos.
   - *Chakra al derrotar*: base 18.
 - **Descripción del jutsu en combate**: queda en dos líneas, con el nombre, el coste y las etiquetas arriba, y el efecto y el combo debajo.
+- **Prueba de escenarios** (`tests/scenario_sim.gd`): 500 jugadores simulados con perfiles de todo tipo (nuevos, veteranos, con Sellos, de la 0.3 y la 0.4, dañados, de una versión más nueva, con una incursión guardada). Juegan siguiendo los pasos del juego (práctica, cerrar y continuar, abandonar, la aldea y el tablón) y se comprueba que todo cuadre.
+
+### Corregido
+- **B-005**: la misma semilla daba otra incursión según estuviera el sonido encendido o apagado, o según se pasara el ratón por los botones. Los sonidos usaban el azar de la partida. Ahora la tienda, las líneas del botín y las recompensas salen del azar de la incursión, y los sonidos tienen el suyo.
+- **B-006**: los logros que se consiguen en la aldea (*Pieza maestra*, *Equipo legendario*, *Biblioteca completa*, *Santuario lleno*) se dan al momento, con un aviso bajo las pestañas. Antes no aparecían hasta volver a entrar.
+- **B-007**: cerrar el juego en el cruce tras vencer a Kurogane y empezar otra incursión contaba como derrota y perdía el trofeo. Ahora cuenta como volver a la aldea (victoria, recursos y trofeo), y el título lo avisa.
+- **B-008**: la práctica sigue sumando a la enciclopedia, pero sus logros y el Cuervo se dan al terminarla, con su aviso, no la próxima vez que entras en la aldea. Los enemigos derrotados en práctica ya no cuentan para la Luciérnaga, igual que no cuentan para los logros.
+- **B-009**: un perfil editado a mano o dañado a medias se limpia al cargarlo: se quitan ids desconocidos o repetidos, números negativos y misiones incompletas. Antes daba errores y mostraba cosas como «-50 acero» o «Derrota a 0 enemigos» en el tablón.
+- **B-001, rendimiento del combate**: los personajes y espíritus en reposo se redibujan 30 veces por segundo; en ataques, sellos y golpes, en cada imagen. Se ven igual y una imagen del combate pasa de 7–10 ms a 3,8 ms (de unos 100–150 a unos 260 FPS en el PC de pruebas).
+- **B-002, fuente propia**: el juego lleva Noto Sans (normal y negrita) en `assets/fonts/`, con Noto Sans Symbols 2 y Noto Sans Symbols para los signos (▲ ◆ ✦ ★ ✓ 🔒 →). Se ve igual en Windows, Linux y Steam Deck. Las fuentes de símbolos tienen el interlineado ajustado al de Noto Sans para que no separen las líneas. Licencia OFL en `assets/fonts/OFL.txt`.
+- **B-003**: el revisor de textos (`tests/i18n_extract.gd`) ve también los textos en MAYÚSCULAS y los que empiezan por ¡ o ¿, y se comprueba a sí mismo con casos de prueba.
+- **B-004**: cerrado sin cambios. No se reproduce en más de 30 cierres a mitad de partida con `--verbose`.
+- **B-010**: en el dojo, la lista de jutsus se desplaza. Con los de la 0.5 dejaba fuera de la pantalla el trofeo, el efecto de prueba y «Entrenar».
 
 ## [0.4.0] – La aldea – 2026-12-18
 

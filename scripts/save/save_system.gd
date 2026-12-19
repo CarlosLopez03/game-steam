@@ -160,7 +160,9 @@ func record_run(won: bool, floor_reached: int, kills: int, abandoned := false, c
 ## Progreso para los espíritus de logro: Sayo vencida, entradas de la enciclopedia y enemigos.
 func companion_progress() -> Dictionary:
 	var codex = codex_seen().keys().filter(func(k): return VillageDB.CodexDB.is_entry(k)).size()
-	return {"boss2": int(data.stats.get("boss2", 0)), "codex": codex, "kills": int(data.stats.kills)}
+	# Los enemigos de las incursiones de práctica no cuentan (igual que en los logros).
+	var kills = int(data.stats.kills) - int(data.stats.get("practice_kills", 0))
+	return {"boss2": int(data.stats.get("boss2", 0)), "codex": codex, "kills": maxi(0, kills)}
 
 
 func companion_owned(id: String) -> bool:
@@ -389,7 +391,7 @@ func add_skins(ids: Array) -> Array:
 
 ## Skin elegida para un personaje ("" = la de siempre, o si ya no es tuya).
 func selected_skin(character: String) -> String:
-	var id = String(data.village.get("skin", {}).get(character, ""))
+	var id = str(data.village.get("skin", {}).get(character, ""))
 	return id if skin_owned(id) and String(VillageDB.SkinDB.info(id).owner) == character else ""
 
 
@@ -576,7 +578,7 @@ func academy_reset() -> int:
 func codex_seen() -> Dictionary:
 	var out := {}
 	for k in data.codex.get("seen", []):
-		out[String(k)] = true
+		out[str(k)] = true
 	for lid in owned_trophies():   # los trofeos de la sala ya están vistos (también en perfiles antiguos)
 		out["legend:" + lid] = true
 	return out
@@ -728,7 +730,7 @@ func load_profile() -> void:
 		push_warning("Save: versión %d > %d, modo solo lectura" % [v, FORMAT_VERSION])
 	else:
 		d = _migrate(d)
-	data = _merge(_defaults(), d)
+	data = _sanitize(_merge(_defaults(), d))
 	if loaded_from == "copia":
 		save_profile()
 
@@ -773,6 +775,87 @@ static func _merge(base: Dictionary, over: Dictionary) -> Dictionary:
 		else:
 			push_warning("Save: valor de '%s' con tipo inesperado, se usa el de por defecto" % k)
 	return out
+
+
+## Quita lo que no vale de un perfil editado a mano o dañado a medias (ids desconocidos o
+## repetidos, números negativos, misiones incompletas) para que el juego nunca se rompa.
+## Un perfil normal sale igual que entró.
+static func _sanitize(d: Dictionary) -> Dictionary:
+	var nonneg = func(v) -> int: return maxi(0, int(v)) if typeof(v) in [TYPE_INT, TYPE_FLOAT] else 0
+	var s: Dictionary = d.stats
+	for k in ["runs", "wins", "best_floor", "kills", "loss_streak", "boss2", "elites", "practice_runs", "practice_kills"]:
+		s[k] = nonneg.call(s.get(k, 0))
+	var bc := {}
+	for id in s.by_character:
+		var c = s.by_character[id]
+		if typeof(c) != TYPE_DICTIONARY or not VillageDB.PlayerDB.CHARACTERS.has(String(id)):
+			continue
+		var out := {}
+		for k in ["runs", "wins", "best_floor", "boss2"]:
+			if c.has(k):
+				out[k] = nonneg.call(c[k])
+		if c.has("best_seal") and typeof(c.best_seal) in [TYPE_INT, TYPE_FLOAT]:
+			out["best_seal"] = clampi(int(c.best_seal), -1, VillageDB.SealDB.MAX)
+		bc[String(id)] = out
+	s.by_character = bc
+	var dbf := {}
+	for k in s.deaths_by_floor:
+		dbf[str(k)] = nonneg.call(s.deaths_by_floor[k])
+	s.deaths_by_floor = dbf
+	if not VillageDB.PlayerDB.CHARACTERS.has(str(d.character)):
+		d.character = VillageDB.PlayerDB.DEFAULT
+	# Solo se quitan los que no son trofeos; uno de un legendario que ya no existe se conserva
+	# (owned_trophies ya lo ignora, pero sigue contando para desbloquear a Akane).
+	d.trophies = d.trophies.filter(func(t): return typeof(t) == TYPE_DICTIONARY and typeof(t.get("base")) == TYPE_STRING)
+	var v: Dictionary = d.village
+	for k in ["resources", "earned_total"]:
+		for r in VillageDB.ORDER:
+			v[k][r] = nonneg.call(v[k].get(r, 0))
+	var unique_valid = func(arr: Array, valid: Callable) -> Array:
+		var out: Array = []
+		for x in arr:
+			if typeof(x) == TYPE_STRING and valid.call(x) and not x in out:
+				out.append(x)
+		return out
+	v.companions = unique_valid.call(v.companions, func(x): return VillageDB.CompanionDB.COMPANIONS.has(x))
+	v.skins = unique_valid.call(v.skins, func(x): return VillageDB.SkinDB.SKINS.has(x))
+	v.achievements = unique_valid.call(v.achievements, func(x): return VillageDB.AchievementDB.LOGROS.has(x))
+	for k in ["companion", "title", "carry"]:
+		v[k] = str(v[k])
+	var sk := {}
+	for c in v.skin:
+		if typeof(v.skin[c]) == TYPE_STRING:
+			sk[str(c)] = v.skin[c]
+	v.skin = sk
+	var se := {}
+	for c in v.seal:
+		if typeof(v.seal[c]) in [TYPE_INT, TYPE_FLOAT]:
+			se[str(c)] = clampi(int(v.seal[c]), 0, VillageDB.SealDB.MAX)
+	v.seal = se
+	var ms: Array = []
+	for m in v.missions:
+		if ms.size() >= 3 or typeof(m) != TYPE_DICTIONARY or not VillageDB.AchievementDB.MISSIONS.has(str(m.get("kind", ""))):
+			continue
+		if typeof(m.get("target")) not in [TYPE_INT, TYPE_FLOAT] or int(m.target) <= 0 \
+				or typeof(m.get("reward")) not in [TYPE_INT, TYPE_FLOAT] \
+				or str(m.get("resource", "")) not in VillageDB.AchievementDB.RESOURCES:
+			continue
+		if ms.any(func(o): return o.kind == str(m.kind)):
+			continue
+		var clean = {"kind": str(m.kind), "target": int(m.target), "progress": nonneg.call(m.get("progress", 0)),
+			"reward": nonneg.call(m.reward), "resource": str(m.resource)}
+		if clean.kind == "floor_char":
+			var who = str(m.get("character", ""))
+			clean["character"] = who if VillageDB.PlayerDB.CHARACTERS.has(who) else VillageDB.PlayerDB.DEFAULT
+		ms.append(clean)
+	v.missions = ms
+	d.codex.seen = unique_valid.call(d.codex.seen, func(_x): return true)
+	var ck := {}
+	for id in d.codex.kills:
+		if typeof(d.codex.kills[id]) in [TYPE_INT, TYPE_FLOAT]:
+			ck[str(id)] = nonneg.call(d.codex.kills[id])
+	d.codex.kills = ck
+	return d
 
 
 # --- Migraciones ----------------------------------------------------------------------

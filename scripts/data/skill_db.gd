@@ -303,12 +303,13 @@ static func learnable(player) -> Array:
 ## Opciones de recompensa: jutsus nuevos o mejoras de los que ya tienes.
 ## depth: piso real (0 = primero). Desde ULTIMATE_FROM_DEPTH puede salir un definitivo
 ## (si no llevas ya uno y tienes hueco), en lugar de una de las opciones.
-static func reward_options(player, count: int, depth := 0) -> Array:
-	var opts = _base_reward_options(player, count)
+## rng: el azar de la incursión (Run.rng), para que la misma semilla dé lo mismo; sin él, el azar general.
+static func reward_options(player, count: int, depth := 0, rng: RandomNumberGenerator = null) -> Array:
+	var opts = _base_reward_options(player, count, rng)
 	if depth >= ULTIMATE_FROM_DEPTH and player.skills.size() < MAX_SKILLS \
-			and not player.skills.any(func(id): return is_ultimate(id)) and randf() < ULTIMATE_CHANCE:
+			and not player.skills.any(func(id): return is_ultimate(id)) and (rng.randf() if rng else randf()) < ULTIMATE_CHANCE:
 		var ults = ultimate_skills()
-		var pick = ults[randi() % ults.size()]
+		var pick = ults[(rng.randi() if rng else randi()) % ults.size()]
 		if opts.size() >= count:
 			opts[opts.size() - 1] = pick
 		else:
@@ -316,7 +317,7 @@ static func reward_options(player, count: int, depth := 0) -> Array:
 	return opts
 
 
-static func _base_reward_options(player, count: int) -> Array:
+static func _base_reward_options(player, count: int, rng: RandomNumberGenerator = null) -> Array:
 	var candidates: Array = []
 	for id in SKILLS:
 		var s = SKILLS[id]
@@ -325,5 +326,18 @@ static func _base_reward_options(player, count: int) -> Array:
 				candidates.append(id)
 		elif in_pool(id) and player.skills.size() < MAX_SKILLS:
 			candidates.append(id)
-	candidates.shuffle()
+	shuffle_with(candidates, rng)
 	return candidates.slice(0, count)
+
+
+## Baraja con un azar concreto (null = el general). Así la tienda, el botín y las recompensas
+## salen de la semilla de la incursión y no cambian con los sonidos ni los adornos de la pantalla.
+static func shuffle_with(arr: Array, rng: RandomNumberGenerator) -> void:
+	if rng == null:
+		arr.shuffle()
+		return
+	for i in range(arr.size() - 1, 0, -1):
+		var j = rng.randi_range(0, i)
+		var tmp = arr[i]
+		arr[i] = arr[j]
+		arr[j] = tmp

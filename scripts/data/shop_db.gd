@@ -36,7 +36,7 @@ static func generate(player, row: int, rng: RandomNumberGenerator) -> Array:
 		for id in SkillDB.SKILLS:
 			if not (id in player.skills) and SkillDB.SKILLS[id].get("pool", true):
 				pool.append(id)
-	pool.shuffle()
+	SkillDB.shuffle_with(pool, rng)
 	for id in pool.slice(0, 3):
 		var s = SkillDB.SKILLS[id]
 		var price = 40 + int(s.cost * 0.4) + row * 2 + rng.randi_range(-4, 4)

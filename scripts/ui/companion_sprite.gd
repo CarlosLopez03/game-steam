@@ -21,9 +21,16 @@ func _ready() -> void:
 	t = randf() * 10.0
 
 
+const IDLE_STEP := 1.0 / 30.0   # B-001: se redibuja 30 veces por segundo
+var _since_draw := 0.0
+
+
 func _process(delta: float) -> void:
 	t += delta
-	queue_redraw()
+	_since_draw += delta
+	if _since_draw >= IDLE_STEP:
+		_since_draw = 0.0
+		queue_redraw()
 
 
 func _c(col: Color) -> Color:

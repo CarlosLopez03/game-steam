@@ -23,41 +23,22 @@ Copia esta plantilla al principio de *Abiertos* y usa el siguiente número libre
 
 ## Abiertos
 
-### B-004 · Aviso de objetos sin liberar al cerrar el juego
-- **Fecha:** 2026-12-17 · **Versión:** 0.3 · **Gravedad:** Leve
-- **Dónde:** al cerrar el programa (visto una vez en 6 sesiones de pulsaciones al azar, cerrando durante un combate)
-- **Cómo reproducirlo:** no se ha conseguido a propósito (cerrar a mitad de un ataque no lo provoca).
-- **Qué pasa:** la consola muestra `WARNING: 8 ObjectDB instances were leaked at exit`.
-- **Qué debería pasar:** cerrar sin avisos.
-- **Notas:** solo ocurre al salir del programa y no afecta a la partida. Si vuelve a salir, ejecutar con `--verbose` para ver qué objetos quedan.
-
-### B-003 · El revisor de textos no ve los textos escritos en mayúsculas
-- **Fecha:** 2026-12-17 · **Versión:** 0.3 · **Gravedad:** Leve
-- **Dónde:** herramienta `tests/i18n_extract.gd`
-- **Cómo reproducirlo:** escribir en una pantalla `UITheme.label("TIENDA · PISO %d" …)` sin `tr()` y ejecutar el extractor.
-- **Qué pasa:** dice «TODO OK»; solo se descubre con `--lang=prueba` (el texto sale sin ‹ ›).
-- **Qué debería pasar:** avisar también de esos textos.
-- **Notas:** los encabezados de *Tienda* y *Evento* se escaparon así. Mientras tanto, escribir los textos en tipo oración y pasarlos a mayúsculas con `.to_upper()` después de `tr()`.
-
-### B-002 · La fuente depende de las del sistema
-- **Fecha:** 2026-12-17 · **Versión:** 0.3 · **Gravedad:** Media (para Steam)
-- **Dónde:** todo el juego (`scripts/ui/ui_theme.gd`, `SystemFont` con Segoe UI → Noto Sans → Arial)
-- **Qué pasa:** en Windows se ve bien, pero en Linux o Steam Deck no hay Segoe UI y el aspecto (y el ancho de los textos) cambia.
-- **Qué debería pasar:** verse igual en todos los equipos.
-- **Notas:** incluir una fuente libre en el proyecto (por ejemplo, de licencia OFL) que tenga tildes, ñ y los signos que usamos (ō, ✦, ◆, ▲, ▼, ‹ ›). Encaja en la 0.6 (arte y pulido).
-
-### B-001 · Los personajes cuestan mucho de dibujar en el combate
-- **Fecha:** 2026-12-17 · **Versión:** 0.3 · **Gravedad:** Leve (hoy) / Media (en equipos básicos)
-- **Dónde:** combate (`scripts/ui/ninja_sprite.gd`)
-- **Cómo reproducirlo:** `--screen=combat --floor=3 --fps` y comparar con el mapa.
-- **Qué pasa:** una imagen del combate tarda unos 10 ms (unos 3 ms en el mapa). Cada personaje se vuelve a dibujar en cada imagen: ~1,3 ms de cálculo por personaje y ~2,4 ms en total por los contornos suavizados. En un PC normal va a más de 100 FPS, pero en una Steam Deck o un portátil básico puede quedarse justo.
-- **Qué debería pasar:** 60 FPS estables en equipos básicos.
-- **Notas:** opciones: redibujar los personajes 30 veces por segundo en vez de en cada imagen (no se notaría en la respiración), quitar el suavizado de los contornos, o pasar a sprites cuando haya arte definitivo. Decidir antes de tocar nada porque cambia el aspecto. Encaja en la 0.7 (optimización).
+Ninguno por ahora.
 
 ## Corregidos
 
 | Nº | Fallo | Gravedad | Corregido en |
 |----|-------|----------|--------------|
+| B-010 | En el dojo, con los jutsus de la 0.5 la lista no cabía y dejaba fuera de la pantalla el trofeo, el efecto de prueba y «Entrenar». Ahora la lista se desplaza | Media | 0.5 |
+| B-004 | Aviso de objetos sin liberar al cerrar el juego. No se reproduce: más de 30 cierres con `--verbose` a mitad de combate, contra jefes, en la aldea y durante partidas interrumpidas, sin fugas | Leve | 0.5 (cerrado) |
+| B-003 | El revisor de textos no veía los textos en MAYÚSCULAS ni los que empiezan por ¡ o ¿. Ahora los ve, y se comprueba a sí mismo con casos de prueba | Leve | 0.5 |
+| B-002 | La fuente dependía de las del sistema. Ahora el juego lleva Noto Sans (licencia OFL) con Noto Sans Symbols 2 y Symbols de respaldo | Media | 0.5 |
+| B-001 | Los personajes se redibujaban en cada imagen. Ahora en reposo se redibujan 30 veces por segundo (en ataques y golpes, en cada imagen): el combate pasa de 7–10 ms a 3,8 ms por imagen | Leve | 0.5 |
+| B-009 | Un perfil editado a mano o dañado a medias daba errores y mostraba «-50 acero» o misiones rotas en el tablón. Ahora se limpia al cargarlo | Leve | 0.5 |
+| B-008 | Los logros de enciclopedia y los espíritus ganados en una práctica llegaban con retraso, y los enemigos de práctica contaban para la Luciérnaga. Ahora se dan al terminar la práctica, y los enemigos de práctica no cuentan | Leve | 0.5 |
+| B-007 | Cerrar el juego en el cruce tras Kurogane y empezar otra incursión contaba como derrota y perdía el trofeo. Ahora cuenta como volver a la aldea | Media | 0.5 |
+| B-006 | Los logros de la aldea (herrería, academia, espíritus) no se daban hasta volver a entrar en ella | Media | 0.5 |
+| B-005 | La misma semilla daba otra incursión con el sonido encendido o apagado (los sonidos usaban el azar de la partida) | Media | 0.5 |
 | — | En la enciclopedia, los movimientos de Niebla salían con la etiqueta «fog» sin traducir | Leve | 0.5 |
 | — | Poner y quitar un objeto con vida máxima curaba gratis (de 50 a 120 de vida repitiéndolo 5 veces en la bolsa). Ahora la vida baja al quitarlo igual que subió al ponerlo | Media | 0.3 |
 | — | El mapa decía «Piso 0 / 9» al empezar: contaba pisos superados con la etiqueta «Piso». Ahora dice «Pisos superados» (y la pausa, «Piso N» en combate) | Leve | 0.3 |

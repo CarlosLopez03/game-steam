@@ -389,6 +389,7 @@ func debug_zone(z: int) -> void:
 
 ## Para pruebas: salta directamente a un nodo de combate de la fila indicada.
 func debug_jump(row: int) -> void:
+	row = clampi(row, 0, ZoneDB.FLOORS - 1)   # --floor va de 0 a 8 (el 9 sería el jefe: fila 8)
 	var cands = map.nodes.filter(func(n): return n.row == row)
 	var fights = cands.filter(func(n): return n.kind in ["combat", "elite", "boss"])
 	var pick = fights[0] if fights.size() > 0 else cands[0]
@@ -407,7 +408,7 @@ func is_last_floor() -> bool:
 
 func reward_options() -> Array:
 	var count = 4 if encounter.get("kind", "") == "elite" else 3
-	var opts = SkillDB.reward_options(player, count, depth())
+	var opts = SkillDB.reward_options(player, count, depth(), rng)
 	for id in opts:
 		discover("skill:" + String(id))
 	return opts

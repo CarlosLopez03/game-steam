@@ -44,7 +44,7 @@ func play(sound: String, pitch_var := 0.06, vol := 0.0) -> void:
 		_next = (_next + 1) % VOICES
 	p.stream = _streams[sound]
 	p.volume_db = volume_db + vol
-	p.pitch_scale = 1.0 + randf_range(-pitch_var, pitch_var)
+	p.pitch_scale = 1.0 + _rng.randf_range(-pitch_var, pitch_var)   # su propio azar: no toca el de la partida
 	p.play()
 
 

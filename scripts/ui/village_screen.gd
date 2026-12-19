@@ -35,6 +35,8 @@ var tab := "forge"            # "forge" | "trophies" | "academy" | "dojo" | "spi
 var _sel_trophy := ""         # trofeo seleccionado en la sala
 var _group := "progreso"      # grupo de logros a la vista en el tablón
 var _fresh: Array = []         # logros dados al entrar (progreso de antes): se avisan en el tablón
+var _notice := ""             # aviso de un logro conseguido aquí mismo (se ve una vez, bajo las pestañas)
+var _dojo_scroll := 0          # posición de la lista del dojo (se conserva al elegir un jutsu)
 
 
 func _ready() -> void:
@@ -126,6 +128,11 @@ func _build() -> void:
 		b.add_theme_font_size_override("font_size", 15)
 		b.pressed.connect(func(): tab = t[0]; _confirm_reset = ""; _build())
 		tabs.add_child(b)
+	if _notice != "":
+		var nl = UITheme.label(_notice, 15, UITheme.GOLD, true)
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_root.add_child(nl)
+		_notice = ""
 	if tab == "trophies":
 		_trophy_room()
 	elif tab == "academy":
@@ -140,6 +147,24 @@ func _build() -> void:
 	else:
 		_forge()
 	_bottom()
+
+
+## Logros que se acaban de cumplir con una compra en la aldea (herrería, academia, espíritus).
+func _restore_scroll(scroll: ScrollContainer, v: int) -> void:
+	if is_instance_valid(scroll):
+		scroll.scroll_vertical = v
+
+
+func _check_new() -> void:
+	var new = Save.check_achievements()
+	if new.is_empty():
+		return
+	_fresh.append_array(new)
+	var a = AchievementDB.info(new[0])
+	_notice = tr("¡Logro: %s! Título «%s».") % [tr(a.name), tr(a.title)]
+	if new.size() > 1:
+		_notice += "  ·  " + tr("y %d más en el tablón") % (new.size() - 1)
+	Sfx.play("pick")
 
 
 func _forge() -> void:
@@ -267,6 +292,7 @@ func _on_upgrade(slot: String) -> void:
 	_confirm_reset = ""
 	if Save.forge_upgrade(slot):
 		Sfx.play("coin", 0.03)
+		_check_new()
 		_build()
 
 
@@ -420,6 +446,7 @@ func _academy_card(id: String, done: bool, cost: int, have: int) -> Control:
 		b.pressed.connect(func():
 			if Save.academy_unlock(id):
 				Sfx.play("coin", 0.03)
+				_check_new()
 				_build())
 		vb.add_child(b)
 	return panel
@@ -495,6 +522,7 @@ func _spirit_card(id: String, progress: Dictionary, current: String) -> Control:
 			if Save.buy_companion(id):
 				Save.set_companion(id)
 				Sfx.play("coin", 0.03)
+				_check_new()
 				_build())
 	else:
 		var cond = UITheme.label("🔒 " + tr(u.text) + "  (%d / %d)" % [mini(int(progress.get(String(u.kind), 0)), int(u.value)), int(u.value)], 12, UITheme.TEXT)
@@ -663,11 +691,19 @@ func _dojo() -> void:
 	_root.add_child(desc)
 	_root.add_child(UITheme.label(tr("Jutsus elegidos: %d / %d  (pulsa para elegir; «Nv» cambia el nivel)") % [chosen.size(), SkillDB.MAX_SKILLS], 14, UITheme.TEXT, true))
 
+	# B-010: con los jutsus de la 0.5 la lista no cabe y empujaba fuera las opciones de abajo:
+	# ahora se desplaza (unas 6 filas a la vista) y conserva la posición al elegir.
+	var scroll = ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(4 * (176 + 4 + 48) + 3 * 10 + 16, 6 * 32 + 5 * 5 + 30)
+	_root.add_child(scroll)
+	scroll.get_v_scroll_bar().value_changed.connect(func(v): _dojo_scroll = int(v))
+	_restore_scroll.call_deferred(scroll, _dojo_scroll)
 	var grid = GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 5)
-	_root.add_child(grid)
+	scroll.add_child(grid)
 	for id in VillageDB.dojo_skills(Save.unlocked_skills()):
 		var s = SkillDB.SKILLS[id]
 		var cell = HBoxContainer.new()

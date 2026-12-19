@@ -204,6 +204,62 @@ Prueba completa repetida con 3 semillas (60 jugadores × 10 incursiones cada una
 - Simulación completa (semillas 1 y 2): 0 errores.
 - Pruebas de siempre, prueba de pistas y prueba de caos (2 incursiones, 7 interrupciones): sin errores.
 
+## Prueba de escenarios – versión 0.5 (2026-12-19)
+
+Antes de los ajustes H-4 y H-5, 1000 jugadores simulados (dos tandas de 500, semillas 1 y 2) con `tests/scenario_sim.gd`. Cada uno empieza con un perfil distinto y juega de 1 a 5 incursiones con una forma de jugar al azar. Los perfiles de partida son 10, repartidos por igual:
+
+- nuevo, a medias, veterano o con Sellos;
+- antiguo de la 0.3 o de la 0.4;
+- con datos imposibles;
+- de una versión más nueva;
+- dañado con copia de seguridad;
+- con una incursión guardada a medias.
+
+El simulador sigue los pasos de `main.gd`: semillas (práctica), espíritus, skins, Sellos 0–10, trofeo llevado, guardar y continuar a mitad de incursión, abandonar desde la pausa o empezando otra, cerrar el juego y volver a leer el perfil del disco. En la aldea prueba la herrería, la academia, los espíritus, los títulos, el cobro de misiones y los Sellos. Tras cada paso comprueba que todo cuadra.
+
+| | Total |
+|---|---|
+| Incursiones | 3019 (473 de práctica, 727 con trofeo, 542 en Sello 1–10) |
+| Combates / eventos / compras | 15 484 / 4417 / 968 |
+| Cerrar y continuar a mitad de incursión | 2263 |
+| Cerrar el juego y volver (perfil leído del disco) | 1059 |
+| Incursiones repetidas con la misma semilla | 454 |
+| Abandonos a mitad (pausa / cerrando y empezando otra) | 15 / 35 |
+| Misiones cobradas · logros concedidos | 594 · 320 |
+
+**Fallos encontrados** (apuntados en [BUGS.md](BUGS.md)):
+
+- **B-005 (Media):** la misma semilla no da la misma incursión con el sonido encendido o apagado. Los sonidos usan el azar general, y la tienda, el botín y las recompensas también lo usan. Confirmado en el juego real con `--run_seed`.
+- **B-006 (Media):** los logros de la aldea (herrería, academia, espíritus) no se dan hasta volver a entrar en ella.
+- **B-007 (Media):** cerrar el juego en el cruce tras vencer a Kurogane y pulsar *Nueva incursión* cuenta como derrota y pierde el trofeo.
+- **B-008 (Leve, de diseño):** la práctica suma a la enciclopedia y a los enemigos totales, y con eso da espíritus y algunos logros (con retraso).
+- **B-009 (Leve):** un perfil editado a mano o dañado a medias no se limpia: errores de script y textos como «-50 acero» o «Derrota a 0 enemigos · -2 / 0» en el tablón.
+
+**Sin problemas:**
+
+- La lógica es determinista. Las 454 repeticiones con la misma semilla y las mismas decisiones salieron idénticas, también tras cerrar y continuar.
+- Continuar una incursión guardada recupera el mismo estado y el mismo azar de la sala. La única diferencia son decimales de la posición de los nodos del mapa (1e-16, invisible).
+- Recursos al terminar (victoria, derrota, abandono), derrotas seguidas, Sellos que se abren, trofeos, skins, misiones y cobros: todo cuadra en las ~3000 incursiones.
+- La práctica no cambia recursos, trofeos, victorias, récords, misiones ni Sellos.
+- Los perfiles de la 0.3 y la 0.4 cargan y se juegan bien.
+- El de versión nueva queda en solo lectura y no se toca en disco.
+- El dañado recupera la copia.
+- Las guardadas sin los campos de la 0.5 continúan bien. Las que no encajan se descartan con aviso.
+- Ningún combate atascado. Vida, chakra, ryō, bolsa y jutsus siempre dentro de sus límites.
+- 12 incursiones automáticas reales (3 personajes, Sellos 0–10, los 5 espíritus, skins, semillas, perfil nuevo o veterano): 0 errores.
+- Con un perfil normal, ninguna pantalla de la aldea, la elección de personaje ni la pantalla final da errores. Con datos imposibles, ver B-009.
+
+```
+godot --headless --path . -s res://tests/scenario_sim.gd -- --n=500 --seed=1
+godot --headless --path . -s res://tests/scenario_sim.gd -- --n=50 --only=guardada
+```
+
+**Tras corregir B-005 a B-009 (2026-12-19):**
+
+- Dos tandas de 500 escenarios (semillas 1 y 2, 3022 incursiones): **sin errores**.
+- Con la misma semilla, con sonido y sin él, la incursión sale idéntica línea a línea.
+- Con el perfil de datos imposibles, ninguna pantalla da errores.
+- Una prueba en el juego confirmó dos cosas: el logro de la herrería se da al momento, y cerrar en el cruce cuenta como volver a la aldea.
 ## Lo que la simulación no puede medir
 
 Queda para cuando juegue gente real:

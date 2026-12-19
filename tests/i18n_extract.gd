@@ -45,6 +45,11 @@ func _init() -> void:
 				lint.append("%s:%d  %s" % [path.replace("res://", ""), i + 1, line.strip_edges().left(110)])
 	_write_pot()
 	print("Textos para traducir: %d  →  %s" % [_msgs.size(), OUT])
+	var selfc = _self_check()
+	if not selfc.is_empty():
+		print("FALLO: el revisor no distingue bien estos casos de prueba:")
+		for l in selfc:
+			print("  " + l)
 	if lint.is_empty():
 		print("Sin textos sueltos en las pantallas: TODO OK")
 	else:
@@ -84,12 +89,35 @@ func _suspicious(line: String) -> bool:
 	var re_lit = RegEx.create_from_string('"((?:[^"\\\\]|\\\\.)*)"')
 	for m in re_lit.search_all(cleaned):
 		var s = m.get_string(1)
-		# Texto para el jugador: dos palabras o una con mayúscula/acento, sin pinta de id técnico
-		if RegEx.create_from_string("[A-Za-zÁÉÍÓÚáéíóúñÑ]{2,}[ ,.:!?¡¿]+[A-Za-zÁÉÍÓÚáéíóúñÑ]").search(s) \
-				or RegEx.create_from_string("^[A-ZÁÉÍÓÚ¡¿][a-záéíóúñ]+").search(s):
+		# Texto para el jugador: dos palabras, una con mayúscula/acento o una palabra en MAYÚSCULAS,
+		# sin pinta de id técnico (minúsculas con _ o CONSTANTES_CON_GUION)
+		if "_" in s and not " " in s:
+			continue
+		if RegEx.create_from_string("[A-Za-zÁÉÍÓÚáéíóúñÑ]{2,}[ ,.:;!?¡¿·–—/-]+[A-Za-zÁÉÍÓÚáéíóúñÑ]").search(s) \
+				or RegEx.create_from_string("^[¡¿]?[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+").search(s) \
+				or RegEx.create_from_string("^[¡¿]?[A-ZÁÉÍÓÚÑ]{3,}").search(s):
 			if not RegEx.create_from_string("^[a-z_0-9]+$").search(s):
 				return true
 	return false
+
+
+## Comprueba que el revisor ve los casos que ya se escaparon alguna vez (B-003).
+func _self_check() -> Array:
+	var fails: Array = []
+	var cases = {
+		'var h = UITheme.label("TIENDA · PISO %d" % n, 20)': true,
+		'b.text = "EVENTO"': true,
+		'l.text = "Vida %d / %d"': true,
+		'x.text = "¡Victoria!"': true,
+		'var t = tr("Tienda · Piso %d") % n': false,
+		'var id = "kunai"': false,
+		'return "ACH_" + id.to_upper()': false,
+		'match kind: "elite_weight"': false,
+	}
+	for line in cases:
+		if _suspicious(line) != cases[line]:
+			fails.append(line)
+	return fails
 
 
 func _write_pot() -> void:

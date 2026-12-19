@@ -149,7 +149,7 @@ static func generate(row: int, rng: RandomNumberGenerator, slot := "", rarity :=
 	# Principal, un poco más fuerte que las secundarias
 	stats[b.main] = _roll_value(b.main, r.mult * 1.25 * depth, rng)
 	var pool = STAT_BASE.keys().filter(func(s): return s != b.main)
-	pool.shuffle()
+	SkillDB.shuffle_with(pool, rng)
 	if b.has("pref"):
 		pool.erase(b.pref)
 		pool.push_front(b.pref)

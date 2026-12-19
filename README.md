@@ -95,6 +95,7 @@ tests/seal_check.gd           Sellos de dificultad: reglas, efectos, premio y gu
 tests/skin_check.gd           Skins por mérito: retos, contadores de la incursión y guardado
 tests/companion_draw_check.gd Dibujo de los espíritus sin polígonos cruzados (con ventana, sin --headless)
 tests/playtest_sim.gd         Prueba de juego simulada: 60 jugadores de 10 perfiles (ver PLAYTEST.md)
+tests/scenario_sim.gd         Prueba de escenarios: 500 jugadores con perfiles distintos, guardar/continuar, aldea y tablón
 tests/i18n_extract.gd         Genera locale/messages.pot y avisa de textos sin tr()
 scripts/i18n/test_locale.gd   Idioma de prueba (marca los textos entre ‹ ›)
 locale/messages.pot           Plantilla con todos los textos para traducir
@@ -203,6 +204,9 @@ godot --headless --path . -s res://tests/save_check.gd
 godot --headless --path . -s res://tests/playtest_sim.gd
 godot --path . res://tests/resume_check.tscn -- --mute --save_dir=C:/temp/prueba_continuar   # con ventana; carpeta temporal
 
+# Prueba de escenarios: 500 jugadores con perfiles de todo tipo (nuevos, antiguos, dañados…) y la aldea
+godot --headless --path . -s res://tests/scenario_sim.gd -- --n=500 --seed=1
+
 # Partida automática que sí cuenta en las estadísticas, guardando en otra carpeta
 godot --headless --path . -- --autoplay --speed=10 --quit_on_end --save_dir=C:/temp/save
 
@@ -244,3 +248,7 @@ Para traducir, se crea a partir de `messages.pot` un archivo por idioma (`en.po`
 - Versión actual: **0.4.0** (la aldea). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
 - El plan hasta la 1.0 está en [ROADMAP.md](ROADMAP.md).
 - Los fallos encontrados al probar se apuntan en [BUGS.md](BUGS.md) (con una plantilla y niveles de gravedad), aunque no se corrijan en el momento.
+
+## Créditos
+
+- Fuentes: [Noto Sans, Noto Sans Symbols y Noto Sans Symbols 2](https://github.com/notofonts) (The Noto Project Authors), con licencia SIL Open Font License 1.1 ([assets/fonts/OFL.txt](assets/fonts/OFL.txt)). Las dos de símbolos llevan el interlineado ajustado al de Noto Sans.

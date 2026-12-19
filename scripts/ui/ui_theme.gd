@@ -22,11 +22,23 @@ static func box(bg: Color, border: Color, radius := 8, border_width := 2, margin
 	return sb
 
 
-static func font(weight := 400) -> SystemFont:
-	var f = SystemFont.new()
-	f.font_names = PackedStringArray(["Segoe UI", "Noto Sans", "Arial"])
-	f.font_weight = weight
-	return f
+## Fuente propia (B-002): Noto Sans, licencia OFL (assets/fonts/OFL.txt), para que el juego se vea
+## igual en Windows, Linux y Steam Deck. Los signos que no tiene (▲ ◆ ✦ ★ ✓ 🔒 →) salen de
+## Noto Sans Symbols 2 y Noto Sans Symbols.
+const FONT_REGULAR = preload("res://assets/fonts/NotoSans-Regular.ttf")
+const FONT_BOLD = preload("res://assets/fonts/NotoSans-Bold.ttf")
+const FONT_SYMBOLS2 = preload("res://assets/fonts/NotoSansSymbols2-Regular.ttf")
+const FONT_SYMBOLS = preload("res://assets/fonts/NotoSansSymbols-Regular.ttf")
+static var _fonts := {}
+
+
+static func font(weight := 400) -> Font:
+	var bold = weight >= 600
+	if not _fonts.has(bold):
+		var f: FontFile = (FONT_BOLD if bold else FONT_REGULAR).duplicate()
+		f.fallbacks = [FONT_SYMBOLS2, FONT_SYMBOLS]
+		_fonts[bold] = f
+	return _fonts[bold]
 
 
 static func build() -> Theme:
