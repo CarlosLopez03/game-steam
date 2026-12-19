@@ -31,6 +31,7 @@ var dodge := 0.05
 var character := ""
 # Jugador: espíritu acompañante (ver companion_db.gd; "" = ninguno)
 var companion := ""
+var companion_level := 1   # nivel del espíritu (ofrendas de la aldea)
 # Jugador: skin elegida (ver skin_db.gd; "" = la de siempre). Solo cambia el dibujo.
 var skin := ""
 

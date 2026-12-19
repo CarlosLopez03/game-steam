@@ -402,6 +402,23 @@ func _v_companion() -> void:
 			save.check_achievements()
 			if int(save.resources()[String(u.resource)]) != have - int(u.value):
 				_err("Espíritus: el coste no se descontó bien")
+	# Ofrenda (sube de nivel un espíritu tuyo con acero y tinta)
+	if id != "" and CompanionDB.COMPANIONS.has(id) and rng.randf() < 0.5:
+		var lvl = save.spirit_level(id)
+		var cost = CompanionDB.offering_cost(lvl)
+		var res0 = save.resources().duplicate()
+		var can = not save.read_only and save.companion_owned(id) and not cost.is_empty() \
+			and cost.keys().all(func(r): return int(res0.get(r, 0)) >= int(cost[r]))
+		var ok3 = save.offer_spirit(id)
+		if ok3 != can:
+			_err("Espíritus: offer_spirit(%s) dio %s y debía %s (nivel %d)" % [id, ok3, can, lvl])
+		if ok3:
+			_count("ofrendas a espíritus")
+			if save.spirit_level(id) != lvl + 1:
+				_err("Espíritus: tras la ofrenda %s sigue a nivel %d" % [id, save.spirit_level(id)])
+			for r in cost:
+				if int(save.resources()[r]) != int(res0[r]) - int(cost[r]):
+					_err("Espíritus: la ofrenda no descontó bien el %s" % r)
 	var ok2 = save.set_companion(id)
 	var should = not save.read_only and (id == "" or save.companion_owned(id))
 	if ok2 != should:
@@ -519,7 +536,7 @@ func _one_run(P: Dictionary) -> void:
 	var mods = SealDB.merge(VillageDB.run_mods(carry), SealDB.mods(seal))
 	var args = [mods, save.owned_trophies(), save.unlocked_skills(), save.codex_seen(), ch, comp, skin]
 	var dseed = rng.randi()
-	run.new_run(mods, args[1], args[2], args[3], ch, comp, skin)
+	run.new_run(mods, args[1], args[2], args[3], ch, comp, skin, save.spirit_level(comp))
 	run.player.skin = skin
 	VillageDB.equip_forge(run.player, save.forge_levels())
 	if carry != "":
@@ -554,7 +571,7 @@ func _one_run(P: Dictionary) -> void:
 		var keep_run = run
 		run = RunState.new()
 		run.next_seed = seed0
-		run.new_run(mods, args[1], args[2], args[3], ch, comp, skin)
+		run.new_run(mods, args[1], args[2], args[3], ch, comp, skin, save.spirit_level(comp))
 		run.player.skin = skin
 		VillageDB.equip_forge(run.player, res.forge)
 		if carry != "":
@@ -568,7 +585,7 @@ func _one_run(P: Dictionary) -> void:
 			run.free()
 			run = RunState.new()
 			run.next_seed = seed0
-			run.new_run(mods, args[1], args[2], args[3], ch, comp, skin)
+			run.new_run(mods, args[1], args[2], args[3], ch, comp, skin, save.spirit_level(comp))
 			run.player.skin = skin
 			VillageDB.equip_forge(run.player, res.forge)
 			if carry != "":
@@ -1088,7 +1105,12 @@ func _reward(P: Dictionary) -> void:
 	if not pick in p.skills and p.skills.size() >= SkillDB.MAX_SKILLS:
 		_err("Recompensa ofrece un jutsu nuevo con %d ya aprendidos" % p.skills.size())
 		return
-	run.apply_reward(pick)
+	var lvl0 = int(p.skill_levels.get(pick, 0)) if pick in p.skills else 0
+	var boosted = pick == run.reward_bonus
+	run.claim_reward(pick)
+	var want = mini(lvl0 + (2 if boosted else 1), SkillDB.MAX_LEVEL)
+	if int(p.skill_levels.get(pick, 0)) != want:
+		_err("Recompensa: %s quedó a nivel %d (esperado %d, premio de élite: %s)" % [pick, int(p.skill_levels.get(pick, 0)), want, boosted])
 
 
 func _event(P: Dictionary) -> Dictionary:

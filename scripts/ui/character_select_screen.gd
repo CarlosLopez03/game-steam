@@ -194,7 +194,7 @@ func _card(id: String) -> Control:
 
 
 ## Fila de miniaturas: la de siempre y sus skins. Las que faltan, en sombra con su reto.
-const THUMB_W := 72
+const THUMB_W := 92   # cabe «🔒 Víbora de jade» sin cortarse (con 72 salía «…»)
 func _skin_row(id: String, c: Dictionary) -> Control:
 	var box = VBoxContainer.new()
 	box.add_theme_constant_override("separation", 3)

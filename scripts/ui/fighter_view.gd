@@ -164,7 +164,14 @@ func _draw() -> void:
 	# Nombre
 	var y0 = FEET_Y + 20.0
 	var name_col = UITheme.GOLD if (model.is_boss or selected) else UITheme.TEXT
-	draw_string(f, Vector2(0, y0), tr(model.display_name), HORIZONTAL_ALIGNMENT_CENTER, W, 15, name_col)
+	# Un nombre largo (o traducido) se achica hasta 12 para caber; si aun así no cabe, se sale
+	# por los lados centrado en vez de cortarse.
+	var nm = tr(model.display_name)
+	var ns := 15
+	while ns > 12 and f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, ns).x > W - 4:
+		ns -= 1
+	var nw = maxf(W, f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, ns).x + 2)
+	draw_string(f, Vector2(cx - nw * 0.5, y0), nm, HORIZONTAL_ALIGNMENT_CENTER, nw, ns, name_col)
 
 	# Vida
 	var bar = Rect2(12, y0 + 7, W - 24, 15)

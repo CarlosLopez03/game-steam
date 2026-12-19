@@ -67,6 +67,7 @@ static func _defaults() -> Dictionary:
 			"dojo": {"skills": [], "trophy": "", "effect": "", "param": "", "count": 1},   # lo elegido para el dojo
 			"companions": [],   # espíritus comprados (los de logro se calculan, ver companion_db.gd)
 			"companion": "",   # espíritu que llevas ("" = ninguno)
+			"spirit_levels": {},   # ofrendas: nivel de cada espíritu (1 si no está)
 			"skins": [],   # skins ganadas (ver skin_db.gd)
 			"skin": {},    # personaje -> skin elegida
 			"seal": {},    # personaje -> sello elegido (ver seal_db.gd)
@@ -169,6 +170,33 @@ func companion_owned(id: String) -> bool:
 	if not VillageDB.CompanionDB.COMPANIONS.has(id):
 		return false
 	return id in data.village.companions or VillageDB.CompanionDB.earned(id, companion_progress())
+
+
+## Nivel de un espíritu (1-3). Solo cuentan las ofrendas a espíritus que son tuyos.
+func spirit_level(id: String) -> int:
+	if not companion_owned(id):
+		return 1
+	return clampi(int(data.village.get("spirit_levels", {}).get(id, 1)), 1, VillageDB.CompanionDB.MAX_LEVEL)
+
+
+## Ofrenda: sube un espíritu tuyo al nivel siguiente pagando acero y tinta. false si no se puede.
+func offer_spirit(id: String) -> bool:
+	if read_only or not companion_owned(id):
+		return false
+	var lvl = spirit_level(id)
+	var cost = VillageDB.CompanionDB.offering_cost(lvl)
+	if cost.is_empty():
+		return false
+	for r in cost:
+		if int(resources().get(r, 0)) < int(cost[r]):
+			return false
+	for r in cost:
+		data.village.resources[r] = int(resources()[r]) - int(cost[r])
+	if typeof(data.village.get("spirit_levels")) != TYPE_DICTIONARY:
+		data.village.spirit_levels = {}
+	data.village.spirit_levels[id] = lvl + 1
+	save_profile()
+	return true
 
 
 func owned_companions() -> Array:
@@ -818,6 +846,12 @@ static func _sanitize(d: Dictionary) -> Dictionary:
 				out.append(x)
 		return out
 	v.companions = unique_valid.call(v.companions, func(x): return VillageDB.CompanionDB.COMPANIONS.has(x))
+	var sl := {}
+	if typeof(v.get("spirit_levels")) == TYPE_DICTIONARY:
+		for k in v.spirit_levels:
+			if VillageDB.CompanionDB.COMPANIONS.has(str(k)) and typeof(v.spirit_levels[k]) in [TYPE_INT, TYPE_FLOAT]:
+				sl[str(k)] = clampi(int(v.spirit_levels[k]), 1, VillageDB.CompanionDB.MAX_LEVEL)
+	v.spirit_levels = sl
 	v.skins = unique_valid.call(v.skins, func(x): return VillageDB.SkinDB.SKINS.has(x))
 	v.achievements = unique_valid.call(v.achievements, func(x): return VillageDB.AchievementDB.LOGROS.has(x))
 	for k in ["companion", "title", "carry"]:

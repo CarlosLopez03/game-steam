@@ -7,6 +7,8 @@ const PlayerDB = preload("res://scripts/data/player_db.gd")
 const SkillDB = preload("res://scripts/data/skill_db.gd")
 const EnemyDB = preload("res://scripts/data/enemy_db.gd")
 const TagDB = preload("res://scripts/data/tag_db.gd")
+const RunState = preload("res://scripts/run_state.gd")
+const ShopDB = preload("res://scripts/data/shop_db.gd")
 var fails := 0
 
 
@@ -167,5 +169,46 @@ func _init() -> void:
 	m.enemies[0].statuses["burn"] = 2
 	var ke2 = _use(m, "kunai_explosivo")
 	_check("H-7: Kunai explosivo +8 por Quemadura (%d → %d)" % [ke, ke2], abs(ke2 - ke - 16 * m.player.power) <= 1)
+
+	# --- H-5: premio del élite (una opción con un nivel extra) y ryō más escaso ---
+	var run = RunState.new()
+	var n_boosted := 0
+	var normal_bonus := 0
+	for k in 60:
+		run.new_run()
+		run.encounter = {"kind": "elite" if k % 2 == 0 else "combat", "enemies": ["bandido"]}
+		var opts = run.reward_options()
+		if k % 2 == 0:
+			if run.reward_bonus != "":
+				n_boosted += 1
+				if not run.reward_bonus in opts or not run.can_boost(run.reward_bonus):
+					fails += 1
+					print("  FALLO opción mejorada no válida: ", run.reward_bonus)
+		elif run.reward_bonus != "":
+			normal_bonus += 1
+	_check("tras un élite casi siempre hay opción mejorada (%d de 30)" % n_boosted, n_boosted >= 28)
+	_check("tras un combate normal no hay opción mejorada", normal_bonus == 0)
+	run.new_run()
+	run.encounter = {"kind": "elite", "enemies": ["bandido"]}
+	var o2 = run.reward_options()
+	var bid = run.reward_bonus
+	var owned = bid in run.player.skills
+	var l0 = int(run.player.skill_levels.get(bid, 0))
+	run.claim_reward(bid)
+	_check("elegir la mejorada da dos niveles (%s %d → %d)" % [bid, l0, int(run.player.skill_levels[bid])],
+		int(run.player.skill_levels[bid]) == (l0 + 2 if owned else 2) and run.reward_bonus == "")
+	var other = o2.filter(func(id): return id != bid)
+	if not other.is_empty():
+		var oid = other[0]
+		var ol = int(run.player.skill_levels.get(oid, 0))
+		run.claim_reward(oid)
+		_check("las demás dan un nivel", int(run.player.skill_levels[oid]) == ol + 1)
+	var rng = RandomNumberGenerator.new()
+	var tot := 0
+	for k in 200:
+		tot += ShopDB.gold_for("combat", 4, rng)
+	_check("H-5: un combate normal en la fila 4 da unos 17 ryō (%.1f)" % (tot / 200.0), abs(tot / 200.0 - 17.0) < 1.0)
+	_check("H-5: los élites dan 40-50", ShopDB.gold_for("elite", 4, rng) >= 40 and ShopDB.gold_for("elite", 4, rng) <= 50)
+	run.free()
 	print("=== Jutsus: %s ===" % ("TODO OK" if fails == 0 else "%d FALLOS" % fails))
 	quit()

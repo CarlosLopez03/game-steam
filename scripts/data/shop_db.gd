@@ -14,15 +14,17 @@ static func forgettable(player) -> Array:
 
 
 ## Ryō que se gana al vencer un combate.
+## H-5 (0.5): el ryō es más escaso para que cada compra pese. Los combates normales y de evento
+## dan un 40% menos; los élites, solo un 10% menos, así que su premio pesa más que antes.
 static func gold_for(kind: String, row: int, rng: RandomNumberGenerator) -> int:
 	match kind:
 		"elite":
-			return rng.randi_range(45, 55)
+			return rng.randi_range(40, 50)
 		"boss":
 			return 0
 		"event":
-			return rng.randi_range(14, 20)
-	return rng.randi_range(18, 24) + row * 2
+			return rng.randi_range(8, 12)
+	return rng.randi_range(11, 15) + int(row * 1.2)
 
 
 ## Surtido de una tienda. Cada artículo: {type, id, price, sold}

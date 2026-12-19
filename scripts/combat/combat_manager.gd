@@ -55,7 +55,7 @@ func setup(p, enemy_ids: Array, p_floor: int, mods := {}, awakened := false) -> 
 	player = p
 	floor_idx = p_floor
 	player.reset_for_combat()
-	player.chakra = mini(player.max_chakra, player.chakra + int(CompanionDB.bonus(player.companion, "start_chakra")))
+	player.chakra = mini(player.max_chakra, player.chakra + int(CompanionDB.bonus(player.companion, "start_chakra", player.companion_level)))
 	passive = PlayerDB.passive_of(player.character) if player.character != "" else ""
 	for slot in player.equipment:
 		var it: Dictionary = player.equipment[slot]

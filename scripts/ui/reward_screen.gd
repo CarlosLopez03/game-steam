@@ -94,12 +94,18 @@ func _card(id: String) -> Control:
 	vb.add_theme_constant_override("separation", 8)
 	panel.add_child(vb)
 
-	var tag = UITheme.label(tr("MEJORA → Nv %d") % next_lvl if owned else tr("NUEVO JUTSU"), 12,
+	var boosted = id == Run.reward_bonus
+	if boosted:
+		next_lvl += 1
+	var tag = UITheme.label(tr("MEJORA → Nv %d") % next_lvl if owned else (tr("NUEVO JUTSU · Nv 2") if boosted else tr("NUEVO JUTSU")), 12,
 		UITheme.GOOD if owned else UITheme.GOLD, true)
 	if ult:
 		tag.text = tr("✦ Jutsu definitivo ✦")
 		tag.add_theme_font_size_override("font_size", 14)
 	vb.add_child(tag)
+	if boosted:
+		vb.add_child(UITheme.label(tr("★ Premio del élite: un nivel extra"), 13, UITheme.GOLD, true))
+		panel.add_theme_stylebox_override("panel", UITheme.box(UITheme.PANEL, UITheme.GOLD, 12, 3, 16))
 	var name_l = UITheme.label(tr(s.name), 22, col.lightened(0.15), true)
 	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(name_l)
@@ -116,8 +122,8 @@ func _card(id: String) -> Control:
 	desc.custom_minimum_size = Vector2(218, 0)
 	desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vb.add_child(desc)
-	if owned:
-		var up = UITheme.label(tr("+30% de daño/curación y +1 a sus estados."), 13, UITheme.GOOD)
+	if owned or boosted:
+		var up = UITheme.label(tr("+30% de daño/curación y +1 a sus estados.") if not (owned and boosted) else tr("+60% de daño/curación y +2 a sus estados."), 13, UITheme.GOOD)
 		up.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vb.add_child(up)
 	var b = Button.new()
@@ -129,7 +135,7 @@ func _card(id: String) -> Control:
 
 
 func _on_pick(id: String) -> void:
-	Run.apply_reward(id)
+	Run.claim_reward(id)
 	finished.emit()
 
 

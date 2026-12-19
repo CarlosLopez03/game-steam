@@ -48,12 +48,13 @@ Del prototipo (0.1) a la primera versión publicable (1.0). Cada versión se pue
 - [x] Tablón de logros y misiones de la aldea: 30 logros con títulos, 6 adornos para la aldea y 3 skins, y 3 misiones que se cobran por acero y tinta.
 - [x] ~~Integración con Steam (GodotSteam) probada~~: pasa a la 0.7, porque necesita el App ID. Queda preparado el autoload `Platform`, que marca los logros del tablón en Steam en cuanto esté GodotSteam, y la guía `STEAM.md`.
 - [ ] Pruebas con jugadores externos de la nueva zona y los personajes.
-- [ ] Ajustes pendientes de la prueba simulada de la 0.4 (ver `PLAYTEST.md`):
-  - H-4: gastos de final de partida; la academia se completa hacia la incursión 6–8 y luego sobran tinta y acero.
-  - H-5: que el camino, la tienda y los eventos importen más; élites con mejor premio, tienda más valiosa o ryō más escaso (se acaba con ~100 ryō sin gastar).
+- [x] Ajustes pendientes de la prueba simulada de la 0.4 (ver `PLAYTEST.md`):
+  - [x] H-4: gastos de final de partida. Hecho: ofrendas a los espíritus (niveles 2 y 3); en 20 incursiones ya no sobra.
+  - [x] H-5: que el camino, la tienda y los eventos importen más. Hecho: ryō más escaso, premio del élite (una opción con un nivel extra) y el doble de tiendas (dos garantizadas por mapa). Medido: el ryō ya se gasta (25–30 %) y los élites ya no penalizan. Que lo que se compra pese más pasa a la 0.6.
   - ~~H-7: reforzar Prisión de agua, Kunai explosivo y Torrente, y los efectos "Empiezas con Guardia" y "Chakra al derrotar".~~ Hecho con los jutsus nuevos.
 
 ## 0.6 – Arte, sonido y pulido (Game Feel)
+- [ ] Tienda más fuerte (viene de H-5): que lo que se compra pese en la partida, con objetos épicos a la venta o un servicio potente y caro. Medir con `playtest_sim` que «no comprar nunca» gane claramente menos que la base.
 - [ ] Sprites y animaciones finales.
 - [ ] Animaciones espectaculares para ultimates o sinergias raras (gancho visual).
 - [ ] Música por zona y efectos de sonido definitivos.

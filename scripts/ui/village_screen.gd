@@ -457,7 +457,7 @@ func _academy_card(id: String, done: bool, cost: int, have: int) -> Control:
 const SPIRIT_W := 200.0
 
 func _spirits() -> void:
-	var desc = UITheme.label(tr("Un espíritu te acompaña en cada incursión con un bono pequeño. Llevas uno a la vez; unos se ganan con logros y otros se compran."), 14, UITheme.MUTED)
+	var desc = UITheme.label(tr("Un espíritu te acompaña en cada incursión con un bono pequeño. Llevas uno a la vez; unos se ganan con logros y otros se compran. Con ofrendas de acero y tinta suben de nivel y su bono crece."), 14, UITheme.MUTED)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.custom_minimum_size = Vector2(COL_W * 3 + 48, 0)
 	_root.add_child(desc)
@@ -495,8 +495,15 @@ func _spirit_card(id: String, progress: Dictionary, current: String) -> Control:
 	spr.zoom = 1.35
 	spr.custom_minimum_size = Vector2(0, 104)
 	vb.add_child(spr)
-	vb.add_child(UITheme.label(tr(c.name), 16, (UITheme.GOLD if on else UITheme.TEXT) if owned else UITheme.MUTED, true))
-	vb.add_child(UITheme.label(CompanionDB.bonus_text(id), 13, UITheme.GOOD if owned else UITheme.MUTED, true))
+	var lvl = Save.spirit_level(id)
+	var head = HBoxContainer.new()
+	vb.add_child(head)
+	var nm = UITheme.label(tr(c.name), 16, (UITheme.GOLD if on else UITheme.TEXT) if owned else UITheme.MUTED, true)
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(nm)
+	if owned:
+		head.add_child(UITheme.label(tr("Nv %d") % lvl, 13, UITheme.GOLD if lvl > 1 else UITheme.MUTED, true))
+	vb.add_child(UITheme.label(CompanionDB.bonus_text(id, lvl), 13, UITheme.GOOD if owned else UITheme.MUTED, true))
 	var d = UITheme.label(tr(c.desc), 12, UITheme.MUTED)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	d.custom_minimum_size = Vector2(SPIRIT_W - 20, 34)
@@ -513,6 +520,9 @@ func _spirit_card(id: String, progress: Dictionary, current: String) -> Control:
 			Save.set_companion(id)
 			Sfx.play("click", 0.05)
 			_build())
+		vb.add_child(b)
+		vb.add_child(_offering_button(id, lvl))
+		return panel
 	elif String(u.kind) == "buy":
 		var have = int(Save.resources().get(String(u.resource), 0))
 		var res_name = VillageDB.resource_name(String(u.resource)).to_lower()
@@ -533,6 +543,34 @@ func _spirit_card(id: String, progress: Dictionary, current: String) -> Control:
 		return panel
 	vb.add_child(b)
 	return panel
+
+
+## Ofrenda (H-4): sube el espíritu al nivel siguiente con acero y tinta.
+func _offering_button(id: String, lvl: int) -> Control:
+	var o = Button.new()
+	o.custom_minimum_size = Vector2(0, 30)
+	o.add_theme_font_size_override("font_size", 12)
+	var cost = CompanionDB.offering_cost(lvl)
+	if cost.is_empty():
+		o.text = tr("Nivel máximo")
+		o.disabled = true
+		return o
+	var parts: Array = []
+	var ok = true
+	for r in VillageDB.ORDER:
+		if cost.has(r):
+			parts.append("%d %s" % [int(cost[r]), VillageDB.resource_name(r).to_lower()])
+			ok = ok and int(Save.resources().get(r, 0)) >= int(cost[r])
+	o.text = tr("Ofrenda · %s") % " + ".join(parts)
+	o.tooltip_text = tr("Sube a nivel %d: %s") % [lvl + 1, CompanionDB.bonus_text(id, lvl + 1)]
+	o.disabled = not ok or Save.read_only
+	o.pressed.connect(func():
+		if Save.offer_spirit(id):
+			Sfx.play("coin", 0.03)
+			_notice = tr("%s sube a nivel %d: %s.") % [tr(CompanionDB.info(id).name), lvl + 1, CompanionDB.bonus_text(id, lvl + 1)]
+			_check_new()
+			_build())
+	return o
 
 
 # --- Tablón: misiones, logros y títulos ---------------------------------------------------

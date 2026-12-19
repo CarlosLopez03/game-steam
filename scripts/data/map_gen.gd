@@ -15,7 +15,8 @@ const ELITE_FROM := 3    # primera fila (0 = la de abajo) donde puede haber éli
 const REST_FROM := 2
 
 ## Peso de cada tipo de nodo en las filas intermedias.
-const WEIGHTS := {"combat": 5.0, "elite": 2.0, "rest": 1.6, "event": 2.4, "shop": 1.1}
+## H-5 (0.5): tiendas al doble (antes 1.1): se pasaba por 0,6 por incursión y el ryō no tenía en qué gastarse.
+const WEIGHTS := {"combat": 5.0, "elite": 2.0, "rest": 1.6, "event": 2.4, "shop": 2.2}
 const SHOP_FROM := 2
 
 
@@ -105,9 +106,10 @@ static func _assign_kinds(nodes: Array, rng: RandomNumberGenerator, elite_weight
 			w.shop = 0.0
 		n.kind = _weighted(w, rng)
 
-	# Garantizar al menos un élite y una tienda en el mapa.
+	# Garantizar al menos un élite, y dos tiendas: una en la primera mitad y otra en la segunda.
 	_ensure(nodes, "elite", ELITE_FROM, ROWS - 1, rng)
-	_ensure(nodes, "shop", 3, 6, rng)
+	_ensure(nodes, "shop", SHOP_FROM, 5, rng)
+	_ensure(nodes, "shop", 5, ROWS - 1, rng)
 	# Un élite al azar está despertado: tiene segunda fase y da más ryō (se ve en el mapa)
 	var elites = nodes.filter(func(n): return n.kind == "elite")
 	for i in mini(awakened, elites.size()):   # el Sello 8 despierta dos
@@ -116,8 +118,9 @@ static func _assign_kinds(nodes: Array, rng: RandomNumberGenerator, elite_weight
 		elites.remove_at(k)
 
 
+## Si no hay ningún nodo de ese tipo entre las filas row_from y row_to (sin incluirla), convierte un combate.
 static func _ensure(nodes: Array, kind: String, row_from: int, row_to: int, rng: RandomNumberGenerator) -> void:
-	if nodes.any(func(n): return n.kind == kind):
+	if nodes.any(func(n): return n.kind == kind and n.row >= row_from and n.row < row_to):
 		return
 	var cands = nodes.filter(func(n): return n.kind == "combat" and n.row >= row_from and n.row < row_to)
 	if cands.size() > 0:

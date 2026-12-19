@@ -9,6 +9,9 @@ extends SceneTree
 ##   --set=village:nada,carry:nunca   cambia decisiones de todos los perfiles (experimentos)
 ##   --character=ID             todos juegan con ese personaje (kaito, akane, daigo; sin mirar si está desbloqueado)
 ##   --maxed                    empiezan con la aldea al máximo (herrería 5/5/5 y academia completa)
+##   --seals                    tras ganar, suben al Sello siguiente (como haría quien busca reto)
+## Desde la 0.5 también cobran misiones, compran espíritus y llevan uno; el informe de economía
+## dice cuándo se acaba lo que se puede comprar en la aldea y en qué se va el ryō.
 ## No toca tus datos: los perfiles van a user://playtest_sim/ y se borran al terminar.
 
 const CombatManager = preload("res://scripts/combat/combat_manager.gd")
@@ -79,7 +82,9 @@ var overrides := {}
 var maxed := false
 var character := "kaito"
 var seal := 0
+var seals_up := false         # --seals: suben de Sello al ganar
 var S: Dictionary = {}        # estadísticas por perfil
+var _cur := ""                # perfil que está jugando
 
 
 func _init() -> void:
@@ -95,6 +100,7 @@ func _init() -> void:
 	maxed = args.has("maxed")
 	character = String(args.get("character", "kaito"))
 	seal = int(args.get("seal", 0))   # --seal=N: todas las incursiones con el Sello N
+	seals_up = args.has("seals")
 	if args.has("set"):
 		for pair in String(args.set).split(","):
 			overrides[pair.get_slice(":", 0)] = pair.get_slice(":", 1)
@@ -104,6 +110,7 @@ func _init() -> void:
 		if not only.is_empty() and not pname in only:
 			continue
 		S[pname] = _new_stats()
+		_cur = pname
 		for i in players_per:
 			_career(pname, i)
 	_report(Time.get_ticks_msec() - t0)
@@ -120,7 +127,12 @@ func _new_stats() -> Dictionary:
 		"loss_streak3": 0, "skills_end": {}, "skills_win": {}, "effects_end": {}, "effects_win": {},
 		"event_picks": {}, "carry_runs": 0, "carry_wins": 0, "skills_count": 0, "hp_lost_events": 0,
 		"killers": {}, "resources_end": {"acero": 0, "tinta": 0},
-		"forest": 0, "wins2": 0, "boss2_reached": 0, "boss2_hp": 0.0, "forest_hp": 0.0}
+		"forest": 0, "wins2": 0, "boss2_reached": 0, "boss2_hp": 0.0, "forest_hp": 0.0,
+		# Economía (H-4 y H-5)
+		"gold_earned": 0, "gold_spent": {}, "shop_visits": 0, "shop_gold": 0, "shop_poor": 0, "gold_at_boss": 0,
+		"mission_income": {"acero": 0, "tinta": 0}, "missions": 0, "spirits": 0, "seal_end": 0,
+		"done_academy": [], "done_forge": [], "done_all": [], "idle_income": {"acero": 0, "tinta": 0}, "idle_runs": 0,
+		"earned_by_run": []}
 
 
 # --- Carrera de un jugador -------------------------------------------------------------
@@ -142,12 +154,24 @@ func _career(pname: String, idx: int) -> void:
 			save.academy_unlock(id)
 		save.data.village.resources = {"acero": 0, "tinta": 0}
 	var first_win := -1
+	var marks := {}   # incursión en la que se completa academia / herrería / todo
 	var streak := {}   # piso -> derrotas seguidas
 	for r in runs_per:
 		while st.wins_by_run.size() <= r:
 			st.wins_by_run.append(0)
 			st.runs_by_run.append(0)
+		var all_done_before = _village_done(save).all
+		var res0 = {"acero": int(save.resources().acero), "tinta": int(save.resources().tinta)}
 		var result = _play_run(P, st, save)
+		while st.earned_by_run.size() <= r:
+			st.earned_by_run.append(0)
+		st.earned_by_run[r] += int(save.resources().acero) - res0.acero + int(save.resources().tinta) - res0.tinta
+		if all_done_before:   # todo comprado: lo que entra ya no tiene en qué gastarse
+			st.idle_runs += 1
+			for id in ["acero", "tinta"]:
+				st.idle_income[id] += int(save.resources()[id]) - res0[id]
+		if seals_up and result.won:
+			save.set_seal(character, save.seal_open(character))
 		st.runs += 1
 		st.runs_by_run[r] += 1
 		if result.won:
@@ -162,7 +186,17 @@ func _career(pname: String, idx: int) -> void:
 			if streak[f] == 3:
 				st.loss_streak3 += 1
 		_spend(P, save)
+		_pick_spirit(save)
 		_choose_carry(P, save, result.won)
+		var dn = _village_done(save)
+		for k in ["academy", "forge", "all"]:
+			if dn[k] and not marks.has(k):
+				marks[k] = r + 1
+	for k in ["academy", "forge", "all"]:
+		if marks.has(k):
+			st["done_" + k].append(marks[k])
+	st.seal_end += save.seal_open(character)
+	st.spirits += save.owned_companions().size()
 	if first_win > 0:
 		st.first_win.append(first_win)
 	else:
@@ -179,12 +213,15 @@ func _career(pname: String, idx: int) -> void:
 ## Una incursión completa. Devuelve {won, floor}.
 func _play_run(P: Dictionary, st: Dictionary, save) -> Dictionary:
 	var carry = save.carried_trophy()
-	run.new_run(VillageDB.SealDB.merge(VillageDB.run_mods(carry), VillageDB.SealDB.mods(seal)), save.owned_trophies(), save.unlocked_skills(), save.codex_seen(), character)
+	var lvl = save.selected_seal(character) if seals_up else seal
+	run.new_run(VillageDB.SealDB.merge(VillageDB.run_mods(carry), VillageDB.SealDB.mods(lvl)), save.owned_trophies(), save.unlocked_skills(), save.codex_seen(), character, save.selected_companion(), "", save.spirit_level(save.selected_companion()))
 	VillageDB.equip_forge(run.player, save.forge_levels())
 	if carry != "":
 		ItemDB.equip_keep_old(run.player, VillageDB.weakened_trophy(carry))
 		st.carry_runs += 1
 	var p = run.player
+	var gold0 = p.gold
+	var spent0 = _sum(st.gold_spent)
 	var won := false
 	var dead := false
 	var secs := 0.0
@@ -226,6 +263,8 @@ func _play_run(P: Dictionary, st: Dictionary, save) -> Dictionary:
 			st.killers[group] = int(st.killers.get(group, 0)) + 1
 			break
 		if run.is_last_floor():
+			if run.zone == 0:
+				st.gold_at_boss += p.gold
 			run.bosses += 1
 			run.roll_combat_loot()
 			if run.ZoneDB.is_last(run.zone) or not _go_forest(P, p):
@@ -255,8 +294,24 @@ func _play_run(P: Dictionary, st: Dictionary, save) -> Dictionary:
 	if won and run.bosses >= 2:
 		st.wins2 += 1
 	save.add_codex(run.codex_new, run.codex_kills)
-	save.record_run(won, run.floor_num(), run.kills)
+	save.record_run(won, run.floor_num(), run.kills, false, character, lvl)
+	if won and run.bosses >= 2:
+		save.record_boss2()
+	var board = run.run_summary(won)
+	board.merge({"won": won, "character": character, "floor": run.floor_num(), "bought": run.bought, "rested": run.rested})
+	save.record_board(board)
 	save.add_resources(rewards.total)
+	if P.village != "nada":   # cobra las misiones cumplidas al pasar por el tablón
+		var i := 0
+		while i < 3:
+			var m = save.missions()[i]
+			var got = save.claim_mission(i)
+			if got > 0:
+				st.missions += 1
+				st.mission_income[String(m.resource)] += got
+			else:
+				i += 1
+	st.gold_earned += p.gold - gold0 + (_sum(st.gold_spent) - spent0)
 	st.acero += int(rewards.total.acero)
 	st.tinta += int(rewards.total.tinta)
 	st.gold_left += p.gold
@@ -451,15 +506,19 @@ func _reward(P: Dictionary, p) -> void:
 			if not up.is_empty():
 				pick = up[0]
 		"potente":
+			# El premio del élite (un nivel extra) cuenta como +30% para comparar
+			var val = func(id): return _dmg(id, p) * (1.3 if id == run.reward_bonus else 1.0)
 			var o = opts.duplicate()
-			o.sort_custom(func(a, b): return _dmg(a, p) > _dmg(b, p))
+			o.sort_custom(func(a, b): return val.call(a) > val.call(b))
 			pick = o[0]
 		"fuego", "viento":
 			var els = ["fuego"] if P.reward == "fuego" else ["viento", "rayo"]
 			var fav = opts.filter(func(id): return SkillDB.SKILLS[id].element in els)
 			if not fav.is_empty():
-				pick = fav[0]
-	run.apply_reward(pick)
+				pick = run.reward_bonus if run.reward_bonus in fav else fav[0]
+	if pick == run.reward_bonus:
+		S[_cur].elite_boost = int(S[_cur].get("elite_boost", 0)) + 1
+	run.claim_reward(pick)
 
 
 func _event(P: Dictionary, st: Dictionary, p) -> Dictionary:
@@ -502,6 +561,9 @@ func _event(P: Dictionary, st: Dictionary, p) -> Dictionary:
 func _shop(P: Dictionary, p) -> int:
 	var n := 0
 	var items: Array = run.shop
+	var st: Dictionary = S[_cur]
+	st.shop_visits += 1
+	st.shop_gold += p.gold
 	var can = func(it): return not it.sold and ShopDB.blocked(it, p) == ""
 	match String(P.shop):
 		"nada":
@@ -521,6 +583,12 @@ func _shop(P: Dictionary, p) -> int:
 	for it in wanted:
 		if can.call(it):
 			n += _buy(it, p)
+	# ¿Se quedó con ganas de algo que no podía pagar?
+	for it in items:
+		if not it.sold and p.gold < int(it.price) and (it.type == "skill" or it.type == "train"
+				or (it.type == "item" and ItemDB.score(it.item) > ItemDB.score(p.equipment.get(it.item.slot, {})))):
+			st.shop_poor += 1
+			break
 	return n
 
 
@@ -537,6 +605,8 @@ func _buy(it: Dictionary, p) -> int:
 			return 0
 		sid = fg[0]
 	var gold0 = p.gold
+	var st: Dictionary = S[_cur]
+	st.gold_spent[it.type] = int(st.gold_spent.get(it.type, 0)) + int(it.price)
 	run.buy(it, sid)
 	if p.gold < 0:
 		errors.append("Oro negativo tras comprar %s (%d → %d)" % [it.type, gold0, p.gold])
@@ -601,13 +671,24 @@ func _spend(P: Dictionary, save) -> void:
 		var ac = VillageDB.academy_cost(save.unlocked_skills().size())
 		if not locked.is_empty() and int(save.resources().tinta) >= ac:
 			opts.append(["academy", locked[rng.randi_range(0, locked.size() - 1)], ac])
+		for cid in _buyable_spirits(save):
+			var u = VillageDB.CompanionDB.info(cid).unlock
+			if int(save.resources()[String(u.resource)]) >= int(u.value):
+				opts.append(["spirit", cid, int(u.value)])
+		# Ofrendas: primero al espíritu que lleva, luego a los demás
+		var mine = save.owned_companions()
+		mine.sort_custom(func(a, b): return a == save.selected_companion() and b != save.selected_companion())
+		for cid in mine:
+			var oc = VillageDB.CompanionDB.offering_cost(save.spirit_level(cid))
+			if not oc.is_empty() and oc.keys().all(func(r): return int(save.resources()[r]) >= int(oc[r])):
+				opts.append(["offer", cid, oc.values().reduce(func(a, b): return a + int(b), 0)])
 		match String(P.village):
 			"nada":
 				return
 			"herreria":
-				opts = opts.filter(func(o): return o[0] == "forge") + opts.filter(func(o): return o[0] == "academy")
+				opts = opts.filter(func(o): return o[0] == "forge") + opts.filter(func(o): return o[0] != "forge")
 			"academia":
-				opts = opts.filter(func(o): return o[0] == "academy") + opts.filter(func(o): return o[0] == "forge")
+				opts = opts.filter(func(o): return o[0] == "academy") + opts.filter(func(o): return o[0] != "academy")
 			"azar":
 				opts.shuffle()
 			"equilibrada":
@@ -615,10 +696,48 @@ func _spend(P: Dictionary, save) -> void:
 		if opts.is_empty():
 			return
 		var o = opts[0]
-		var ok = save.forge_upgrade(o[1]) if o[0] == "forge" else save.academy_unlock(o[1])
+		var ok = false
+		match o[0]:
+			"forge":
+				ok = save.forge_upgrade(o[1])
+			"academy":
+				ok = save.academy_unlock(o[1])
+			"spirit":
+				ok = save.buy_companion(o[1])
+			"offer":
+				ok = save.offer_spirit(o[1])
+				if ok:
+					S[_cur].offerings = int(S[_cur].get("offerings", 0)) + 1
 		if not ok:
 			errors.append("La aldea rechazó una mejora que parecía asequible: %s" % str(o))
 			return
+
+
+## Lleva un espíritu en cuanto tiene alguno (el primero que consiguió).
+func _pick_spirit(save) -> void:
+	if save.selected_companion() == "" and not save.owned_companions().is_empty():
+		save.set_companion(save.owned_companions()[0])
+
+
+func _buyable_spirits(save) -> Array:
+	return VillageDB.CompanionDB.ids().filter(func(id):
+		return String(VillageDB.CompanionDB.info(id).unlock.kind) == "buy" and not save.companion_owned(id))
+
+
+## ¿Qué está ya completo en la aldea? (academia, herrería y todo lo comprable)
+func _village_done(save) -> Dictionary:
+	var aca = SkillDB.academy_skills().all(func(id): return id in save.unlocked_skills())
+	var forge = VillageDB.FORGE.keys().all(func(k): return int(save.forge_levels()[k]) >= VillageDB.FORGE_MAX)
+	var spirits = _buyable_spirits(save).is_empty() and save.owned_companions().all(func(id): return save.spirit_level(id) >= VillageDB.CompanionDB.MAX_LEVEL)
+	return {"academy": aca, "forge": forge, "all": aca and forge and spirits}
+
+
+func _sum(d: Dictionary) -> int:
+	return d.values().reduce(func(a, b): return a + int(b), 0)
+
+
+func _avg(a: Array) -> String:
+	return "%.1f" % (a.reduce(func(x, y): return x + y, 0) / float(a.size())) if not a.is_empty() else "—"
 
 
 func _choose_carry(P: Dictionary, save, won: bool) -> void:
@@ -698,9 +817,44 @@ func _report(ms: int) -> void:
 	print("%-14s %8s %8s %9s %9s %9s %8s %8s %8s %7s" % ["Perfil", "Acero/i", "Tinta/i", "Herrería", "Academia", "Trofeos", "Acero", "Tinta", "Desmant.", "Ryō fin"])
 	for pn in S:
 		var st = S[pn]
-		print("%-14s %8.0f %8.0f %6.1f/15 %7.1f/6 %7.1f/6 %8.0f %8.0f %8.1f %7.0f" % [pn, float(st.acero) / st.runs, float(st.tinta) / st.runs,
-			float(st.forge_end) / players_per, float(st.academy_end) / players_per, float(st.trophies_end) / players_per,
+		print("%-14s %8.0f %8.0f %6.1f/15 %6.1f/%-2d %7.1f/6 %8.0f %8.0f %8.1f %7.0f" % [pn, float(st.acero) / st.runs, float(st.tinta) / st.runs,
+			float(st.forge_end) / players_per, float(st.academy_end) / players_per, SkillDB.academy_skills().size(), float(st.trophies_end) / players_per,
 			float(st.resources_end.acero) / players_per, float(st.resources_end.tinta) / players_per, float(st.salvage) / st.runs, float(st.gold_left) / st.runs])
+
+	print("\n--- Economía de la aldea (H-4): cuándo se acaba lo que se puede comprar ---")
+	print("%-14s %11s %11s %11s %6s %8s %8s %8s %6s %8s" % ["Perfil", "Academia", "Herrería", "Todo", "Espír", "Misión/i", "M.acero", "M.tinta", "Sello", "Sobra/i"])
+	for pn in S:
+		var st = S[pn]
+		var cnt = func(a): return "%s (%d/%d)" % [_avg(a), a.size(), players_per]
+		print("%-14s %11s %11s %11s %6.1f %8.1f %8.0f %8.0f %6.1f %8s" % [pn, cnt.call(st.done_academy), cnt.call(st.done_forge), cnt.call(st.done_all),
+			float(st.spirits) / players_per, float(st.missions) / st.runs, float(st.mission_income.acero) / st.runs, float(st.mission_income.tinta) / st.runs,
+			float(st.seal_end) / players_per, ("%.0f" % (float(_sum(st.idle_income)) / st.idle_runs)) if st.idle_runs > 0 else "—"])
+	print("  Academia/Herrería/Todo: incursión media en que se completa (jugadores que lo completan). Todo = academia, herrería, los 2 espíritus de compra y ofrendas al máximo a todos los tuyos.")
+	var ofr = "  Ofrendas por jugador:"
+	for pn in S:
+		ofr += "  %s %.1f" % [pn, float(S[pn].get("offerings", 0)) / players_per]
+	print(ofr)
+	print("  Sobra/i: acero + tinta que entra por incursión cuando ya no queda nada que comprar.")
+	var line2 = "%-14s" % "Acero+tinta/i"
+	for r in runs_per:
+		line2 += " %4d" % (r + 1)
+	print(line2)
+	for pn in S:
+		var st = S[pn]
+		line2 = "%-14s" % pn
+		for r in runs_per:
+			line2 += " %4.0f" % (float(st.earned_by_run[r]) / maxi(1, st.runs_by_run[r]))
+		print(line2)
+
+	print("\n--- Ryō (H-5): cuánto se gana y en qué se va (media por incursión) ---")
+	print("%-14s %6s %6s %6s %6s %6s %6s %6s %6s %8s %8s %8s" % ["Perfil", "Gana", "Gasta", "Sobra", "Jutsu", "Objeto", "Mejora", "Cura", "Tienda", "Ryō al t.", "Sin pagar", "Ryō jefe"])
+	for pn in S:
+		var st = S[pn]
+		var gs = st.gold_spent
+		print("%-14s %6.0f %6.0f %6.0f %6.0f %6.0f %6.0f %6.0f %6.1f %8.0f %8s %8.0f" % [pn, float(st.gold_earned) / st.runs, float(_sum(gs)) / st.runs, float(st.gold_left) / st.runs,
+			float(gs.get("skill", 0)) / st.runs, float(gs.get("item", 0)) / st.runs, float(gs.get("train", 0)) / st.runs, float(gs.get("heal", 0) + gs.get("forget", 0)) / st.runs,
+			float(st.shop_visits) / st.runs, float(st.shop_gold) / maxi(1, st.shop_visits), _pct(st.shop_poor, st.shop_visits), float(st.gold_at_boss) / maxi(1, st.boss_reached)])
+	print("  Ryō al t.: ryō medio al entrar en una tienda. Sin pagar: tiendas donde no pudo pagar algo que quería. Ryō jefe: el que lleva al llegar a Kurogane (ya no se puede gastar).")
 
 	print("\n--- Dónde se cae (todas las derrotas) ---")
 	var deaths := {}

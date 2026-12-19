@@ -43,6 +43,7 @@ var owned_trophies: Array = []   # trofeos que ya tenías al empezar (el jefe su
 var mods: Dictionary = {}     # dificultad extra por llevar un trofeo (VillageDB.run_mods)
 var kills := 0
 var elites := 0              # élites vencidos (para los recursos de la aldea)
+var reward_bonus := ""       # opción de la recompensa actual con un nivel extra (premio del élite; "" si ninguna)
 var salvage := 0             # acero conseguido desmantelando botín
 var node_cleared := false    # el nodo actual ya se superó (estás de vuelta en el mapa)
 var codex_known: Dictionary = {}   # enciclopedia al empezar (claves vistas)
@@ -66,7 +67,7 @@ var default_companion := ""   # ídem para el espíritu (--companion=ID)
 var default_skin := ""        # ídem para la skin (--skin=ID)
 
 
-func new_run(p_mods := {}, p_owned := [], p_unlocked := [], p_known := {}, p_character := "", p_companion := "", p_skin := "") -> void:
+func new_run(p_mods := {}, p_owned := [], p_unlocked := [], p_known := {}, p_character := "", p_companion := "", p_skin := "", p_companion_level := 1) -> void:
 	rng.randomize()
 	seeded = next_seed > 0
 	run_seed = next_seed if seeded else SeedDB.random_value(rng)
@@ -77,7 +78,7 @@ func new_run(p_mods := {}, p_owned := [], p_unlocked := [], p_known := {}, p_cha
 	owned_trophies = p_owned
 	player = PlayerDB.create_player(p_character if p_character != "" else default_character)
 	SkillDB.character = player.character   # sus exclusivos pueden salir
-	CompanionDB.apply(player, p_companion if p_companion != "" else default_companion)   # espíritu acompañante y su bono
+	CompanionDB.apply(player, p_companion if p_companion != "" else default_companion, p_companion_level)   # espíritu acompañante y su bono
 	if mods.has("start_hp"):   # Sello 9
 		player.max_hp = int(round(player.max_hp * float(mods.start_hp)))
 		player.hp = player.max_hp
@@ -192,7 +193,7 @@ func earn_combat_gold() -> int:
 	var g = ShopDB.gold_for(kind, depth(), rng)
 	if encounter.get("awakened", false) and not from_event:
 		g = int(round(g * AWAKENED_GOLD))
-	var cb = CompanionDB.bonus(player.companion, "gold")
+	var cb = CompanionDB.bonus(player.companion, "gold", player.companion_level)
 	if cb > 0.0:
 		g = int(ceil(g * (1.0 + cb)))
 	player.gold += g
@@ -278,7 +279,7 @@ const RUN_FIELDS := ["map", "current", "visited", "floor_idx", "encounter", "eve
 	"from_event", "loot", "trophy", "trophy_repeat", "owned_trophies", "mods", "kills", "elites", "salvage",
 	"node_cleared", "codex_known", "codex_new", "codex_kills"]
 ## Campos del jugador añadidos después (0.5): si faltan, valen esto.
-const PLAYER_FIELDS_OPT := {"character": "kaito", "companion": "", "skin": ""}
+const PLAYER_FIELDS_OPT := {"character": "kaito", "companion": "", "skin": "", "companion_level": 1}
 ## Campos añadidos después (0.5): si faltan en un guardado antiguo, valen esto.
 const RUN_FIELDS_OPT := {"zone": 0, "bosses": 0, "trophy_saved": false, "bought": 0, "rested": 0, "sayo_poison": false,
 	"run_seed": 0, "seeded": false}
@@ -307,6 +308,7 @@ func restore(d: Dictionary) -> bool:
 		player.set(k, d.player[k])
 	player.companion = String(d.player.get("companion", ""))   # sus bonos ya están en las estadísticas guardadas
 	player.skin = String(d.player.get("skin", ""))
+	player.companion_level = clampi(int(d.player.get("companion_level", 1)), 1, CompanionDB.MAX_LEVEL)
 	SkillDB.character = player.character
 	for k in RUN_FIELDS:
 		set(k, d[k])
@@ -411,7 +413,30 @@ func reward_options() -> Array:
 	var opts = SkillDB.reward_options(player, count, depth(), rng)
 	for id in opts:
 		discover("skill:" + String(id))
+	# H-5 (0.5): tras un élite, una de las opciones da un nivel extra (premio del élite)
+	reward_bonus = ""
+	if encounter.get("kind", "") == "elite":
+		var boost = opts.filter(func(id): return can_boost(String(id)))
+		if not boost.is_empty():
+			reward_bonus = String(boost[rng.randi_range(0, boost.size() - 1)])
 	return opts
+
+
+## ¿Puede esta opción de recompensa dar un nivel extra? (sube dos niveles sin pasar del máximo)
+func can_boost(id: String) -> bool:
+	var s: Dictionary = SkillDB.SKILLS.get(id, {})
+	if s.is_empty() or not s.get("upgradable", true) or SkillDB.is_ultimate(id):
+		return false
+	var lvl = int(player.skill_levels.get(id, 1)) + 1 if id in player.skills else 1
+	return lvl + 1 <= SkillDB.MAX_LEVEL
+
+
+## Elegir una recompensa: la aprende o mejora, y si es la del premio del élite, un nivel más.
+func claim_reward(skill_id: String) -> void:
+	apply_reward(skill_id)
+	if skill_id == reward_bonus and int(player.skill_levels.get(skill_id, 1)) < SkillDB.MAX_LEVEL:
+		player.skill_levels[skill_id] = int(player.skill_levels[skill_id]) + 1
+	reward_bonus = ""
 
 
 func apply_reward(skill_id: String) -> void:

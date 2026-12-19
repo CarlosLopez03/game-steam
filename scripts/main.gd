@@ -465,7 +465,8 @@ func _start_run() -> void:
 	Run.next_seed = _next_seed if _next_seed > 0 else maxi(0, Run.SeedDB.decode(String(args.get("run_seed", ""))))   # --run_seed=CÓDIGO
 	_next_seed = 0
 	Run.new_run(VillageDB.SealDB.merge(VillageDB.run_mods(carry), VillageDB.SealDB.mods(seal)), Save.owned_trophies(),
-		Save.unlocked_skills(), Save.codex_seen(), ch, String(args.get("companion", Save.selected_companion())), String(args.get("skin", "")))
+		Save.unlocked_skills(), Save.codex_seen(), ch, String(args.get("companion", Save.selected_companion())), String(args.get("skin", "")),
+		Save.spirit_level(String(args.get("companion", Save.selected_companion()))))
 	if not args.has("skin"):
 		Run.player.skin = Save.selected_skin(Run.player.character)
 	_chars_before = Save.unlocked_characters()

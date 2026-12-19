@@ -281,4 +281,86 @@ godot --headless --path . -s res://tests/playtest_sim.gd -- --only=Novata,Tácti
 - `--only` elige perfiles.
 - `--set` cambia una decisión a todos (campos: `fight`, `path`, `reward`, `event`, `rest`, `loot`, `shop`, `village`, `carry`).
 - `--maxed` empieza con la aldea al máximo.
+- `--seals` sube al Sello siguiente tras cada victoria.
 - No toca tus datos: los perfiles se crean en `user://playtest_sim/` y se borran al terminar.
+
+## Economía de la 0.5: H-4 y H-5 medidos de nuevo (2026-12-19)
+
+Antes de ajustar H-4 y H-5 se repitió la prueba de juego simulada (`tests/playtest_sim.gd`) con la 0.5. La simulación ahora también cobra misiones, compra los espíritus de pago, lleva un espíritu y puede subir de Sello al ganar (`--seals`). El informe tiene dos tablas nuevas: «Economía de la aldea (H-4)» y «Ryō (H-5)».
+
+- **Tandas**: 3 tandas normales (semillas 1–3) y 2 subiendo de Sello (semillas 4–5), cada una de 10 perfiles × 6 jugadores × 20 incursiones (6000 incursiones en total).
+- **Experimentos de H-5**: la Táctica con 30 jugadores × 10 incursiones (300 incursiones), cambiando una sola decisión cada vez.
+
+### H-4 · Recursos de la aldea: mejor que en la 0.4, pero sigue pasando en partidas largas
+
+- La academia (ahora 10 jutsus) se completa hacia la **incursión 12–17**, y no en la 6–8 como en la 0.4. La herrería, hacia la 13–17. Todo lo comprable (academia, herrería y los 2 espíritus de pago) queda completo hacia la **incursión 13–18**, y solo para la mitad de los jugadores que juegan bien.
+- **Cuando ya no queda nada que comprar**, siguen entrando unos **130–240 de acero y tinta por incursión** sin uso. Tras 20 incursiones sobran 400–1350 de acero y 200–770 de tinta, según el perfil.
+- **Las misiones** dan unos 25–30 por incursión a quien juega bien: una ayuda pequeña.
+- **Subiendo de Sello**, casi nadie lo completa todo en 20 incursiones (1–3 de 6) y apenas sobra. Los Sellos alargan la progresión, pero solo para quien los usa.
+
+### H-5 · El ryō sobra porque casi no hay tiendas
+
+| Táctica | Victorias | Ryō gastado / incursión |
+|---|---|---|
+| Base | 37 % | 27 |
+| No comprar nunca | 32 % | 0 |
+| Camino al azar | 31 % | 22 |
+| Buscar élites | 30 % | 27 |
+| Buscar tiendas | 30 % | 34 |
+| Eventos siempre arriesgados | 35 % | 29 |
+
+- **Se gana mucho más ryō del que se gasta.** Quien juega bien gana unos 120–200 por incursión y gasta 15–50. Acaba con más de 100 sin gastar, y llega a Kurogane con unos 60 que ya no puede usar.
+- **El motivo es que casi no hay tiendas**: se pasa por **0,5–0,7 tiendas por incursión**, incluso el perfil que las busca. El mapa da tienda en un 9 % de los nodos y solo garantiza una. Cuando se entra, se lleva de media unos 80 ryō, y en el 90 % de las visitas falta para algo que se quería.
+- **Decisiones**: el camino, la tienda y los eventos ya pesan algo más que en la 0.4 (5–7 puntos frente a 0–2), pero poco.
+- **Élites**: buscarlos baja las victorias (30 % frente a 37 %), así que su premio no compensa el riesgo.
+
+**Decisión (2026-12-19):**
+
+- **H-5, ryō**: el ryō pasa a ser más escaso (menos por combate) y las tiendas siguen como están, para que cada compra pese más.
+- **H-5, élites**: mejor premio. Tras un élite, la recompensa de jutsus ofrece 4 opciones y una sube de nivel, y el objeto que sueltan es siempre raro o mejor.
+- **H-4**: ofrendas a los espíritus. Cada espíritu sube a nivel 2 y 3 con acero y tinta, y su bono crece.
+
+### Tras los ajustes (2026-12-19)
+
+Mismas tandas: semillas 1–5, 6000 incursiones, y los experimentos de la Táctica.
+
+**H-4 resuelto en partidas de 20 incursiones.** Con las ofrendas (unos 1800 de acero y tinta en total), casi nadie lo completa todo en 20 incursiones (0–1 de 6 jugadores por perfil) y ya no quedan incursiones en las que sobre todo. Quien juega bien hace 3–5 ofrendas. La academia y la herrería se completan un poco más tarde, hacia la incursión 14–19, porque las ofrendas compiten con ellas.
+
+**H-5 no mejora con estos dos cambios:**
+
+| | Antes | Ahora |
+|---|---|---|
+| Ryō ganado por incursión (Táctica) | 150 | 89–112 |
+| Ryō gastado | 27 | 12–21 |
+| Ryō sin gastar al final | 120 | 73–91 |
+| Tiendas en las que falta para algo que se quería | 90 % | 94–100 % |
+| Táctica sin comprar nunca | 32 % (base 37 %) | 35 % (base 34 %) |
+| Táctica buscando élites | 30 % (base 37 %) | 27 % (base 34 %) |
+
+- **Ryō más escaso**: se gasta todavía menos, porque con menos ryō se puede pagar menos en las pocas tiendas que hay (0,6 por incursión). Al final sigue sobrando ryō, porque se gana después de la última tienda.
+- **Premio del élite**: no compensa el riesgo; buscar élites sigue bajando las victorias.
+- **Conclusión**: el cuello de botella es que casi no hay tiendas.
+- **Sin errores**: las victorias totales se quedan igual (16–17 %, con Sellos 12–13 %), y tanto las 6000 incursiones como los 1000 escenarios terminan sin errores.
+
+### Con más tiendas (2026-12-19)
+
+El doble de tiendas y dos garantizadas por mapa, manteniendo el ryō más escaso. Mismas tandas: semillas 1–4, 4800 incursiones, y los experimentos de la Táctica.
+
+| Táctica | 0.4 / inicio 0.5 | Ryō escaso | + más tiendas |
+|---|---|---|---|
+| Tiendas por incursión | 0,6 | 0,6 | 1,0–1,1 |
+| Ryō ganado | 150 | 89 | 84–97 |
+| Ryō gastado | 27 (18 %) | 14 (16 %) | 21–29 (25–30 %) |
+| Ryō sin gastar al final | 120 | 73 | 63–68 |
+| Ryō al llegar a Kurogane | 58 | 42–48 | 30–37 |
+| Victorias, base | 37 % | 34 % | 31 % |
+| Victorias, sin comprar nunca | 32 % | 35 % | 32 % |
+| Victorias, buscando élites | 30 % | 27 % | 31 % |
+| Victorias, camino al azar | 31 % | 33 % | 30 % |
+
+- **Economía del ryō**: mucho mejor. Se gasta el doble de lo que se gastaba con el ryō escaso y una parte mayor de lo que se gana. El que se pierde al llegar a Kurogane baja a la mitad.
+- **Élites**: buscarlos ya no penaliza (31 % frente a 31 % de la base).
+- **Lo que no cambia**: las decisiones de camino y tienda siguen sin mover las victorias más allá del ruido (unos ±5 puntos con 300 incursiones). Es lo mismo que mostró H-1: el combate decide la partida y lo que se compra pesa poco frente a jugar bien.
+- **Totales**: 18–21 % de victorias (14 % subiendo de Sello). Sin errores en 4800 incursiones ni en 1000 escenarios.
+
+**Decisión (2026-12-19):** H-5 se cierra en la 0.5 con estos tres cambios. Que lo que se compra pese más (una tienda más fuerte) pasa a la hoja de ruta de la 0.6.
